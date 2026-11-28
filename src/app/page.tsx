@@ -70,7 +70,7 @@ export default function Home() {
               }}
             >
               <Button size="sm" className="hidden sm:flex">
-                Tester mes prérequis
+                Essai gratuit (10 questions)
               </Button>
             </TrackedLink>
           </div>
@@ -82,17 +82,21 @@ export default function Home() {
         {/* Hero Section */}
         <section className="px-4 py-20 text-center bg-gradient-to-b from-blue-50 to-white">
           <div className="container mx-auto max-w-4xl">
-            <div className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-blue-100 text-blue-900 mb-6">
-              Objectif Bac Maths 2027
+            <div className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-blue-100 text-blue-900 mb-6">
+              Conçu par un professeur de mathématiques · Objectif Bac Maths 2027
             </div>
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 tracking-tight mb-6 leading-tight">
-              Révise la Terminale spécialité maths <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-violet-600">chapitre par chapitre</span>
+              L&apos;alternative structurée au cours particulier en{" "}
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-violet-600">
+                Terminale spécialité maths
+              </span>
             </h1>
             <p className="text-lg sm:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
-              Repère ce qui bloque avec un mini-test gratuit de 10 questions,
-              reprends le chapitre concerné avec les méthodes et les corrigés
-              du site, puis entraîne-toi sur des exercices et des sujets type
-              bac.
+              15 minutes d&apos;exercices guidés par jour avant le prochain contrôle
+              et le Bac Maths 2027 — sans abonnement. Commencez par un essai
+              gratuit sans carte bancaire (mini-test de 10 questions, fiches
+              méthodes et sujets corrigés), puis débloquez le pack complet si
+              cela convient à votre enfant.
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4 mb-6">
               <TrackedLink
@@ -122,15 +126,15 @@ export default function Home() {
                 }}
               >
                 <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Faire le mini-test (10 questions)
+                  Essai gratuit sans CB (10 questions)
                 </Button>
               </TrackedLink>
             </div>
             <p className="text-sm font-semibold text-slate-600">
-              Pack à 39 € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
+              Pack à {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
             </p>
             <Link href="/connexion" className="text-sm font-medium text-slate-500 hover:text-slate-800 underline underline-offset-4 block mt-4">
-              J&apos;ai déjà un espace élève — Se connecter
+              Déjà un espace élève ? Se connecter
             </Link>
           </div>
         </section>
@@ -290,22 +294,25 @@ export default function Home() {
         {/* Solution Section */}
         <section className="px-4 py-20 bg-blue-900 text-white rounded-3xl mx-2 sm:mx-8 my-8">
           <div className="container mx-auto max-w-4xl text-center">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-200 mb-3">
+              Conçu par un professeur de mathématiques
+            </p>
             <h2 className="text-3xl font-bold mb-12">La méthode SprintMaths en 3 étapes</h2>
             <div className="grid sm:grid-cols-3 gap-8">
               <div className="flex flex-col items-center">
                 <div className="w-16 h-16 bg-blue-800 rounded-full flex items-center justify-center text-2xl font-bold mb-4">1</div>
-                <h3 className="text-xl font-bold mb-2">Diagnostic rapide</h3>
-                <p className="text-blue-200">L’élève indique son objectif, son niveau ressenti et ses principales difficultés pour démarrer sur les bonnes priorités.</p>
+                <h3 className="text-xl font-bold mb-2">Essai gratuit sans CB</h3>
+                <p className="text-blue-200">Un mini-test de 10 questions repère les priorités de votre enfant sur cinq domaines clés, avec corrections immédiates.</p>
               </div>
               <div className="flex flex-col items-center">
                 <div className="w-16 h-16 bg-blue-800 rounded-full flex items-center justify-center text-2xl font-bold mb-4">2</div>
-                <h3 className="text-xl font-bold mb-2">Sessions courtes</h3>
-                <p className="text-blue-200">Des sessions courtes de 10 minutes pour garder le rythme sans décourager l’élève.</p>
+                <h3 className="text-xl font-bold mb-2">15 minutes par jour</h3>
+                <p className="text-blue-200">Des sessions courtes d&apos;exercices guidés étape par étape avant le prochain contrôle et le Bac, pour garder le rythme sans décrocher.</p>
               </div>
               <div className="flex flex-col items-center">
                 <div className="w-16 h-16 bg-blue-800 rounded-full flex items-center justify-center text-2xl font-bold mb-4">3</div>
                 <h3 className="text-xl font-bold mb-2">Progression visible</h3>
-                <p className="text-blue-200">L&apos;élève voit son niveau monter jusqu&apos;au jour de l&apos;examen.</p>
+                <p className="text-blue-200">Scores par chapitre, exercices travaillés et repère indicatif /20 pour suivre les révisions en autonomie jusqu&apos;à l&apos;examen.</p>
               </div>
             </div>
           </div>
@@ -370,9 +377,9 @@ export default function Home() {
             ctaLocation="home_pricing"
           />
           <div className="container mx-auto max-w-4xl text-center">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4">Pack Bac Maths 2027, clair et sans abonnement</h2>
+            <h2 className="text-3xl font-bold text-slate-900 mb-4">Pack Bac Maths 2027 : l&apos;alternative structurée et sans abonnement</h2>
             <p className="text-lg text-slate-600 mb-12">
-              Le Pack Révision Express Bac Maths 2027 coûte {PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement.
+              Conçu par un professeur de mathématiques pour accompagner votre enfant avant chaque contrôle et jusqu&apos;au Bac : {PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement.
             </p>
             
             <Card className="max-w-md mx-auto border-2 border-blue-900 shadow-xl relative">
@@ -390,19 +397,19 @@ export default function Home() {
                 <ul className="space-y-4 mb-8 text-left">
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Bilan de départ personnalisé</span>
+                    <span>Conçu par un professeur de mathématiques, aligné sur le programme officiel BO</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Sessions de révision incluses jusqu&apos;à l&apos;examen</span>
+                    <span>Routine de 15 min/jour avec plans 7 ou 14 jours avant chaque contrôle et le Bac</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Corrections détaillées et expliquées</span>
+                    <span>Exercices guidés étape par étape et corrections détaillées</span>
                   </li>
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Accessible sur téléphone, tablette et PC</span>
+                    <span>Accessible sur téléphone, tablette et PC jusqu&apos;aux épreuves 2027</span>
                   </li>
                 </ul>
                 <GuaranteeNote
@@ -454,8 +461,8 @@ export default function Home() {
             <h2 className="text-3xl font-bold text-center text-slate-900 mb-12">Questions fréquentes</h2>
             <div className="space-y-6">
               {[
-                { q: "Mon enfant est très en difficulté, est-ce adapté ?", a: "Le mini-test de 10 questions donne un premier repère sur cinq domaines et propose des ressources gratuites pour les points à consolider. Il ne remplace pas l'évaluation d'un professeur." },
-                { q: "Dois-je payer un abonnement tous les mois ?", a: `Non. Le Pack Révision Express Bac Maths 2027 coûte ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement.` },
+                { q: "Mon enfant est très en difficulté, est-ce adapté ?", a: "SprintMaths est conçu par un professeur de mathématiques pour installer une méthode d'entraînement autonome. Le mini-test gratuit de 10 questions (sans carte bancaire) donne un premier repère sur cinq domaines et propose des ressources gratuites pour les points à consolider. L'outil complète le cours du lycée sans remplacer l'accompagnement individualisé d'un professeur." },
+                { q: "Dois-je payer un abonnement tous les mois ?", a: `Non. Le Pack Révision Express Bac Maths 2027 coûte ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement, avec une garantie 7 jours.` },
                 { q: "Sur quels supports ça fonctionne ?", a: "SprintMaths est une application web accessible directement depuis le navigateur de n'importe quel smartphone, tablette ou ordinateur." }
               ].map((faq) => (
                 <Card key={faq.q} className="border border-slate-200">
@@ -474,8 +481,8 @@ export default function Home() {
         {/* Final CTA */}
         <section className="px-4 py-20 bg-blue-900 text-white text-center">
           <div className="container mx-auto max-w-3xl">
-            <h2 className="text-3xl sm:text-4xl font-bold mb-6">Prêt à aider votre enfant à progresser avant l’examen ?</h2>
-            <p className="text-xl text-blue-200 mb-10">Commencez par 10 questions pour repérer les prérequis à consolider.</p>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-6">Essayez SprintMaths gratuitement avant le prochain contrôle</h2>
+            <p className="text-xl text-blue-200 mb-10">Commencez par 10 questions gratuites, sans carte bancaire, pour repérer les chapitres à consolider.</p>
             <TrackedLink
               href="/diagnostic"
               eventName="click_diagnostic"
@@ -485,7 +492,7 @@ export default function Home() {
               }}
             >
               <Button size="lg" variant="secondary" className="text-lg px-10 h-14">
-                Faire le mini-test gratuit
+                Faire l&apos;essai gratuit (sans CB)
               </Button>
             </TrackedLink>
           </div>

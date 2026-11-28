@@ -10,6 +10,7 @@ import {
   GraduationCap,
   LineChart,
   ListChecks,
+  ShieldCheck,
   Smartphone,
   Target,
 } from "lucide-react";
@@ -29,7 +30,7 @@ const pagePath = "/bac-maths-2027";
 const subjectsTypeBacPath = "/sujets-type-bac-maths-terminale";
 
 const description =
-  "Prépare ta Terminale spécialité maths tout au long de l'année avec un parcours Bac Maths 2027 structuré : planning, méthodes, exercices guidés et sujets type bac corrigés.";
+  "Conçu par un professeur de mathématiques : l'alternative structurée au cours particulier en Terminale spécialité maths. 15 minutes d'exercices guidés par jour, essai gratuit sans carte bancaire et Pack Bac Maths 2027 sans abonnement.";
 
 export const metadata: Metadata = {
   title: {
@@ -60,7 +61,7 @@ const faqItems: FaqItem[] = [
   {
     question: "SprintMaths remplace-t-il un professeur ?",
     answer:
-      "Non. SprintMaths est un outil de révision autonome : il aide à organiser le travail, revoir les méthodes et s'entraîner étape par étape. Il ne remplace pas l'accompagnement d'un professeur.",
+      "Non. SprintMaths est conçu par un professeur de mathématiques comme un outil d'entraînement autonome : il aide votre enfant à organiser ses révisions, reprendre les méthodes et s'entraîner étape par étape, sans remplacer les cours au lycée ni un suivi individualisé complet.",
   },
   {
     question: "Est-ce adapté à la Terminale spécialité maths ?",
@@ -283,15 +284,16 @@ export default function BacMaths2027Page() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_390px] lg:items-center">
           <div className="min-w-0">
             <p className="mb-4 inline-flex rounded-full bg-blue-100 px-3 py-1 text-sm font-bold text-blue-900">
-              Terminale 2026-2027 — Objectif Bac Maths 2027
+              Conçu par un professeur de mathématiques · Terminale 2026-2027
             </p>
             <h1 className="max-w-4xl text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl">
-              Prépare ta Terminale spécialité maths tout au long de l&apos;année
+              L&apos;alternative structurée au cours particulier en Terminale spécialité maths
             </h1>
             <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-700">
-              Un parcours structuré avec planning, méthodes, exercices guidés
-              et sujets type bac corrigés pour réviser régulièrement et garder
-              des bases claires jusqu&apos;aux épreuves.
+              15 minutes d&apos;exercices guidés par jour pour préparer le prochain
+              contrôle et le Bac Maths 2027 — sans abonnement. Testez
+              immédiatement un exercice corrigé étape par étape et le diagnostic
+              en 10 questions, gratuitement et sans carte bancaire.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <TrackedLink
@@ -324,12 +326,12 @@ export default function BacMaths2027Page() {
                 className="w-full sm:w-auto"
               >
                 <Button variant="outline" size="lg" className="w-full px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
-                  Découvrir un extrait gratuit
+                  Essayer un exercice guidé gratuit (sans CB)
                 </Button>
               </TrackedLink>
             </div>
             <p className="mt-4 text-sm font-semibold text-slate-600">
-              39 € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
+              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
             </p>
             <TrackedLink
               href="/diagnostic"
@@ -341,7 +343,7 @@ export default function BacMaths2027Page() {
               }}
               className="mt-3 inline-flex items-center gap-2 text-sm font-bold text-blue-900 hover:underline"
             >
-              Commencer par le diagnostic gratuit
+              Commencer par le diagnostic gratuit en 10 questions (sans carte bancaire)
               <ArrowRight className="h-4 w-4" />
             </TrackedLink>
           </div>
@@ -383,9 +385,9 @@ export default function BacMaths2027Page() {
       <section className="border-y border-slate-200 bg-white px-4 py-6">
         <div className="mx-auto grid max-w-6xl gap-4 sm:grid-cols-3">
           {[
-            { value: "39 €", label: "paiement unique" },
+            { value: `${PACK_REVISION_EXPRESS_PRICE} €`, label: "paiement unique, sans abonnement" },
             { value: "176", label: "questions Terminale" },
-            { value: "12", label: "exercices guidés" },
+            { value: "12", label: "exercices guidés pas à pas" },
           ].map((stat) => (
             <div key={stat.label} className="rounded-xl bg-slate-50 p-4 text-center">
               <p className="text-3xl font-black text-blue-950">{stat.value}</p>
@@ -590,25 +592,27 @@ export default function BacMaths2027Page() {
           <section className="grid grid-cols-1 gap-8 rounded-2xl bg-slate-50 p-6 sm:p-8 lg:grid-cols-[0.9fr_1fr] lg:items-center">
             <div className="min-w-0">
               <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-900">
-                Diagnostic
+                Essai gratuit sans carte bancaire
               </p>
               <h2 className="mt-3 text-3xl font-bold text-slate-950">
-                Commence gratuitement avec 10 questions
+                Commencez gratuitement avec 10 questions
               </h2>
               <p className="mt-4 leading-7 text-slate-700">
                 Le mini-test vérifie cinq domaines de prérequis, affiche le
                 résultat immédiatement et suggère deux priorités maximum pour
-                réviser sans se disperser.
+                réviser sans se disperser — sans carte bancaire ni création de
+                compte.
               </p>
             </div>
             <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
               <ListChecks className="h-7 w-7 text-blue-800" />
               <h3 className="mt-4 text-2xl font-bold text-slate-950">
-                Une première étape sans paiement
+                Une première étape gratuite, sans engagement
               </h3>
               <p className="mt-3 leading-7 text-slate-700">
-                Utile pour situer son niveau à tout moment de l&apos;année, avec
-                les corrections et des ressources gratuites adaptées.
+                Utile pour situer le niveau de votre enfant avant le prochain
+                contrôle, avec les corrections et des ressources gratuites
+                adaptées.
               </p>
               <TrackedLink
                 href="/diagnostic"
@@ -620,7 +624,7 @@ export default function BacMaths2027Page() {
                 className="mt-5 block w-full"
               >
                 <Button size="lg" className="w-full px-4 text-base sm:px-8 sm:text-lg">
-                  Faire le mini-test gratuit
+                  Faire le mini-test gratuit (sans CB)
                 </Button>
               </TrackedLink>
             </div>
@@ -800,17 +804,17 @@ export default function BacMaths2027Page() {
                 Pour les parents : aider sans refaire le cours à sa place
               </h2>
               <p className="mt-4 leading-7 text-blue-100">
-                Votre enfant bloque en maths ? Le problème n&apos;est pas toujours le
-                travail. SprintMaths aide à structurer les révisions : quoi
-                travailler, dans quel ordre, et comment résoudre les exercices
-                étape par étape.
+                Votre enfant bloque en maths ou perd des points en contrôle ?
+                Avant d&apos;engager un budget de cours particuliers, SprintMaths
+                installe une routine autonome de 15 minutes par jour : quoi
+                travailler, dans quel ordre et comment rédiger étape par étape.
               </p>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                "Un cadre clair pour éviter les révisions dispersées.",
+                "Un cadre structuré de 15 min/jour avant chaque contrôle et le Bac 2027.",
                 "Des chapitres visibles pour suivre l'effort sans refaire le cours.",
-                "Un accès par code après paiement, simple à transmettre.",
+                "Un paiement unique sans abonnement, avec code d'accès simple à transmettre.",
                 "Une garantie 7 jours si l'accès ne correspond pas aux attentes.",
               ].map((item) => (
                 <article key={item} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -823,15 +827,88 @@ export default function BacMaths2027Page() {
             </div>
           </section>
 
+          <section
+            id="transparence"
+            className="rounded-2xl border border-slate-200 bg-slate-50 p-6 sm:p-8"
+          >
+            <div className="max-w-3xl">
+              <p className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-[0.16em] text-blue-900">
+                <ShieldCheck className="h-4 w-4" />
+                Méthode et transparence
+              </p>
+              <h2 className="mt-3 text-3xl font-bold text-slate-950">
+                Conçu par un professeur de mathématiques — sans promesse exagérée
+              </h2>
+              <p className="mt-4 leading-7 text-slate-700">
+                Avant de confier les révisions de votre enfant à un outil en
+                ligne, vous devez savoir exactement ce qu&apos;il propose et ce
+                qu&apos;il ne prétend pas faire.
+              </p>
+            </div>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950">
+                  Conçu par un professeur de mathématiques
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">
+                  Les contenus, les fiches méthodes et les exercices guidés sont
+                  conçus par un professeur de mathématiques et alignés sur le
+                  programme officiel de Terminale spécialité mathématiques (BO
+                  spécial n°8).
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950">
+                  Exercices et corrections vérifiés méthodiquement
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">
+                  Chaque exercice guidé suit la démarche attendue en devoir
+                  surveillé et au bac : identifier la méthode, poser le calcul,
+                  justifier rigoureusement et conclure.
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950">
+                  Entraînement actif pas à pas, pas de vidéos passives
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">
+                  SprintMaths ne propose ni vidéos longues ni tchat en direct,
+                  mais un entraînement actif en autonomie. Il complète le cours
+                  du lycée sans remplacer un professeur ni garantir une note au
+                  bac.
+                </p>
+              </article>
+              <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <h3 className="text-lg font-bold text-slate-950">
+                  Zéro faux avis et programme pilote gratuit
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-slate-700">
+                  Nous n&apos;affichons aucun témoignage inventé. Un programme
+                  pilote gratuit est ouvert aux familles de Terminale spécialité
+                  maths qui souhaitent tester SprintMaths et partager un retour
+                  authentique :{" "}
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}?subject=Programme%20pilote%20SprintMaths`}
+                    className="font-semibold text-blue-900 underline"
+                  >
+                    {CONTACT_EMAIL}
+                  </a>
+                  .
+                </p>
+              </article>
+            </div>
+          </section>
+
           <FaqAccordion items={faqItems} sourcePage={pagePath} />
 
           <section className="rounded-2xl bg-blue-950 p-8 text-center text-white">
             <h2 className="text-3xl font-bold">
-              Avance dans ta Terminale avec un parcours déjà structuré
+              Offrez à votre enfant un cadre clair pour sa Terminale maths
             </h2>
             <p className="mx-auto mt-4 max-w-2xl text-blue-100">
-              Le Pack Révision Express réunit les questions, méthodes,
-              exercices guidés et sujets type bac dans une seule web app.
+              Conçu par un professeur de mathématiques, le Pack Révision Express
+              réunit les questions, méthodes, exercices guidés et sujets type
+              bac dans une seule web app, sans abonnement.
             </p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <TrackedLink
@@ -864,12 +941,12 @@ export default function BacMaths2027Page() {
                 className="w-full sm:w-auto"
               >
                 <Button variant="outline" size="lg" className="w-full px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
-                  Voir un extrait gratuit
+                  Essayer un extrait gratuit (sans CB)
                 </Button>
               </TrackedLink>
             </div>
             <p className="mt-4 text-sm text-blue-200">
-              39 € TTC · Paiement unique · Aucun abonnement
+              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
             </p>
           </section>
 
@@ -878,7 +955,7 @@ export default function BacMaths2027Page() {
               Planning 30 jours gratuit par email
             </h2>
             <p className="mt-3 leading-7 text-slate-700">
-              Reçois un planning de révision Bac Maths 2027 sur 30 jours :
+              Recevez un planning de révision Bac Maths 2027 sur 30 jours :
               chapitres prioritaires, exercices type bac et méthode de travail
               sans créer de compte.
             </p>
