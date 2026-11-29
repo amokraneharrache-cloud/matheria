@@ -1,12 +1,24 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Clock, AlertTriangle, CheckCircle2, PlayCircle, BookOpen, Sparkles, Target } from "lucide-react";
 import { getPlan, PlanDuration, RevisionPlan, RevisionTask } from "@/data/revisionPlans";
 import { getAvailableTopics, ExamGoal } from "@/data/questions";
 import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
+import { setStorageItem } from "@/lib/storageKeys";
+import { trackEvent } from "@/lib/tracking";
+import { buildNextTestPlan, getDefaultNextTestDateIso, getNextTestDaysLeft, type NextTestPlanConfig } from "@/lib/nextTestPlan";
+
+type PlanMode = PlanDuration | "next-test";
+
+function readNextTestConfig(value: string | null | undefined, examGoal?: ExamGoal): NextTestPlanConfig | null {
+  const config = parseStoredJson<NextTestPlanConfig>(value);
+  return config && typeof config.topic === "string" && typeof config.testDateIso === "string"
+    && typeof config.createdAtIso === "string" && examGoal
+    && getAvailableTopics(examGoal).some(t => t.topic === config.topic) ? config : null;
+}
 
 type TopicScore = { topic: string; label: string; avg: number; status: "weak" | "ok" | "mastered" };
 
@@ -41,6 +53,7 @@ export default function PlanPage() {
   const router = useRouter();
   const storedProfile = useStorageItemValue("studentProfile");
   const storedHistory = useStorageItemValue("sessionHistory");
+  const storedNextTestConfig = useStorageItemValue("nextTestPlanConfig");
   const profile = useMemo(
     () => parseStoredJson<StudentProfile>(storedProfile),
     [storedProfile],
@@ -52,13 +65,15 @@ export default function PlanPage() {
     },
     [storedHistory],
   );
-  const [duration, setDuration] = useState<PlanDuration>("7-days");
+  const [selectedMode, setSelectedMode] = useState<PlanMode | null>(null);
+  const nextTestConfig = readNextTestConfig(storedNextTestConfig, profile?.examGoal);
+  const duration = selectedMode ?? (profile?.examGoal === "terminale" && nextTestConfig ? "next-test" : "7-days");
 
   useEffect(() => {
     if (storedProfile !== undefined && !profile) { router.push("/merci"); }
   }, [profile, router, storedProfile]);
 
-  const plan: RevisionPlan | null = profile ? getPlan(profile.examGoal, duration) || null : null;
+  const plan: RevisionPlan | null = profile && duration !== "next-test" ? getPlan(profile.examGoal, duration) || null : null;
   const topicScores = profile ? computeTopicScores(profile.examGoal, history) : [];
 
   if (!profile) return <div className="text-center mt-20 text-slate-500">Chargement du plan...</div>;
@@ -93,21 +108,32 @@ export default function PlanPage() {
         </div>
 
         {/* Duration Selector */}
-        <div className="flex gap-2">
-          {(["7-days", "14-days"] as PlanDuration[]).map(d => (
+        <div role="group" aria-label="Choisir un plan de révision" className="grid grid-cols-2 gap-2">
+          {(["next-test", "7-days", "14-days"] as PlanMode[]).map(d => (
             <button
               key={d}
-              onClick={() => setDuration(d)}
-              className={`flex-1 py-3 px-4 rounded-xl text-sm font-semibold transition-colors ${
+              type="button"
+              aria-pressed={duration === d}
+              onClick={() => setSelectedMode(d)}
+              className={`${d === "next-test" ? "col-span-2" : ""} min-w-0 py-3 px-2 rounded-xl text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
                 duration === d
                   ? "bg-indigo-600 text-white shadow-sm"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
-              {d === "7-days" ? "7 jours" : "14 jours"}
+              {d === "next-test" ? "Prochain contrôle (7j)" : d === "7-days" ? "7 jours" : "14 jours"}
             </button>
           ))}
         </div>
+
+        {duration === "next-test" && (
+          <NextTestPlanContent
+            key={profile.examGoal}
+            examGoal={profile.examGoal}
+            initialConfig={nextTestConfig}
+            suggestedTopic={topicScores.find(t => t.status === "weak")?.topic}
+          />
+        )}
 
         {/* Summary */}
         {plan && (
@@ -220,5 +246,111 @@ export default function PlanPage() {
         )}
       </div>
     </div>
+  );
+}
+
+function NextTestPlanContent({ examGoal, initialConfig, suggestedTopic }: {
+  examGoal: ExamGoal;
+  initialConfig: NextTestPlanConfig | null;
+  suggestedTopic?: string;
+}) {
+  const topics = getAvailableTopics(examGoal);
+  const [savedConfig, setSavedConfig] = useState<NextTestPlanConfig | null>(null);
+  const [draft, setDraft] = useState<{ topic: string; testDateIso: string } | null>(null);
+  const [defaultDate] = useState(() => getDefaultNextTestDateIso());
+  const [saved, setSaved] = useState(false);
+  const config = savedConfig ?? initialConfig;
+  const topic = draft?.topic ?? config?.topic ?? suggestedTopic ?? topics[0]?.topic ?? "";
+  const testDateIso = draft?.testDateIso ?? config?.testDateIso ?? defaultDate;
+  const selectedTopic = topics.find(t => t.topic === topic);
+  const appliedTopic = topics.find(t => t.topic === config?.topic) ?? topics.find(t => t.topic === suggestedTopic) ?? topics[0];
+  const appliedDate = config?.testDateIso ?? defaultDate;
+  const plan = appliedTopic ? buildNextTestPlan(examGoal, appliedTopic.topic, appliedTopic.label, appliedDate) : null;
+  const daysLeft = getNextTestDaysLeft(appliedDate);
+  const planDays = plan?.tasks.length ?? 0;
+  const totalMinutes = plan?.tasks.reduce((sum, task) => sum + task.estimatedMinutes, 0) ?? 0;
+  const dirty = topic !== appliedTopic?.topic || (testDateIso || defaultDate) !== appliedDate;
+
+  function configure(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedTopic) return;
+    const nextConfig: NextTestPlanConfig = {
+      topic,
+      testDateIso: testDateIso || defaultDate,
+      createdAtIso: config?.createdAtIso ?? new Date().toISOString(),
+    };
+    setStorageItem("nextTestPlanConfig", JSON.stringify(nextConfig));
+    setSavedConfig(nextConfig);
+    setDraft(null);
+    setSaved(true);
+    trackEvent("click_plan_next_test_configure", {
+      exam_goal: examGoal,
+      topic,
+      days_left: getNextTestDaysLeft(nextConfig.testDateIso) ?? 7,
+    });
+  }
+
+  return (
+    <section aria-label="Préparer le prochain contrôle" className="min-w-0 space-y-4">
+      <form onSubmit={configure} className="min-w-0 space-y-4 rounded-xl border border-indigo-100 bg-indigo-50 p-3">
+        <div>
+          <h2 className="font-bold text-indigo-900">Un chapitre, un contrôle, un plan</h2>
+          <p className="mt-1 text-sm text-indigo-800">Révise en autonomie environ 15 min/jour avant ton DS. Ce plan ne prédit pas ta note.</p>
+        </div>
+        <div>
+          <label htmlFor="next-test-topic" className="mb-1 block text-sm font-semibold text-slate-800">Chapitre du prochain contrôle</label>
+          <select id="next-test-topic" value={topic} onChange={event => { setDraft({ topic: event.target.value, testDateIso }); setSaved(false); }}
+            className="w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 py-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-indigo-600">
+            {topics.map(t => <option key={t.topic} value={t.topic}>{t.label}</option>)}
+          </select>
+        </div>
+        <div className="min-w-0">
+          <label htmlFor="next-test-date" className="mb-1 block text-sm font-semibold text-slate-800">Date du contrôle (facultative)</label>
+          <input id="next-test-date" type="date" value={testDateIso} aria-describedby="next-test-date-hint"
+            onChange={event => { setDraft({ topic, testDateIso: event.target.value }); setSaved(false); }}
+            className="block w-full min-w-0 max-w-full rounded-lg border border-slate-300 bg-white px-2 py-3 text-sm text-slate-800 focus-visible:outline-2 focus-visible:outline-indigo-600" />
+          <p id="next-test-date-hint" className="mt-1 text-xs text-slate-600">Sans date, le plan commence aujourd’hui sur 7 jours.</p>
+        </div>
+        <button type="submit" disabled={!selectedTopic}
+          className="w-full whitespace-normal rounded-xl bg-indigo-600 px-3 py-3 text-sm font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-50">
+          {config ? "Mettre à jour mon plan" : "Générer mon plan 7 jours (15 min/jour)"}
+        </button>
+        <p role="status" className="text-xs text-slate-600">
+          {dirty ? "Valide pour appliquer ces changements. Le plan affiché ci-dessous reste le précédent." : saved ? "Plan mis à jour. La sauvegarde sur cet appareil dépend de la disponibilité du stockage du navigateur." : config ? "Plan conservé sur cet appareil lorsque le stockage du navigateur est disponible." : "Valide pour conserver ce plan sur cet appareil lorsque le stockage du navigateur est disponible."}
+        </p>
+      </form>
+
+      {plan && appliedTopic && (
+        <>
+          <div className="rounded-xl border border-indigo-100 bg-indigo-50 p-3">
+            <h2 className="font-bold text-indigo-900">{plan.title}</h2>
+            <p className="mt-1 text-sm text-indigo-800">{plan.subtitle}</p>
+            <p className="mt-2 text-xs font-semibold text-indigo-800">
+              {planDays} jour{planDays > 1 ? "s" : ""} · ~{Math.round(totalMinutes / planDays)} min/jour
+              {daysLeft !== null && daysLeft > 0 ? ` · Contrôle à J-${daysLeft}` : ""}
+            </p>
+          </div>
+          <div className="space-y-3">
+            {plan.tasks.map(task => (
+              <article key={task.id} className="min-w-0 rounded-xl border border-slate-200 bg-white p-3">
+                <div className="mb-2 flex flex-wrap items-center gap-2 text-xs font-semibold text-indigo-700">
+                  <span>Jour {task.day}</span>
+                  <span className="rounded bg-indigo-50 px-2 py-1">{daysLeft === null ? `J-${8 - task.day}` : daysLeft <= 0 ? "Express" : `J-${Math.min(7, daysLeft) - task.day + 1}`}</span>
+                  <span className="text-slate-500">{task.estimatedMinutes} min</span>
+                </div>
+                <h3 className="text-sm font-semibold text-slate-800">{task.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">{task.description}</p>
+                <Link href={`/app/session?topic=${encodeURIComponent(appliedTopic.topic)}`}
+                  onClick={() => trackEvent("click_plan_next_test_task", { exam_goal: examGoal, topic: appliedTopic.topic, day: task.day, task_type: task.taskType })}
+                  className="mt-3 inline-flex max-w-full items-center gap-2 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
+                  <PlayCircle aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span>Faire la séance du jour {task.day}</span>
+                </Link>
+              </article>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
   );
 }

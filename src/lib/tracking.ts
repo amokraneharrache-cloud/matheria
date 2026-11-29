@@ -16,6 +16,8 @@ export type SprintMathsEventName =
   | "click_diagnostic"
   | "click_exercises"
   | "click_offer"
+  | "click_plan_next_test_configure"
+  | "click_plan_next_test_task"
   | "stripe_click"
   | "diagnostic_start"
   | "diagnostic_cta_click"
@@ -130,6 +132,10 @@ export type TrackingParams = {
   destination_page?: string;
   demo?: string;
   exam_goal?: string;
+  topic?: string;
+  days_left?: number;
+  day?: number;
+  task_type?: string;
   intent?: string;
   level?: string;
   offer?: string;
@@ -186,6 +192,8 @@ const ALLOWED_STRING_PARAMS = [
   "destination_page",
   "demo",
   "exam_goal",
+  "topic",
+  "task_type",
   "intent",
   "level",
   "offer",
@@ -273,6 +281,12 @@ export function sanitizeTrackingParams(params: TrackingParams = {}) {
   }
   if (typeof params.value === "number" && Number.isFinite(params.value)) {
     sanitized.value = params.value;
+  }
+  if (typeof params.days_left === "number" && Number.isFinite(params.days_left)) {
+    sanitized.days_left = params.days_left;
+  }
+  if (typeof params.day === "number" && Number.isFinite(params.day)) {
+    sanitized.day = params.day;
   }
 
   return sanitized;

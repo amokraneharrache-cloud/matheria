@@ -1,6 +1,7 @@
 export const storageKeys = {
   studentProfile: "sprintmaths_student_profile",
   sessionHistory: "sprintmaths_session_history",
+  nextTestPlanConfig: "sprintmaths_next_test_plan_config",
   guidedExerciseHistory: "sprintmaths_guided_exercise_history",
   bacMockExamHistory: "sprintmaths_bac_mock_exam_history",
   lastSessionResult: "sprintmaths_last_session_result",
@@ -15,6 +16,7 @@ export type StorageKeyName = keyof typeof storageKeys;
 export const legacyStorageKeys: Record<StorageKeyName, string> = {
   studentProfile: "matheria_student_profile",
   sessionHistory: "matheria_session_history",
+  nextTestPlanConfig: "matheria_next_test_plan_config",
   guidedExerciseHistory: "matheria_guided_exercise_history",
   bacMockExamHistory: "matheria_bac_mock_exam_history",
   lastSessionResult: "matheria_last_session_result",
