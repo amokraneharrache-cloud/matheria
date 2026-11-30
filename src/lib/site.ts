@@ -44,6 +44,7 @@ export const publicSeoRoutes = [
   "/denombrement-terminale-specialite-maths",
   "/primitives-terminale-specialite-maths",
   "/bac-maths-2027",
+  "/alternative-cours-particulier-maths-terminale",
   "/coefficient-specialite-maths-bac-2027",
   "/calculatrice-bac-maths-2027",
   "/grand-oral-maths-2027",

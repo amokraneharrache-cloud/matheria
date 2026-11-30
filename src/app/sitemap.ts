@@ -81,6 +81,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       "/programme-maths-terminale/limites",
       new Date("2026-11-27T12:06:28.000Z"),
     ],
+    [
+      "/alternative-cours-particulier-maths-terminale",
+      new Date("2026-11-30T09:45:00.000Z"),
+    ],
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = publicSeoRoutes.map((route) => ({
