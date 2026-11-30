@@ -59,9 +59,10 @@ export default function MerciPage() {
         </div>
 
         <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800">
-          <strong>Vous venez d&apos;acheter le Pack Révision Express.</strong> Après
-          paiement, votre code d’accès personnel est envoyé automatiquement par
-          email. Collez-le ici pour créer l’espace élève.
+          <strong>Vous avez acheté le Pack Révision Express ou reçu un accès pilote gratuit ?</strong>{" "}
+          Collez votre code personnel ci-dessous pour créer l’espace élève.
+          Après un achat, le code est envoyé automatiquement par email ; pour
+          un accès pilote, il vous est transmis par SprintMaths.
         </div>
 
         <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 text-sm text-amber-900">
@@ -146,7 +147,8 @@ export default function MerciPage() {
               className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 uppercase"
             />
             <p className="mt-2 text-xs text-gray-500">
-              Après paiement, votre code d’accès personnel est envoyé automatiquement par email.
+              Utilisez le code reçu après votre achat ou pour votre accès pilote,
+              avec l’email parent auquel il est associé.
             </p>
             <Link href="/connexion" className="mt-2 inline-block text-xs font-medium text-indigo-600 hover:underline">
               J&apos;ai déjà créé mon espace élève

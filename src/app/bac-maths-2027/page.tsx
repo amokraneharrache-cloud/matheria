@@ -309,7 +309,7 @@ export default function BacMaths2027Page() {
                 }}
                 className="w-full sm:w-auto"
               >
-                <Button size="lg" className="w-full px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
+                <Button size="lg" className="w-full whitespace-normal px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
                   {stripePaymentLink
                     ? `Acheter le pack — ${PACK_REVISION_EXPRESS_PRICE} €`
                     : `Voir le pack — ${PACK_REVISION_EXPRESS_PRICE} €`}
@@ -325,7 +325,7 @@ export default function BacMaths2027Page() {
                 }}
                 className="w-full sm:w-auto"
               >
-                <Button variant="outline" size="lg" className="w-full px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
+                <Button variant="outline" size="lg" className="w-full whitespace-normal px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
                   Essayer un exercice guidé gratuit (sans CB)
                 </Button>
               </TrackedLink>
@@ -623,7 +623,7 @@ export default function BacMaths2027Page() {
                 }}
                 className="mt-5 block w-full"
               >
-                <Button size="lg" className="w-full px-4 text-base sm:px-8 sm:text-lg">
+                <Button size="lg" className="w-full whitespace-normal px-4 text-base sm:px-8 sm:text-lg">
                   Faire le mini-test gratuit (sans CB)
                 </Button>
               </TrackedLink>
@@ -924,7 +924,7 @@ export default function BacMaths2027Page() {
                 }}
                 className="w-full sm:w-auto"
               >
-                <Button variant="secondary" size="lg" className="w-full px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
+                <Button variant="secondary" size="lg" className="w-full whitespace-normal px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
                   {stripePaymentLink
                     ? `Acheter le pack — ${PACK_REVISION_EXPRESS_PRICE} €`
                     : `Voir le pack — ${PACK_REVISION_EXPRESS_PRICE} €`}
@@ -940,7 +940,7 @@ export default function BacMaths2027Page() {
                 }}
                 className="w-full sm:w-auto"
               >
-                <Button variant="outline" size="lg" className="w-full px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
+                <Button variant="outline" size="lg" className="w-full whitespace-normal px-4 text-base sm:w-auto sm:px-8 sm:text-lg">
                   Essayer un extrait gratuit (sans CB)
                 </Button>
               </TrackedLink>

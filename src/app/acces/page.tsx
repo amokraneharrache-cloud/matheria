@@ -14,7 +14,8 @@ export default function AccesPage() {
           </div>
           <h1 className="text-3xl font-extrabold text-gray-900">Accéder à SprintMaths</h1>
           <p className="mt-3 text-gray-600">
-            Vous avez acheté le Pack Révision Express ? Choisissez votre situation.
+            Vous avez acheté le Pack Révision Express ou reçu un accès pilote gratuit ?
+            Choisissez votre situation.
           </p>
         </div>
 
@@ -33,13 +34,14 @@ export default function AccesPage() {
           </Link>
         </div>
 
-        {/* Carte 2 — vient de réserver */}
+        {/* Carte 2 — première activation */}
         <div className="bg-white rounded-2xl shadow-md border border-slate-200 p-6 space-y-3">
           <h2 className="text-lg font-bold text-gray-900">
-            Je viens de réserver le Pack
+            J&apos;ai un code à activer
           </h2>
           <p className="text-sm text-gray-600">
-            Créez l&apos;espace élève pour commencer les révisions.
+            Après un achat ou une invitation pilote, créez l&apos;espace élève
+            avec votre code personnel pour commencer les révisions.
           </p>
           <Link href="/merci" className="block w-full">
             <Button size="lg" variant="outline" className="w-full text-base h-12 border-gray-300 text-gray-700 hover:bg-gray-50">

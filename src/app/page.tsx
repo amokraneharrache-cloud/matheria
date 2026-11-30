@@ -455,6 +455,25 @@ export default function Home() {
           </div>
         </section>
 
+        <section id="transparence" className="px-4 py-12 bg-slate-50">
+          <div className="container mx-auto max-w-3xl">
+            <h2 className="text-2xl font-bold text-slate-900">Méthode et transparence</h2>
+            <p className="mt-4 text-slate-700">
+              Conçu par un professeur de mathématiques, SprintMaths propose un
+              entraînement autonome aligné sur le programme officiel de Terminale
+              spécialité mathématiques (BO spécial n°8), à raison d’environ
+              15 minutes par jour. Le Mode « Prochain contrôle (7j) » permet de
+              préparer un chapitre et une date de contrôle depuis le plan de révision.
+            </p>
+            <p className="mt-3 text-slate-700">
+              Les exercices guidés complètent le cours du lycée sans remplacer
+              un accompagnement individuel ni garantir une note. La cohorte pilote
+              gratuite recueille des retours authentiques : aucun avis inventé
+              n’est affiché.
+            </p>
+          </div>
+        </section>
+
         {/* FAQ Section */}
         <section className="px-4 py-20 bg-white">
           <div className="container mx-auto max-w-3xl">
@@ -491,7 +510,7 @@ export default function Home() {
                 cta_location: "home_final_cta",
               }}
             >
-              <Button size="lg" variant="secondary" className="text-lg px-10 h-14">
+              <Button size="lg" variant="secondary" className="max-w-full whitespace-normal text-base px-4 h-auto min-h-14 py-3 sm:text-lg sm:px-10">
                 Faire l&apos;essai gratuit (sans CB)
               </Button>
             </TrackedLink>

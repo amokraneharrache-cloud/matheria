@@ -16,6 +16,7 @@ export type SprintMathsEventName =
   | "click_diagnostic"
   | "click_exercises"
   | "click_offer"
+  | "click_access_activation"
   | "click_plan_next_test_configure"
   | "click_plan_next_test_task"
   | "stripe_click"
@@ -410,4 +411,5 @@ export function trackInitiateCheckout(params: TrackingParams = {}) {
 
 export function trackCompleteRegistration(params: TrackingParams = {}) {
   trackEvent("account_created", params);
+  trackEvent("click_access_activation", params);
 }

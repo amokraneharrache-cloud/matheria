@@ -107,7 +107,7 @@ export default function RemboursementPage() {
 
       <LegalSection title="Contact">
         <p>
-          Pour toute demande liée à un remboursement ou à un accès, écrivez à
+          Pour toute demande liée à un remboursement ou à un accès, écrivez à{" "}
           {CONTACT_EMAIL} avec l’email utilisé lors du paiement.
         </p>
       </LegalSection>
