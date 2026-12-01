@@ -809,6 +809,17 @@ export default function BacMaths2027Page() {
                 installe une routine autonome de 15 minutes par jour : quoi
                 travailler, dans quel ordre et comment rédiger étape par étape.
               </p>
+              <TrackedLink
+                href="/alternative-cours-particulier-maths-terminale"
+                eventName="click_parent_pillar"
+                eventParams={{
+                  source_page: pagePath,
+                  cta_location: "bac2027_parent_pillar",
+                }}
+                className="mt-4 inline-block font-semibold text-white underline underline-offset-4 hover:text-blue-200"
+              >
+                Cours particulier ou entraînement guidé : comparer
+              </TrackedLink>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               {[

@@ -471,6 +471,20 @@ export default function Home() {
               gratuite recueille des retours authentiques : aucun avis inventé
               n’est affiché.
             </p>
+            <p className="mt-3 text-slate-700">
+              Vous hésitez avec des cours particuliers ?{" "}
+              <TrackedLink
+                href="/alternative-cours-particulier-maths-terminale"
+                eventName="click_parent_pillar"
+                eventParams={{
+                  source_page: "/",
+                  cta_location: "home_parent_pillar",
+                }}
+                className="font-semibold text-blue-900 underline underline-offset-4 hover:text-blue-700"
+              >
+                Cours particulier ou entraînement guidé : comparer
+              </TrackedLink>
+            </p>
           </div>
         </section>
 
