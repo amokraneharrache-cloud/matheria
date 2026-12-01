@@ -321,6 +321,104 @@ export async function restoreBetaAccess(data: {
   }
 }
 
+// Bornes de savePracticeSession, déduites de son seul appelant
+// (src/app/app/session/page.tsx) : une séance tire au plus 5 questions
+// (pickRandomQuestions(..., 5)), n'est enregistrée qu'avec au moins une
+// question, et chaque question porte un seul chapitre, identifié par un slug
+// de src/data/questions (25 caractères au plus à ce jour).
+const PRACTICE_SESSION_MAX_QUESTIONS = 5;
+const PRACTICE_TOPIC_MAX_LENGTH = 40;
+const PRACTICE_TOPIC_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMAIL_MAX_LENGTH = 254;
+
+type PracticeSessionPayload = {
+  betaAccessId: string;
+  parentEmail: string;
+  score: number;
+  totalQuestions: number;
+  topics: string[];
+};
+
+// Une server action reçoit ce que le navigateur envoie : rien n'est supposé
+// conforme au type TypeScript de l'appelant.
+function parsePracticeSessionPayload(data: unknown): PracticeSessionPayload | null {
+  if (!data || typeof data !== "object") {
+    return null;
+  }
+
+  const { betaAccessId, parentEmail, score, totalQuestions, topics } =
+    data as Record<string, unknown>;
+
+  if (typeof betaAccessId !== "string" || !UUID_PATTERN.test(betaAccessId.trim())) {
+    return null;
+  }
+
+  if (typeof parentEmail !== "string") {
+    return null;
+  }
+
+  const email = normalizeEmail(parentEmail);
+  if (!email || email.length > EMAIL_MAX_LENGTH || !email.includes("@")) {
+    return null;
+  }
+
+  if (
+    typeof totalQuestions !== "number" ||
+    !Number.isInteger(totalQuestions) ||
+    totalQuestions < 1 ||
+    totalQuestions > PRACTICE_SESSION_MAX_QUESTIONS
+  ) {
+    return null;
+  }
+
+  if (
+    typeof score !== "number" ||
+    !Number.isInteger(score) ||
+    score < 0 ||
+    score > totalQuestions
+  ) {
+    return null;
+  }
+
+  if (!Array.isArray(topics)) {
+    return null;
+  }
+
+  // Une séance de n questions couvre au plus n chapitres distincts.
+  const boundedTopics: string[] = [];
+  for (const topic of topics) {
+    if (boundedTopics.length >= totalQuestions) {
+      break;
+    }
+    if (typeof topic !== "string") {
+      continue;
+    }
+    const slug = topic.trim();
+    if (
+      slug.length === 0 ||
+      slug.length > PRACTICE_TOPIC_MAX_LENGTH ||
+      !PRACTICE_TOPIC_PATTERN.test(slug) ||
+      boundedTopics.includes(slug)
+    ) {
+      continue;
+    }
+    boundedTopics.push(slug);
+  }
+
+  if (boundedTopics.length === 0) {
+    return null;
+  }
+
+  return {
+    betaAccessId: betaAccessId.trim().toLowerCase(),
+    parentEmail: email,
+    score,
+    totalQuestions,
+    topics: boundedTopics,
+  };
+}
+
 export async function savePracticeSession(data: {
   betaAccessId: string;
   parentEmail: string;
@@ -334,33 +432,60 @@ export async function savePracticeSession(data: {
     const supabaseAdmin = getSupabaseAdmin();
 
     if (!supabaseAdmin) {
+      // Mode local sans Service Role : aucune écriture, réponse inchangée.
+      // Ni email, ni pseudo, ni identifiant dans les journaux.
       console.warn("Supabase Service Role non configuré. Mode développement actif (fausse sauvegarde session).");
-      console.log("Session sauvegardée virtuellement:", data);
       return { success: true };
+    }
+
+    const payload = parsePracticeSessionPayload(data);
+    if (!payload) {
+      return { success: false };
+    }
+
+    // L'espace doit exister et appartenir à l'email parent fourni. Pseudo et
+    // objectif sont repris de beta_access, jamais du navigateur.
+    const { data: access, error: accessError } = await supabaseAdmin
+      .from("beta_access")
+      .select("id, parent_email, student_pseudo, exam_goal")
+      .eq("id", payload.betaAccessId)
+      .maybeSingle();
+
+    if (accessError) {
+      console.error("savePracticeSession — beta_access lookup error:", accessError.code ?? "unknown");
+      return { success: false };
+    }
+
+    if (
+      !access ||
+      typeof access.parent_email !== "string" ||
+      normalizeEmail(access.parent_email) !== payload.parentEmail
+    ) {
+      return { success: false };
     }
 
     const { error } = await supabaseAdmin
       .from("practice_sessions")
       .insert([
         {
-          beta_access_id: data.betaAccessId.startsWith("dev-") ? null : data.betaAccessId,
-          parent_email: normalizeEmail(data.parentEmail),
-          student_pseudo: data.studentPseudo,
-          exam_goal: data.examGoal,
-          score: data.score,
-          total_questions: data.totalQuestions,
-          topics: data.topics,
+          beta_access_id: access.id,
+          parent_email: payload.parentEmail,
+          student_pseudo: access.student_pseudo,
+          exam_goal: access.exam_goal,
+          score: payload.score,
+          total_questions: payload.totalQuestions,
+          topics: payload.topics,
         },
       ]);
 
     if (error) {
-      console.error("Error inserting practice_session:", error);
+      console.error("savePracticeSession — practice_sessions insert error:", error.code ?? "unknown");
       return { success: false };
     }
 
     return { success: true };
   } catch (error) {
-    console.error("savePracticeSession error:", error);
+    console.error("savePracticeSession error:", error instanceof Error ? error.name : "unknown");
     return { success: false };
   }
 }
