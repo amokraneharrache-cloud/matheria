@@ -27,7 +27,7 @@ import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 const pagePath = "/alternative-cours-particulier-maths-terminale";
 const publishedIso = "2026-11-30T00:00:00.000Z";
-const verifiedDateLabel = "30 novembre 2026";
+const verifiedDateLabel = "3 décembre 2026";
 const title =
   "Alternative au cours particulier de maths en Terminale : coût, cadre et autonomie";
 const description =
@@ -61,15 +61,15 @@ export const metadata: Metadata = {
 const pricingBenchmarks = [
   {
     label: "Mise en relation directe",
-    range: "20 à 35 € / h",
+    range: "Tarif fixé par le professeur",
     details:
-      "Tarif fréquemment observé pour un étudiant ou un professeur indépendant en maths Terminale (hors éventuel pass plateforme).",
+      "Comparez le tarif horaire affiché, le format du cours et les éventuels frais de plateforme. Un cours en ligne n'ouvre pas droit au crédit d'impôt pour le soutien scolaire à domicile.",
   },
   {
     label: "Organisme de soutien à domicile",
-    range: "40 à 70 € / h brut",
+    range: "Devis selon le niveau et le lieu",
     details:
-      "Soit environ 20 à 35 € / h net après crédit d'impôt de 50 % si les conditions sont réunies, hors frais d'inscription.",
+      "Demandez le coût facturé avant avantage fiscal, les frais annexes et les conditions du crédit d'impôt. Le coût après crédit dépend de votre éligibilité et des plafonds disponibles.",
   },
   {
     label: "SprintMaths (alternative ou complément)",
@@ -94,7 +94,7 @@ const comparisonRows = [
   },
   {
     criterion: "Budget sur un trimestre (1 h / semaine ≈ 12 h)",
-    tutor: "Souvent 240 à 420 € net (après crédit d'impôt à domicile) ou davantage hors crédit d'impôt.",
+    tutor: "Pour douze séances d'une heure, multipliez le tarif facturé par douze, ajoutez les frais éventuels, puis calculez séparément l'avantage fiscal auquel vous êtes effectivement éligible.",
     sprintmaths: `${PACK_REVISION_EXPRESS_PRICE} € TTC en paiement unique, sans abonnement mensuel.`,
   },
   {
@@ -146,7 +146,7 @@ const faqItems: FaqItem[] = [
   {
     question: "Le crédit d'impôt de 50 % s'applique-t-il aux cours particuliers en ligne ?",
     answer:
-      "Selon Service-Public et impots.gouv.fr (consultés le 30 novembre 2026), le crédit d'impôt services à la personne de 50 % concerne le soutien scolaire et les cours dispensés au domicile de l'élève, dans la limite de 12 000 € par an (majorés de 1 500 € par enfant à charge jusqu'à 15 000 €). Les cours suivis uniquement en ligne ou hors domicile n'y ouvrent pas droit.",
+      "Non. Selon Service-Public, impots.gouv.fr et la Direction générale des entreprises (consultés le 3 décembre 2026), le soutien scolaire éligible doit être réalisé au domicile par un intervenant physiquement présent. Le crédit d'impôt porte sur 50 % des dépenses éligibles effectivement supportées, après déduction des aides. Dans le cas général, le plafond annuel de dépenses de 12 000 €, commun aux services à la personne, peut être majoré, notamment de 1 500 € par enfant à charge (750 € en garde alternée), jusqu'à 15 000 €. Des cas particuliers existent : vérifiez votre situation auprès des sources officielles. Les cours exclusivement en ligne, dont l'accès à SprintMaths, sont exclus de cet avantage.",
   },
   {
     question: "Y a-t-il un abonnement mensuel ou une reconduction automatique ?",
@@ -265,10 +265,11 @@ export default function AlternativeCoursParticulierPage() {
             </h1>
 
             <p className="mt-5 text-base leading-7 text-slate-700 sm:text-lg sm:leading-8">
-              En Terminale spécialité mathématiques, une heure de cours
-              particulier revient souvent entre{" "}
-              <strong className="text-slate-950">20 € et 35 € net</strong> (et
-              40 € à 70 € brut via un organisme agréé avant crédit d&apos;impôt).
+              Le coût d&apos;un cours particulier de mathématiques en Terminale
+              dépend du professeur, du format, du lieu et des frais éventuels.
+              Pour comparer, demandez un devis détaillé et distinguez le montant
+              facturé du coût restant après un éventuel crédit d&apos;impôt pour
+              des cours à domicile.{" "}
               Un professeur particulier apporte un cadre humain précieux, mais
               il ne fait pas le travail quotidien entre deux séances. Voici
               comment évaluer le vrai coût d&apos;un accompagnement, quand un
@@ -373,14 +374,17 @@ export default function AlternativeCoursParticulierPage() {
                   <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-blue-900" />
                   <span>
                     <strong className="text-slate-950">Taux et plafond :</strong>{" "}
-                    le soutien scolaire à domicile ouvre droit à un crédit
-                    d&apos;impôt égal à{" "}
-                    <strong className="text-slate-950">50 % des dépenses</strong>{" "}
-                    dans la limite annuelle de{" "}
+                    sous conditions, le soutien scolaire à domicile ouvre droit
+                    à un crédit d&apos;impôt égal à{" "}
+                    <strong className="text-slate-950">50 % des dépenses éligibles</strong>{" "}
+                    effectivement supportées, après déduction des aides. Dans le
+                    cas général, le plafond annuel de dépenses est de{" "}
                     <strong className="text-slate-950">12 000 €</strong> par
-                    foyer (majorée de 1 500 € par enfant à charge, jusqu&apos;à
-                    15 000 € dans le cas général, plafond commun à tous les
-                    services à la personne).
+                    foyer, commun aux services à la personne. Il peut être
+                    majoré, notamment de 1 500 € par enfant à charge (750 € en
+                    garde alternée), jusqu&apos;à 15 000 € dans ce cas général.
+                    Des cas particuliers existent : consultez les sources
+                    officielles pour vérifier votre situation.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -393,9 +397,11 @@ export default function AlternativeCoursParticulierPage() {
                     <strong className="text-slate-950">
                       au domicile de l&apos;élève
                     </strong>{" "}
-                    (en emploi direct déclaré via Cesu ou via un organisme
-                    déclaré). Les cours suivis uniquement en ligne, en agence ou
-                    chez le professeur ne sont pas éligibles.
+                    par un intervenant physiquement présent (en emploi direct
+                    déclaré ou via un organisme déclaré). Les cours suivis
+                    uniquement en ligne, en agence ou chez le professeur ne sont
+                    pas éligibles. L&apos;accès en ligne à SprintMaths ne relève
+                    pas de cet avantage.
                   </span>
                 </li>
                 <li className="flex items-start gap-2.5">
@@ -404,10 +410,10 @@ export default function AlternativeCoursParticulierPage() {
                     <strong className="text-slate-950">
                       Avance immédiate (Urssaf) :
                     </strong>{" "}
-                    lorsque l&apos;organisme ou Cesu+ la propose, elle permet de
-                    ne régler que le reste à charge de 50 % au moment de la
-                    facture, sans attendre le remboursement fiscal l&apos;année
-                    suivante.
+                    sous conditions et après activation du dispositif,
+                    l&apos;avance immédiate peut permettre de déduire
+                    l&apos;avantage fiscal lors du paiement. Vérifiez votre
+                    situation et les modalités avec l&apos;organisme ou le Cesu.
                   </span>
                 </li>
               </ul>
@@ -431,8 +437,16 @@ export default function AlternativeCoursParticulierPage() {
                 >
                   impots.gouv.fr (Emploi à domicile)
                   <ExternalLink className="h-3 w-3 shrink-0" />
-                </a>
-                .
+                </a>{" "}
+                et la{" "}
+                <a
+                  href="https://www.servicesalapersonne.gouv.fr/tout-savoir-sur-les-services-la-personne/les-26-activites-de-services-la-personne"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-semibold text-blue-900 underline hover:text-blue-700"
+                >
+                  DGE (soutien scolaire à domicile)
+                </a>.
               </p>
             </div>
           </section>
@@ -526,9 +540,11 @@ export default function AlternativeCoursParticulierPage() {
               <strong className="text-slate-950">pratique espacée</strong>{" "}
               (travailler un peu chaque jour plutôt que bachoter la veille) et
               l&apos;<strong className="text-slate-950">auto-test</strong>{" "}
-              (essayer de résoudre sans regarder le corrigé avant de vérifier) —
-              les deux techniques jugées les plus efficaces par la synthèse de
-              Dunlosky et al. (2013).
+              (essayer de résoudre sans regarder le corrigé avant de vérifier).
+              La synthèse de Dunlosky et al. (2013) les classe parmi les techniques
+              à forte utilité. Cette recherche ne constitue pas une évaluation
+              de SprintMaths ni une validation d&apos;un programme précis de
+              quinze minutes par jour pendant sept jours.
             </p>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -692,20 +708,34 @@ export default function AlternativeCoursParticulierPage() {
                   (consultés le {verifiedDateLabel}).
                 </li>
                 <li>
-                  • <strong>Ordres de grandeur tarifaires :</strong> relevés
-                  publics sur les tarifs de cours particuliers de mathématiques
-                  en Terminale en France (plateformes de mise en relation et
-                  organismes déclarés, vérifiés le {verifiedDateLabel}).
+                  • <strong>Comparaison des coûts :</strong> les devis varient
+                  selon le niveau, le lieu et le format. Comparez le montant
+                  facturé, les frais annexes et les conditions de
+                  l&apos;éventuel avantage fiscal. La{" "}
+                  <a
+                    href="https://www.servicesalapersonne.gouv.fr/tout-savoir-sur-les-services-la-personne/les-26-activites-de-services-la-personne"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-blue-900 underline"
+                  >
+                    DGE précise le périmètre du soutien scolaire à domicile
+                  </a>{" "}
+                  (consultée le {verifiedDateLabel}).
                 </li>
                 <li>
                   • <strong>Méthode d&apos;apprentissage :</strong> Dunlosky,
                   Rawson, Marsh, Nathan &amp; Willingham (2013),{" "}
-                  <em>
+                  <a
+                    href="https://www.psychologicalscience.org/publications/journals/pspi/learning-techniques.html/comment-page-1"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold text-blue-900 underline"
+                  ><em>
                     Improving Students&apos; Learning With Effective Learning
-                    Techniques
-                  </em>
+                    Techniques: Promising Directions From Cognitive and Educational Psychology
+                  </em></a>
                   , Psychological Science in the Public Interest, 14(1), 4–58
-                  (vérifié le {verifiedDateLabel}).
+                  (DOI : 10.1177/1529100612453266 ; présentation APS consultée le {verifiedDateLabel}).
                 </li>
                 <li>
                   • <strong>Transparence SprintMaths :</strong> conçu par un
