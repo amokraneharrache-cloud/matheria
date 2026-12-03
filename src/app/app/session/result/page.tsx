@@ -10,6 +10,7 @@ type SessionResult = {
   score: number;
   totalQuestions: number;
   topics: string[];
+  saveStatus?: "response_received" | "refused" | "unconfirmed";
 };
 
 export default function SessionResultPage() {
@@ -67,6 +68,18 @@ export default function SessionResultPage() {
       <p className="text-lg text-slate-800 mb-6 font-medium">
         {message}
       </p>
+
+      {(result.saveStatus === "refused" || result.saveStatus === "unconfirmed") && (
+        <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-left text-amber-950">
+          <h2 className="font-bold">Résultat sur cet appareil — enregistrement non confirmé</h2>
+          <p className="mt-2 text-sm">
+            {result.saveStatus === "refused"
+              ? "La sauvegarde a été refusée. Ce résultat est consultable sur cet appareil."
+              : "La réponse de sauvegarde n’a pas pu être confirmée. La séance a peut-être été enregistrée ; ce résultat est consultable sur cet appareil."}
+            {" "}Aucune nouvelle tentative de sauvegarde n’a été envoyée.
+          </p>
+        </div>
+      )}
 
       <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 mb-4 text-left">
         <h3 className="font-semibold text-slate-800 flex items-center gap-2 mb-2">

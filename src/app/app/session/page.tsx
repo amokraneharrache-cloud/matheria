@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, Suspense } from "react";
+import { useEffect, useMemo, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getQuestionsByExamGoal, getQuestionsByTopic, pickRandomQuestions, Question, type ExamGoal } from "@/data/questions";
 import { savePracticeSession } from "@/actions/beta";
 import { getStorageItem, setStorageItem } from "@/lib/storageKeys";
 import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
+import { trackEvent } from "@/lib/tracking";
 import { CheckCircle2, XCircle, ArrowRight } from "lucide-react";
 
 type StudentProfile = {
@@ -14,6 +15,26 @@ type StudentProfile = {
   studentPseudo: string;
   examGoal: ExamGoal;
 };
+
+type SessionResult = {
+  date: string;
+  examGoal: ExamGoal;
+  score: number;
+  totalQuestions: number;
+  topics: string[];
+  saveStatus: "response_received" | "refused" | "unconfirmed";
+};
+
+type CompletedSession = {
+  result: SessionResult;
+  localAvailable: boolean;
+};
+
+function storeResult(result: SessionResult) {
+  const serialized = JSON.stringify(result);
+  setStorageItem("lastSessionResult", serialized);
+  return getStorageItem("lastSessionResult") === serialized;
+}
 
 function SessionContent() {
   const router = useRouter();
@@ -30,6 +51,9 @@ function SessionContent() {
   const [showExplanation, setShowExplanation] = useState(false);
   const [score, setScore] = useState(0);
   const [isSaving, setIsSaving] = useState(false);
+  const [completedSession, setCompletedSession] = useState<CompletedSession | null>(null);
+  const completionStarted = useRef(false);
+  const answeredQuestion = useRef<number | null>(null);
 
   useEffect(() => {
     if (storedProfile !== undefined && !profile) {
@@ -60,7 +84,8 @@ function SessionContent() {
   const isLastQuestion = currentIndex === sessionQuestions.length - 1;
 
   const handleOptionSelect = (index: number) => {
-    if (showExplanation) return; // Prevent double clicking
+    if (showExplanation || answeredQuestion.current === currentIndex) return;
+    answeredQuestion.current = currentIndex;
     setSelectedOption(index);
     setShowExplanation(true);
 
@@ -70,51 +95,78 @@ function SessionContent() {
   };
 
   const handleNext = async () => {
+    if (!showExplanation || completionStarted.current) return;
     if (isLastQuestion) {
+      // This guard is synchronous: neither a double click nor a later error
+      // may submit this session twice (the server has no idempotency key).
+      completionStarted.current = true;
       setIsSaving(true);
-      const finalScore = score; // The user bug fix: score state is already updated!
-      
       const topicsSeen = Array.from(new Set(sessionQuestions.map(q => q.topic)));
-      const sessionResult = {
+      const sessionResult: SessionResult = {
         date: new Date().toISOString(),
         examGoal: profile.examGoal,
-        score: finalScore,
+        score,
         totalQuestions: sessionQuestions.length,
-        topics: topicsSeen
+        topics: topicsSeen,
+        saveStatus: "unconfirmed",
       };
+      storeResult(sessionResult);
+      const parsedHistory = parseStoredJson<unknown>(getStorageItem("sessionHistory"));
+      const history = Array.isArray(parsedHistory) ? parsedHistory : [];
+      setStorageItem("sessionHistory", JSON.stringify([...history, sessionResult].slice(-20)));
 
-      setStorageItem("lastSessionResult", JSON.stringify(sessionResult));
-
+      let saveStatus: SessionResult["saveStatus"] = "unconfirmed";
       try {
-        const historyStr = getStorageItem("sessionHistory");
-        let history = historyStr ? JSON.parse(historyStr) : [];
-        history.push(sessionResult);
-        // Keep only the last 20 sessions to avoid bloating localStorage
-        if (history.length > 20) {
-          history = history.slice(history.length - 20);
-        }
-        setStorageItem("sessionHistory", JSON.stringify(history));
-      } catch(e) {
-        console.error("Error saving history to local storage", e);
+        const response = await savePracticeSession({
+          betaAccessId: profile.betaAccessId,
+          parentEmail: profile.parentEmail,
+          studentPseudo: profile.studentPseudo,
+          examGoal: profile.examGoal,
+          score,
+          totalQuestions: sessionQuestions.length,
+          topics: topicsSeen,
+        });
+        saveStatus = response.success ? "response_received" : "refused";
+      } catch {
+        // A lost response does not establish whether the server wrote anything.
+        // Keep the result in memory; never retry the action automatically.
+      } finally {
+        setIsSaving(false);
       }
 
-      // 3. Save to Supabase via Server Action
-      await savePracticeSession({
-        betaAccessId: profile.betaAccessId,
-        parentEmail: profile.parentEmail,
-        studentPseudo: profile.studentPseudo,
-        examGoal: profile.examGoal,
-        score: finalScore,
-        totalQuestions: sessionQuestions.length,
-        topics: topicsSeen
-      });
-
-      router.push("/app/session/result");
+      const result = { ...sessionResult, saveStatus };
+      const localAvailable = storeResult(result);
+      setCompletedSession({ result, localAvailable });
+      if (saveStatus === "response_received" && localAvailable) {
+        router.push("/app/session/result");
+      }
     } else {
+      // Close this step immediately, including before React's next render.
+      if (answeredQuestion.current !== currentIndex) return;
+      answeredQuestion.current = null;
       setSelectedOption(null);
       setShowExplanation(false);
       setCurrentIndex(i => i + 1);
     }
+  };
+
+  const viewLocalResult = () => {
+    if (!completedSession) return;
+    const { result } = completedSession;
+    // Recheck at the actual click: another tab may have replaced this value.
+    if (getStorageItem("lastSessionResult") !== JSON.stringify(result)) {
+      setCompletedSession({ result, localAvailable: false });
+      return;
+    }
+    if (result.saveStatus !== "response_received") {
+      trackEvent("click_practice_local_result", {
+        source_page: "/app/session",
+        destination_page: "/app/session/result",
+        cta_location: "session_save_warning",
+        intent: result.saveStatus === "refused" ? "save_refused" : "save_unconfirmed",
+      });
+    }
+    router.push("/app/session/result");
   };
 
   return (
@@ -206,14 +258,46 @@ function SessionContent() {
 
       {/* Footer Action */}
       <div className="p-4 bg-slate-50 border-t border-slate-200">
-        <button
+        {completedSession ? (
+          <div role="status" aria-live="polite" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <h2 className="font-bold">
+              {completedSession.result.saveStatus === "response_received"
+                ? "Résultat disponible ici"
+                : "Enregistrement non confirmé"}
+            </h2>
+            <p className="mt-2 text-sm">
+              Ton résultat : {completedSession.result.score} / {completedSession.result.totalQuestions}.
+              {completedSession.result.saveStatus === "refused"
+                ? " La sauvegarde a été refusée. Aucune nouvelle tentative ne sera envoyée."
+                : completedSession.result.saveStatus === "unconfirmed"
+                  ? " La réponse n’a pas pu être confirmée. La séance a peut-être été enregistrée ; aucune nouvelle tentative ne sera envoyée."
+                  : completedSession.localAvailable
+                    ? " La réponse de sauvegarde a été reçue."
+                    : " La réponse a été reçue, mais le résultat n’est pas disponible dans le stockage de cet appareil."}
+            </p>
+            <p className="mt-2 text-sm">
+              {completedSession.localAvailable
+                ? "Ton résultat est disponible sur cet appareil. Tu peux le consulter sans renvoyer la séance."
+                : "Le stockage de cet appareil est indisponible ou a changé. Ton résultat reste visible ici, mais sa conservation après avoir quitté cette page n’est pas garantie."}
+            </p>
+            {completedSession.localAvailable && (
+              <button
+                type="button"
+                onClick={viewLocalResult}
+                className="mt-4 w-full rounded-xl bg-indigo-600 px-4 py-3 font-semibold text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                Consulter mon résultat sur cet appareil
+              </button>
+            )}
+          </div>
+        ) : <button
           onClick={handleNext}
           disabled={!showExplanation || isSaving}
           className="w-full flex items-center justify-center gap-2 py-4 px-4 border border-transparent rounded-xl shadow-sm text-lg font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {isSaving ? "Sauvegarde..." : isLastQuestion ? "Voir mon résultat" : "Question suivante"}
           {!isSaving && <ArrowRight size={20} />}
-        </button>
+        </button>}
       </div>
     </div>
   );
