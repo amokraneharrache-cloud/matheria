@@ -83,7 +83,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ],
     [
       "/alternative-cours-particulier-maths-terminale",
-      new Date("2026-11-30T09:45:00.000Z"),
+      new Date("2026-12-03T12:30:19.986Z"),
     ],
   ]);
 
