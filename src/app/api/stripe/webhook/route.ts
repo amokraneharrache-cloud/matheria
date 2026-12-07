@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { createAccessCodeForEmail } from "@/lib/accessCodes";
 import { sendAccessCodeEmail } from "@/lib/email/resend";
+import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import { stripe } from "@/lib/stripe";
 
@@ -171,6 +172,8 @@ export async function POST(request: Request) {
         ...baseLogParams,
         accessCodeId: createdCode.id,
       });
+      // First processing only; never throws, bounded delay, inert without the GA4 secret.
+      await sendServerPurchaseToGa4({ event, session });
     }
 
     if (createdCode.alreadyExisted && !shouldResendDuplicateEmail()) {

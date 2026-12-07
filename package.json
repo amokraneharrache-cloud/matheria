@@ -15,7 +15,7 @@
     "qa:prod": "node scripts/qa/prod-smoke.mjs",
     "test:email": "node --import ./scripts/qa/register.mjs ./scripts/qa/email-sequence.test.mjs",
     "test:annales": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ./scripts/qa/annales-coverage.test.mjs && node ./scripts/qa/annales-math-review.test.mjs",
-    "test:tracking": "node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-tracking.test.mjs"
+    "test:tracking": "node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-tracking.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-server-mp.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",
