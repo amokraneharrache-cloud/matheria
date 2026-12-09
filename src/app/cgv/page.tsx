@@ -34,7 +34,7 @@ export default function CgvPage() {
     <LegalPageLayout
       title="Conditions générales de vente"
       description="Ces conditions générales de vente encadrent l’achat du Pack Révision Express SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="13 juillet 2026"
+      updatedAt="9 décembre 2026"
     >
       <LegalSection title="Objet">
         <p>
@@ -76,6 +76,10 @@ export default function CgvPage() {
         <p>
           Après paiement, l’accès au service est fourni au moyen d’un code d’accès
           unique permettant de créer l’espace élève sur SprintMaths.
+        </p>
+        <p>
+          L’accès au {PACK_REVISION_EXPRESS_LABEL} est valable jusqu’à la fin
+          des épreuves du baccalauréat 2027.
         </p>
         <p>
           Le code est envoyé automatiquement par email après confirmation du
@@ -129,10 +133,12 @@ export default function CgvPage() {
 
       <LegalSection title="Remboursement">
         <p>
-          Une demande de remboursement peut être adressée à {CONTACT_EMAIL}
-          dans les 7 jours suivant l’achat si l’accès ne correspond pas aux
-          attentes de l’acheteur. La demande est étudiée selon les présentes CGV
-          et la politique de remboursement publiée par SprintMaths.
+          L’acheteur peut obtenir le remboursement intégral du{" "}
+          {PACK_REVISION_EXPRESS_LABEL}, sans condition, sur simple demande
+          adressée à {CONTACT_EMAIL} dans les 7 jours suivant l’achat, avec
+          l’email utilisé lors du paiement. L’usage normal du service pendant
+          ce délai n’exclut pas cette garantie. Cette garantie commerciale
+          s’ajoute aux droits légaux applicables.
         </p>
         <p>
           En cas de double paiement, d’erreur de paiement ou d’accès non reçu

@@ -1861,6 +1861,14 @@ export default function SujetsTypeBacMathsTerminalePage() {
                 </div>
                 <ul className="mt-5 space-y-3 text-sm leading-6 text-slate-700">
                   <li className="flex gap-2">
+                    <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
+                    Garantie 7 jours : remboursement intégral sans condition, sur simple demande.
+                  </li>
+                  <li className="flex gap-2">
+                    <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />
+                    Accès jusqu’à la fin des épreuves du baccalauréat 2027.
+                  </li>
+                  <li className="flex gap-2">
                     <Smartphone className="h-5 w-5 shrink-0 text-blue-800" />
                     Utilisable sur téléphone, sans application native à installer.
                   </li>

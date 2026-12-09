@@ -154,7 +154,7 @@ const faqItems: FaqItem[] = [
   },
   {
     question: "Que se passe-t-il si l'outil ne convient finalement pas à mon enfant ?",
-    answer: `Une garantie 7 jours est prévue : vous pouvez écrire à ${CONTACT_EMAIL} pour demander un remboursement selon les modalités indiquées sur la page Remboursement. SprintMaths ne promet aucune note garantie au bac.`,
+    answer: `Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les 7 jours suivant l'achat. SprintMaths ne promet aucune note garantie au bac.`,
   },
 ];
 
@@ -185,7 +185,7 @@ const internalLinks = [
   },
   {
     href: "/remboursement",
-    label: "Modalités de la garantie 7 jours",
+    label: "Garantie 7 jours : remboursement sans condition",
   },
 ];
 
@@ -586,15 +586,17 @@ export default function AlternativeCoursParticulierPage() {
                 <p className="mt-2 text-sm leading-6 text-slate-700">
                   Le {PACK_REVISION_EXPRESS_LABEL} est proposé à{" "}
                   <strong>{PACK_REVISION_EXPRESS_PRICE} € TTC</strong> en
-                  paiement unique, sans abonnement, avec une garantie 7 jours
-                  (contact :{" "}
+                  paiement unique, sans abonnement, avec un remboursement intégral
+                  sans condition sur simple demande dans les 7 jours suivant
+                  l’achat (contact :{" "}
                   <a
                     href={`mailto:${CONTACT_EMAIL}`}
                     className="break-all font-semibold text-blue-900 underline"
                   >
                     {CONTACT_EMAIL}
                   </a>
-                  ).
+                  ). L’accès est valable jusqu’à la fin des épreuves du
+                  baccalauréat 2027.
                 </p>
               </div>
             </div>

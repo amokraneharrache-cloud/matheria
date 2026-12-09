@@ -7,7 +7,7 @@ const pagePath = "/remboursement";
 export const metadata: Metadata = {
   title: "Politique de remboursement",
   description:
-    "Politique de remboursement SprintMaths : demande possible sous 7 jours, accès non reçu, erreur de paiement et absence de garantie de résultat scolaire.",
+    "Politique de remboursement SprintMaths : remboursement intégral sans condition sous 7 jours, accès non reçu, erreur de paiement et absence de garantie de résultat scolaire.",
   alternates: {
     canonical: absoluteUrl(pagePath),
   },
@@ -31,23 +31,14 @@ export default function RemboursementPage() {
       title="Politique de remboursement"
       description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat du Pack Révision Express SprintMaths."
     >
-      <LegalSection title="Principe général">
+      <LegalSection title="Garantie 7 jours sans condition">
         <p>
-          SprintMaths propose une garantie 7 jours : si l’accès ne correspond
-          pas à vos attentes, vous pouvez demander un remboursement dans les 7
-          jours suivant l’achat.
-        </p>
-        <p>
-          La demande est étudiée selon les CGV, le parcours de paiement Stripe
-          et les obligations applicables aux services numériques.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="Délai de demande">
-        <p>
-          Toute demande de remboursement doit être adressée à {CONTACT_EMAIL}
-          dans les 7 jours suivant le paiement, avec l’email utilisé lors de
-          l’achat et, si possible, le reçu Stripe.
+          Vous pouvez obtenir le remboursement intégral du Pack Révision Express
+          SprintMaths, sans condition, sur simple demande dans les 7 jours
+          suivant l’achat, en écrivant à {CONTACT_EMAIL} avec l’email utilisé
+          lors du paiement. L’usage normal du service pendant ce délai
+          n’exclut pas cette garantie. Cette garantie commerciale s’ajoute aux
+          droits légaux applicables.
         </p>
       </LegalSection>
 
@@ -85,14 +76,6 @@ export default function RemboursementPage() {
         <p>
           Les modalités applicables dépendent des informations affichées au
           moment du paiement et des consentements effectivement recueillis.
-        </p>
-      </LegalSection>
-
-      <LegalSection title="Cas pouvant limiter le remboursement">
-        <p>
-          Certaines demandes peuvent être refusées, notamment lorsque l’accès a
-          été fourni, utilisé normalement, et qu’aucun dysfonctionnement bloquant
-          n’est constaté.
         </p>
       </LegalSection>
 

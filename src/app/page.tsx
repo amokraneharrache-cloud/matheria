@@ -409,7 +409,7 @@ export default function Home() {
                   </li>
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Accessible sur téléphone, tablette et PC jusqu&apos;aux épreuves 2027</span>
+                    <span>Accessible sur téléphone, tablette et PC jusqu&apos;à la fin des épreuves du baccalauréat 2027</span>
                   </li>
                 </ul>
                 <GuaranteeNote

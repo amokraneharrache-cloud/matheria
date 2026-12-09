@@ -70,11 +70,11 @@ export function GuaranteeNote({
     >
       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
       <div>
-        <p className="font-bold">Satisfait ou remboursé sous 7 jours.</p>
+        <p className="font-bold">Remboursement intégral sans condition sous 7 jours.</p>
         <p className="mt-1 text-sm leading-6 text-emerald-900">
-          Essayez SprintMaths. Si l’accès ne correspond pas à vos attentes,
-          contactez-nous sous 7 jours à {CONTACT_EMAIL} pour demander un
-          remboursement.
+          Essayez SprintMaths. Dans les 7 jours suivant l’achat, une simple
+          demande à {CONTACT_EMAIL} suffit pour être remboursé intégralement,
+          sans condition.
         </p>
       </div>
     </div>

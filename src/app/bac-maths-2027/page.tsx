@@ -101,12 +101,12 @@ const faqItems: FaqItem[] = [
   {
     question: "Combien de temps l'accès est-il disponible ?",
     answer:
-      "L'accès au parcours Bac Maths 2027 est prévu jusqu'aux épreuves du Bac 2027. Il s'agit d'un paiement unique, sans abonnement.",
+      "L'accès au parcours Bac Maths 2027 est valable jusqu'à la fin des épreuves du baccalauréat 2027. Il s'agit d'un paiement unique, sans abonnement.",
   },
   {
     question: "Y a-t-il une garantie ?",
     answer:
-      `Oui. Une garantie 7 jours est prévue : vous pouvez contacter ${CONTACT_EMAIL} si l'accès ne correspond pas à vos attentes. Cela ne constitue pas une garantie de note au bac.`,
+      `Oui. Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les 7 jours suivant l'achat. Cela ne constitue pas une garantie de note au bac.`,
   },
 ];
 
@@ -331,7 +331,7 @@ export default function BacMaths2027Page() {
               </TrackedLink>
             </div>
             <p className="mt-4 text-sm font-semibold text-slate-600">
-              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
+              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours sans condition · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
             </p>
             <TrackedLink
               href="/diagnostic"
@@ -699,7 +699,7 @@ export default function BacMaths2027Page() {
                 </li>
                 <li className="flex gap-2">
                   <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />
-                  Accès au parcours prévu jusqu&apos;aux épreuves du Bac 2027.
+                  Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027.
                 </li>
               </ul>
 
@@ -826,7 +826,7 @@ export default function BacMaths2027Page() {
                 "Un cadre structuré de 15 min/jour avant chaque contrôle et le Bac 2027.",
                 "Des chapitres visibles pour suivre l'effort sans refaire le cours.",
                 "Un paiement unique sans abonnement, avec code d'accès simple à transmettre.",
-                "Une garantie 7 jours si l'accès ne correspond pas aux attentes.",
+                "Une garantie 7 jours : remboursement intégral sans condition, sur simple demande.",
               ].map((item) => (
                 <article key={item} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -957,7 +957,7 @@ export default function BacMaths2027Page() {
               </TrackedLink>
             </div>
             <p className="mt-4 text-sm text-blue-200">
-              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
+              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours sans condition · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
             </p>
           </section>
 
