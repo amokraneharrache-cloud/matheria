@@ -34,7 +34,7 @@ export default function CgvPage() {
     <LegalPageLayout
       title="Conditions générales de vente"
       description="Ces conditions générales de vente encadrent l’achat du Pack Révision Express SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="9 décembre 2026"
+      updatedAt="10 décembre 2026"
     >
       <LegalSection title="Objet">
         <p>
@@ -135,10 +135,11 @@ export default function CgvPage() {
         <p>
           L’acheteur peut obtenir le remboursement intégral du{" "}
           {PACK_REVISION_EXPRESS_LABEL}, sans condition, sur simple demande
-          adressée à {CONTACT_EMAIL} dans les 7 jours suivant l’achat, avec
-          l’email utilisé lors du paiement. L’usage normal du service pendant
-          ce délai n’exclut pas cette garantie. Cette garantie commerciale
-          s’ajoute aux droits légaux applicables.
+          adressée à {CONTACT_EMAIL} dans les 7 jours suivant l’achat.
+          Pour nous aider à retrouver le paiement, vous pouvez indiquer
+          l’adresse email utilisée lors de l’achat. L’usage normal du service
+          pendant ce délai n’exclut pas cette garantie. Cette garantie
+          commerciale s’ajoute aux droits légaux applicables.
         </p>
         <p>
           En cas de double paiement, d’erreur de paiement ou d’accès non reçu

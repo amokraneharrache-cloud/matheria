@@ -1,21 +1,25 @@
 import type { Metadata } from "next";
 import { LegalPageLayout, LegalSection } from "@/components/legal/LegalPageLayout";
+import {
+  PACK_REVISION_EXPRESS_LABEL,
+  PACK_REVISION_EXPRESS_PRICE,
+} from "@/lib/offers";
 import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 const pagePath = "/remboursement";
+const description =
+  "Remboursement intégral sans condition sur simple demande dans les 7 jours suivant l’achat du Pack Révision Express SprintMaths.";
 
 export const metadata: Metadata = {
   title: "Politique de remboursement",
-  description:
-    "Politique de remboursement SprintMaths : remboursement intégral sans condition sous 7 jours, accès non reçu, erreur de paiement et absence de garantie de résultat scolaire.",
+  description,
   alternates: {
     canonical: absoluteUrl(pagePath),
   },
   openGraph: {
     images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "SprintMaths — Exercices corrigés et méthodes de maths, avec une courbe stylisée sur fond bleu." }],
     title: `Politique de remboursement | ${SITE_NAME}`,
-    description:
-      "Informations pratiques pour demander un remboursement ou signaler un problème d’accès SprintMaths.",
+    description,
     url: absoluteUrl(pagePath),
     type: "website",
   },
@@ -30,15 +34,22 @@ export default function RemboursementPage() {
     <LegalPageLayout
       title="Politique de remboursement"
       description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat du Pack Révision Express SprintMaths."
+      updatedAt="10 décembre 2026"
     >
       <LegalSection title="Garantie 7 jours sans condition">
         <p>
-          Vous pouvez obtenir le remboursement intégral du Pack Révision Express
-          SprintMaths, sans condition, sur simple demande dans les 7 jours
-          suivant l’achat, en écrivant à {CONTACT_EMAIL} avec l’email utilisé
-          lors du paiement. L’usage normal du service pendant ce délai
-          n’exclut pas cette garantie. Cette garantie commerciale s’ajoute aux
-          droits légaux applicables.
+          Vous pouvez obtenir le remboursement intégral du{" "}
+          {PACK_REVISION_EXPRESS_LABEL}, sans condition, sur simple demande
+          adressée à {CONTACT_EMAIL} dans les 7 jours suivant l’achat.
+          Pour nous aider à retrouver le paiement, vous pouvez indiquer
+          l’adresse email utilisée lors de l’achat. L’usage normal du service
+          pendant ce délai n’exclut pas cette garantie. Cette garantie
+          commerciale s’ajoute aux droits légaux applicables.
+        </p>
+        <p>
+          Le prix public du pack est de {PACK_REVISION_EXPRESS_PRICE} € TTC,
+          en paiement unique. L’accès est valable jusqu’à la fin des épreuves
+          du baccalauréat 2027.
         </p>
       </LegalSection>
 
@@ -62,7 +73,8 @@ export default function RemboursementPage() {
         </p>
         <p>
           Après vérification, un remboursement total ou partiel pourra être
-          effectué via Stripe.
+          effectué via Stripe. La garantie de remboursement intégral sous
+          7 jours s’applique également à ces achats.
         </p>
       </LegalSection>
 
@@ -91,7 +103,8 @@ export default function RemboursementPage() {
       <LegalSection title="Contact">
         <p>
           Pour toute demande liée à un remboursement ou à un accès, écrivez à{" "}
-          {CONTACT_EMAIL} avec l’email utilisé lors du paiement.
+          {CONTACT_EMAIL}. Vous pouvez indiquer l’adresse email utilisée lors
+          de l’achat pour nous aider à retrouver le paiement.
         </p>
       </LegalSection>
     </LegalPageLayout>

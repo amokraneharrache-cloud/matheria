@@ -75,7 +75,7 @@ const pricingBenchmarks = [
     label: "SprintMaths (alternative ou complément)",
     range: `${PACK_REVISION_EXPRESS_PRICE} € en paiement unique`,
     details:
-      "Sans abonnement, essai gratuit sans carte bancaire avant tout achat, garantie 7 jours.",
+      "Sans abonnement, essai gratuit sans carte bancaire avant tout achat, remboursement intégral sans condition sous 7 jours.",
   },
 ] as const;
 
@@ -153,7 +153,7 @@ const faqItems: FaqItem[] = [
     answer: `Non. Le ${PACK_REVISION_EXPRESS_LABEL} coûte ${PACK_REVISION_EXPRESS_PRICE} € TTC en paiement unique, sans abonnement et sans prélèvement récurrent.`,
   },
   {
-    question: "Que se passe-t-il si l'outil ne convient finalement pas à mon enfant ?",
+    question: "Comment demander un remboursement ?",
     answer: `Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les 7 jours suivant l'achat. SprintMaths ne promet aucune note garantie au bac.`,
   },
 ];
@@ -185,7 +185,7 @@ const internalLinks = [
   },
   {
     href: "/remboursement",
-    label: "Garantie 7 jours : remboursement sans condition",
+    label: "Remboursement intégral sans condition sous 7 jours",
   },
 ];
 
@@ -316,7 +316,7 @@ export default function AlternativeCoursParticulierPage() {
 
             <p className="mt-4 text-xs font-medium text-slate-600 sm:text-sm">
               Pack à {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique ·
-              Aucun abonnement · Garantie 7 jours · Sources vérifiées le{" "}
+              Aucun abonnement · Remboursement intégral sans condition sous 7 jours · Sources vérifiées le{" "}
               {verifiedDateLabel}
             </p>
           </div>
@@ -743,7 +743,8 @@ export default function AlternativeCoursParticulierPage() {
                   • <strong>Transparence SprintMaths :</strong> conçu par un
                   professeur de mathématiques, aligné sur le programme officiel
                   BO de Terminale spécialité. Aucune promesse de note, aucun
-                  abonnement caché, garantie 7 jours.
+                  abonnement caché, remboursement intégral sans condition sous
+                  7 jours.
                 </li>
               </ul>
             </div>

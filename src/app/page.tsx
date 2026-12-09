@@ -131,7 +131,7 @@ export default function Home() {
               </TrackedLink>
             </div>
             <p className="text-sm font-semibold text-slate-600">
-              Pack à {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours
+              Pack à {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Remboursement intégral sans condition sous 7 jours
             </p>
             <Link href="/connexion" className="text-sm font-medium text-slate-500 hover:text-slate-800 underline underline-offset-4 block mt-4">
               Déjà un espace élève ? Se connecter
@@ -495,7 +495,7 @@ export default function Home() {
             <div className="space-y-6">
               {[
                 { q: "Mon enfant est très en difficulté, est-ce adapté ?", a: "SprintMaths est conçu par un professeur de mathématiques pour installer une méthode d'entraînement autonome. Le mini-test gratuit de 10 questions (sans carte bancaire) donne un premier repère sur cinq domaines et propose des ressources gratuites pour les points à consolider. L'outil complète le cours du lycée sans remplacer l'accompagnement individualisé d'un professeur." },
-                { q: "Dois-je payer un abonnement tous les mois ?", a: `Non. Le Pack Révision Express Bac Maths 2027 coûte ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement, avec une garantie 7 jours.` },
+                { q: "Dois-je payer un abonnement tous les mois ?", a: `Non. Le Pack Révision Express Bac Maths 2027 coûte ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement. Le remboursement intégral est possible sans condition, sur simple demande dans les 7 jours suivant l'achat.` },
                 { q: "Sur quels supports ça fonctionne ?", a: "SprintMaths est une application web accessible directement depuis le navigateur de n'importe quel smartphone, tablette ou ordinateur." }
               ].map((faq) => (
                 <Card key={faq.q} className="border border-slate-200">

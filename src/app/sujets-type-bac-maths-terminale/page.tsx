@@ -1862,7 +1862,7 @@ export default function SujetsTypeBacMathsTerminalePage() {
                 <ul className="mt-5 space-y-3 text-sm leading-6 text-slate-700">
                   <li className="flex gap-2">
                     <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
-                    Garantie 7 jours : remboursement intégral sans condition, sur simple demande.
+                    Remboursement intégral sans condition, sur simple demande dans les 7 jours suivant l’achat.
                   </li>
                   <li className="flex gap-2">
                     <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />

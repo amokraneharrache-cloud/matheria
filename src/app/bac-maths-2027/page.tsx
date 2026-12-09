@@ -295,7 +295,11 @@ export default function BacMaths2027Page() {
               immédiatement un exercice corrigé étape par étape et le diagnostic
               en 10 questions, gratuitement et sans carte bancaire.
             </p>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <p className="mt-4 text-sm font-semibold text-slate-600">
+              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement ·
+              Remboursement intégral sans condition sous 7 jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
+            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <TrackedLink
                 href={stripeHref}
                 target={stripeTarget}
@@ -330,9 +334,6 @@ export default function BacMaths2027Page() {
                 </Button>
               </TrackedLink>
             </div>
-            <p className="mt-4 text-sm font-semibold text-slate-600">
-              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours sans condition · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
-            </p>
             <TrackedLink
               href="/diagnostic"
               eventName="click_bac2027_diagnostic"
@@ -826,7 +827,7 @@ export default function BacMaths2027Page() {
                 "Un cadre structuré de 15 min/jour avant chaque contrôle et le Bac 2027.",
                 "Des chapitres visibles pour suivre l'effort sans refaire le cours.",
                 "Un paiement unique sans abonnement, avec code d'accès simple à transmettre.",
-                "Une garantie 7 jours : remboursement intégral sans condition, sur simple demande.",
+                "Un remboursement intégral sans condition, sur simple demande dans les 7 jours suivant l'achat.",
               ].map((item) => (
                 <article key={item} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -921,7 +922,11 @@ export default function BacMaths2027Page() {
               réunit les questions, méthodes, exercices guidés et sujets type
               bac dans une seule web app, sans abonnement.
             </p>
-            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <p className="mt-4 text-sm text-blue-200">
+              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement ·
+              Remboursement intégral sans condition sous 7 jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
+            </p>
+            <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <TrackedLink
                 href={stripeHref}
                 target={stripeTarget}
@@ -956,9 +961,6 @@ export default function BacMaths2027Page() {
                 </Button>
               </TrackedLink>
             </div>
-            <p className="mt-4 text-sm text-blue-200">
-              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Garantie 7 jours sans condition · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
-            </p>
           </section>
 
           <section className="rounded-2xl border border-dashed border-blue-200 bg-blue-50 p-6">
