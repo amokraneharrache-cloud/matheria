@@ -195,7 +195,7 @@ test("8. contenu de l'email de livraison : ressource + micro-action, sans offre 
     assert.match(content, /surligne les 3 chapitres/i, `${part}: micro-action`);
 
     // L'email de livraison est transactionnel : il ne prospecte pas.
-    assert.doesNotMatch(content, /39\s*€/, `${part}: pas de prix`);
+    assert.doesNotMatch(content, /\d\s*€/, `${part}: pas de prix`);
     assert.doesNotMatch(content, /Pack Révision Express/i, `${part}: pas d'offre`);
 
     // Ton factuel : pas de code promo, pas de fausse urgence, pas de promesse de note.

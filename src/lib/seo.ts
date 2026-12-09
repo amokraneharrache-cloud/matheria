@@ -1,3 +1,4 @@
+import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 
 export type FaqItem = {
@@ -41,7 +42,7 @@ export function productJsonLd(path: string, options: ProductJsonLdOptions = {}) 
     },
     offers: {
       "@type": "Offer",
-      price: options.price ?? "39",
+      price: options.price ?? String(PACK_REVISION_EXPRESS_PRICE),
       priceCurrency: "EUR",
       availability: "https://schema.org/InStock",
       url: absoluteUrl(path),

@@ -127,7 +127,7 @@ test("5. email transactionnel sans opt-in : ressource envoyée, marketing false"
   assert.match(store().emails[0].subject, /4\/10/);
   assert.match(store().emails[0].text, /planning-revision-bac-maths/);
   assert.match(store().emails[0].text, /Probabilités/);
-  assert.doesNotMatch(store().emails[0].text, /Pack Révision Express|39\s*€/i);
+  assert.doesNotMatch(store().emails[0].text, /Pack Révision Express|\d\s*€/i);
 });
 
 test("6. opt-in explicite : consentement, date et version sont stockés", async () => {

@@ -150,7 +150,7 @@ test("email 0 : livraison + micro-action, et AUCUNE offre commerciale", () => {
   assert.match(body, /surligne les 3 chapitres/i, "la micro-action doit être présente");
 
   // Un email transactionnel n'est pas un support de prospection.
-  assert.doesNotMatch(body, /39\s*€/, "pas de prix dans l'email de livraison");
+  assert.doesNotMatch(body, /\d\s*€/, "pas de prix dans l'email de livraison");
   assert.doesNotMatch(body, /Pack Révision Express/i, "pas d'offre dans l'email de livraison");
 });
 

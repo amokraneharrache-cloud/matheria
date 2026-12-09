@@ -1027,7 +1027,7 @@ export default function SujetsTypeBacMathsTerminalePage() {
           {[
             { value: "2", label: "sujets complets avec corrigé guidé" },
             { value: "4", label: "aperçus de sujets type bac" },
-            { value: "39 €", label: "Pack Révision Express" },
+            { value: `${PACK_REVISION_EXPRESS_PRICE} €`, label: "Pack Révision Express" },
           ].map((stat) => (
             <div key={stat.label} className="rounded-lg bg-slate-50 p-4 text-center">
               <p className="text-3xl font-black text-blue-950">{stat.value}</p>

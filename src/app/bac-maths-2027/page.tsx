@@ -299,7 +299,7 @@ export default function BacMaths2027Page() {
               en 10 questions, gratuitement et sans carte bancaire.
             </p>
             <p className="mt-4 text-sm font-semibold text-slate-600">
-              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement ·
+              {PACK_REVISION_EXPRESS_PRICE}{" "}€ TTC · Paiement unique · Aucun abonnement ·
               Remboursement intégral sans condition sous 7 jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -926,7 +926,7 @@ export default function BacMaths2027Page() {
               bac dans une seule web app, sans abonnement.
             </p>
             <p className="mt-4 text-sm text-blue-200">
-              {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement ·
+              {PACK_REVISION_EXPRESS_PRICE}{" "}€ TTC · Paiement unique · Aucun abonnement ·
               Remboursement intégral sans condition sous 7 jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:justify-center">

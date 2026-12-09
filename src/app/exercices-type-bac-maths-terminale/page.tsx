@@ -604,7 +604,7 @@ export default function ExercicesTypeBacMathsTerminalePage() {
           {[
             { value: "1", label: "démo de sujet type bac guidé" },
             { value: "10", label: "chapitres de Terminale couverts" },
-            { value: "39 €", label: "Pack Révision Express, paiement unique" },
+            { value: `${PACK_REVISION_EXPRESS_PRICE} €`, label: "Pack Révision Express, paiement unique" },
           ].map((stat) => (
             <div key={stat.label} className="rounded-lg bg-slate-50 p-4 text-center">
               <p className="text-3xl font-black text-blue-950">{stat.value}</p>
