@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { BookOpenCheck, ExternalLink, Filter, Map, Route, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, BookOpenCheck, ExternalLink, Filter, Map, Route, SlidersHorizontal, Users } from "lucide-react";
 import { ChapterHero, ChapterInternalLinks } from "@/components/marketing/ChapterSeoPage";
 import { ResourceTable, ResourceToc } from "@/components/marketing/J41SeoBlocks";
 import { OfficialSources, QuickAnswer, StaticFaq } from "@/components/marketing/J42SeoBlocks";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { bac2026CorrectionSubjects } from "@/data/bac2026Corrections";
 import { breadcrumbJsonLd, faqJsonLd, type FaqItem } from "@/lib/seo";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
@@ -64,6 +65,21 @@ const revisionPaths: readonly { chapter: ChapterName; title: string; summary: st
     ],
   },
 ];
+
+const parentGuidanceTips = [
+  {
+    title: "1. Cibler un seul chapitre",
+    detail: "Partez du chapitre du prochain contrôle et d’un exercice de niveau accessible avant de passer aux sujets intermédiaires ou soutenus, plutôt que d’enchaîner des sujets complets.",
+  },
+  {
+    title: "2. Chercher avant d’ouvrir le corrigé",
+    detail: "Encouragez une première tentative par écrit sur une séance courte et régulière, puis une comparaison ligne par ligne avec le corrigé pour identifier ce qui bloque.",
+  },
+  {
+    title: "3. Reprendre l’erreur quelques jours plus tard",
+    detail: "Demandez-lui de formuler l’erreur précise rencontrée (hypothèse oubliée, calcul, rédaction) et de refaire uniquement la question manquée deux ou trois jours après.",
+  },
+] as const;
 
 const linkClassName = "font-bold text-blue-900 underline underline-offset-4";
 const levelLabels: Record<AnnaleDifficulty, string> = { Accessible: "accessible", Intermédiaire: "intermédiaire", Soutenue: "soutenu" };
@@ -227,6 +243,41 @@ export default function AnnalesBacMathsParChapitrePage() {
             { href: "/sujets-type-bac-maths-terminale", label: "Sujets type SprintMaths" },
             { href: "/programme-maths-terminale", label: "Programme de Terminale" },
           ]} />
+
+          <section id="accompagnement-parent" aria-labelledby="accompagnement-parent-title" className="scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-6 sm:p-8">
+            <Users className="h-8 w-8 text-blue-800" aria-hidden="true" />
+            <p className="mt-4 text-sm font-bold uppercase tracking-[0.12em] text-blue-800">Pour les parents</p>
+            <h2 id="accompagnement-parent-title" className="mt-2 text-3xl font-bold text-slate-950">Votre enfant révise seul avec les annales ?</h2>
+            <p className="mt-3 max-w-4xl leading-7 text-slate-700">Vous n’avez pas besoin de refaire les mathématiques de Terminale pour l’aider efficacement. Un cadre simple suffit souvent à rendre les séances sur annales plus régulières et moins décourageantes.</p>
+            <ol className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+              {parentGuidanceTips.map((tip) => (
+                <li key={tip.title} className="min-w-0 rounded-xl bg-white p-5">
+                  <h3 className="font-bold text-slate-950">{tip.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-700">{tip.detail}</p>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-5 min-w-0 rounded-xl border border-blue-200 bg-white p-5">
+              <h3 className="font-bold text-slate-950">Quand un cours particulier reste utile</h3>
+              <p className="mt-2 leading-7 text-slate-700">Si votre enfant est en décrochage important, accumule des lacunes depuis la Première ou a besoin d’un adulte présent à ses côtés pour débloquer une notion à l’oral, un professeur particulier reste le choix le plus adapté. SprintMaths, conçu par un professeur de mathématiques, est pensé comme une alternative structurée ou un complément pour installer un travail autonome régulier.</p>
+            </div>
+            <div className="mt-6">
+              <TrackedLink
+                href="/alternative-cours-particulier-maths-terminale"
+                eventName="click_parent_pillar"
+                eventParams={{
+                  source_page: pagePath,
+                  destination_page: "/alternative-cours-particulier-maths-terminale",
+                  level: "terminale",
+                  cta_location: "annales_parent_pillar",
+                }}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-blue-900 px-5 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 sm:w-auto sm:text-base"
+              >
+                Cours particulier ou entraînement guidé : comparer les options
+                <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
+              </TrackedLink>
+            </div>
+          </section>
 
           <OfficialSources sources={[
             { href: eduscolAnnalesUrl, label: "Éduscol — annales du baccalauréat", description: "Catalogue institutionnel utilisé pour contrôler les sessions et les PDF." },

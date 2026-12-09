@@ -27,7 +27,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/sujets-grand-oral-maths", new Date("2026-09-01T00:00:00.000Z")],
     ["/questions-jury-grand-oral-maths", new Date("2026-08-13T00:00:00.000Z")],
     ["/annales-bac-maths-terminale", new Date("2026-08-31T00:00:00.000Z")],
-    ["/annales-bac-maths-par-chapitre", new Date("2026-10-02T00:00:00.000Z")],
+    ["/annales-bac-maths-par-chapitre", new Date("2026-12-09T00:00:00.000Z")],
     ["/exercices-type-bac-maths-terminale", new Date("2026-11-06T00:00:00.000Z")],
     ["/exercices-maths-terminale/derivation", new Date("2026-11-13T20:49:11.000Z")],
     ["/exercices-maths-terminale/limites", new Date("2026-09-16T00:00:00.000Z")],
