@@ -2,6 +2,7 @@ import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { Button } from "@/components/ui/button";
 import {
   PACK_REVISION_EXPRESS_OFFER_ID,
+  PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
 } from "@/lib/offers";
 import type { SprintMathsEventName, TrackingParams } from "@/lib/tracking";
@@ -33,7 +34,7 @@ export function SeoCta({
   primaryCta,
   secondaryCta,
 }: SeoCtaProps) {
-  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
+  const stripePaymentLink = PACK_REVISION_EXPRESS_PAYMENT_LINK;
   const primary: SeoCtaLink = primaryCta ?? {
     href: "/diagnostic",
     label: "Faire le diagnostic gratuit",

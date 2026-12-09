@@ -22,7 +22,10 @@ import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
-import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
+import {
+  PACK_REVISION_EXPRESS_PAYMENT_LINK,
+  PACK_REVISION_EXPRESS_PRICE,
+} from "@/lib/offers";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { breadcrumbJsonLd, faqJsonLd, productJsonLd, type FaqItem } from "@/lib/seo";
 
@@ -455,8 +458,8 @@ const internalLinks = [
 ];
 
 export default function ExercicesTypeBacMathsTerminalePage() {
-  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
-  const stripeHref = stripePaymentLink ?? "/bac-maths-2027#offre";
+  const stripePaymentLink = PACK_REVISION_EXPRESS_PAYMENT_LINK;
+  const stripeHref = stripePaymentLink || "/bac-maths-2027#offre";
   const stripeTarget = stripePaymentLink ? "_blank" : undefined;
   const stripeRel = stripePaymentLink ? "noopener noreferrer" : undefined;
   const stripeEventName = stripePaymentLink

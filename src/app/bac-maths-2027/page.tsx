@@ -22,7 +22,10 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { OfferViewTracker } from "@/components/tracking/OfferViewTracker";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { Button } from "@/components/ui/button";
-import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
+import {
+  PACK_REVISION_EXPRESS_PAYMENT_LINK,
+  PACK_REVISION_EXPRESS_PRICE,
+} from "@/lib/offers";
 import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 import { breadcrumbJsonLd, faqJsonLd, productJsonLd, type FaqItem } from "@/lib/seo";
 
@@ -245,8 +248,8 @@ const screenshots = [
 ];
 
 export default function BacMaths2027Page() {
-  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
-  const stripeHref = stripePaymentLink ?? `${pagePath}#offre`;
+  const stripePaymentLink = PACK_REVISION_EXPRESS_PAYMENT_LINK;
+  const stripeHref = stripePaymentLink || `${pagePath}#offre`;
   const stripeTarget = stripePaymentLink ? "_blank" : undefined;
   const stripeRel = stripePaymentLink ? "noopener noreferrer" : undefined;
   const offerEventName = stripePaymentLink

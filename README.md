@@ -34,7 +34,6 @@ Voir aussi la checklist Vercel complète dans `docs/deployment.md`.
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_SITE_URL=https://www.sprintmaths.com
-NEXT_PUBLIC_STRIPE_PAYMENT_LINK=
 NEXT_PUBLIC_GTM_ID=
 NEXT_PUBLIC_GA4_ID=
 NEXT_PUBLIC_GOOGLE_ADS_ID=
@@ -209,9 +208,11 @@ et l'envoi email.
 Checklist Payment Link :
 
 - Produit : `SprintMaths - Pack Révision Express`.
-- Prix : `39 €` en paiement unique.
+- Prix en paiement unique : `PACK_REVISION_EXPRESS_PRICE` dans `src/lib/offers.ts`.
 - Offre actuelle : Pack Révision Express Bac Maths 2027, sans promotion active.
-- Vérifier le Payment Link et renseigner `NEXT_PUBLIC_STRIPE_PAYMENT_LINK`.
+- Vérifier que `PACK_REVISION_EXPRESS_PAYMENT_LINK`, dans le même fichier,
+  pointe vers le lien Stripe de ce produit au prix affiché. Déployer les deux
+  changements ensemble en cas de nouveau tarif.
 - Configurer la success URL : `https://www.sprintmaths.com/merci`.
 - Rendre l'email client obligatoire côté Stripe.
 - Désactiver le code historique `BAC2026` et les codes promotionnels sur le

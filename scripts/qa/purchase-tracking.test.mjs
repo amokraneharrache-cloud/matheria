@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { PACK_REVISION_EXPRESS_PAYMENT_LINK } from "@/lib/offers";
 import { purchaseFromStripeSession } from "@/lib/purchase";
 import { stripe } from "@/lib/stripe";
 import { POST } from "@/app/api/stripe/purchase/route";
@@ -8,7 +9,7 @@ import { trackEvent } from "@/lib/tracking";
 import { trackVerifiedPurchase } from "@/lib/purchaseTracking";
 import { isQaSearch, initializeQaTracking, GA4_MEASUREMENT_ID } from "@/lib/qaTracking";
 
-const link = "https://buy.stripe.com/fixture";
+const link = PACK_REVISION_EXPRESS_PAYMENT_LINK;
 const fixture = {
   id: "cs_live_J66fixture123", mode: "payment", status: "complete", payment_status: "paid",
   livemode: true, amount_total: 3900, currency: "eur", payment_link: { url: link },
@@ -48,12 +49,42 @@ test("purchase endpoint: URL/input is no proof, and invalid/cross-origin request
 });
 
 test("purchase endpoint: retrieves Stripe, exposes only verified non-PII parameters, no caching", async (t) => {
-  process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK = link;
   const retrieve = t.mock.method(stripe.checkout.sessions, "retrieve", async () => ({ ...fixture, customer_email: "private@example.test" }));
   const response = await POST(request({ sessionId: fixture.id, value: 1, currency: "USD" }));
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.deepEqual(await response.json(), { verified: true, purchase: { transaction_id: fixture.id, value: 39, currency: "EUR" } });
   assert.deepEqual(retrieve.mock.calls[0].arguments, [fixture.id, { expand: ["payment_link"] }]);
+});
+
+test("purchase endpoint: the payment link comes from offers.ts, never from an env variable", async (t) => {
+  const previous = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
+  const override = "https://buy.stripe.com/env-override";
+  process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK = override;
+  try {
+    t.mock.method(stripe.checkout.sessions, "retrieve", async () => ({
+      ...fixture, payment_link: { url: override },
+    }));
+    const response = await POST(request({ sessionId: fixture.id }));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { verified: false });
+  } finally {
+    if (previous === undefined) delete process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
+    else process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK = previous;
+  }
+});
+
+test("purchase endpoint: missing Stripe credentials fail closed without contacting Stripe", async (t) => {
+  const retrieve = t.mock.method(stripe.checkout.sessions, "retrieve", async () => fixture);
+  const secret = process.env.STRIPE_SECRET_KEY;
+  delete process.env.STRIPE_SECRET_KEY;
+  try {
+    const response = await POST(request({ sessionId: fixture.id }));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { verified: false });
+    assert.equal(retrieve.mock.callCount(), 0);
+  } finally {
+    process.env.STRIPE_SECRET_KEY = secret;
+  }
 });
 
 test("purchase endpoint: unpaid sessions and Stripe errors never produce purchase", async (t) => {

@@ -29,7 +29,6 @@ en Preview et en Production. Elle ne doit contenir aucune vraie cle secrete.
 | `NEXT_PUBLIC_SUPABASE_URL` | Client et serveur | Supabase, lead magnet planning, codes d'acces | `<supabase-project-url>` | Utilisee avec la cle anon cote client et la service role cote serveur. |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Client | Supabase client, fallback lead magnet | `<supabase-anon-key>` | Publique, mais a limiter au role anon Supabase. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Serveur uniquement | Lead magnet planning, creation code acces, admin | `<supabase-service-role-key>` | Secret critique. Ne jamais exposer cote client. |
-| `NEXT_PUBLIC_STRIPE_PAYMENT_LINK` | Client | Paiement, CTA achat | `<stripe-payment-link>` | Payment Link Stripe publie par Stripe. |
 | `STRIPE_SECRET_KEY` | Serveur uniquement | Webhook Stripe | `<stripe-secret-key>` | Necessaire pour verifier/traiter les sessions via le SDK Stripe. |
 | `STRIPE_WEBHOOK_SECRET` | Serveur uniquement | Webhook Stripe | `<stripe-webhook-signing-secret>` | Secret de signature de l'endpoint Stripe. |
 | `RESEND_API_KEY` | Serveur uniquement | Email planning, email code acces | `<resend-api-key>` | Necessite un domaine expediteur verifie dans Resend. |
@@ -61,7 +60,6 @@ Obligatoires pour un build Production propre :
 
 Obligatoires au moment du build si les fonctionnalites sont actives :
 
-- `NEXT_PUBLIC_STRIPE_PAYMENT_LINK` pour afficher les CTA achat avec le bon lien.
 - `NEXT_PUBLIC_TRACKING_MODE=gtm-ready` et `NEXT_PUBLIC_GTM_ID=GTM-XXXXXXX`
   pour activer GTM.
 
@@ -71,7 +69,11 @@ donc aussi etre presents dans Vercel avant un vrai test Production.
 
 ### Paiement
 
-- `NEXT_PUBLIC_STRIPE_PAYMENT_LINK`
+Le lien de paiement et le prix public sont définis dans `src/lib/offers.ts`.
+Avant le déploiement d’un nouveau tarif, vérifier que le lien Stripe facture
+le prix affiché par la même version du code. Les parcours locaux et Preview
+utilisent aussi le lien défini dans leur version du code.
+
 - `STRIPE_SECRET_KEY`
 - `STRIPE_WEBHOOK_SECRET`
 - `NEXT_PUBLIC_SITE_URL`

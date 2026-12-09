@@ -33,7 +33,6 @@ de variable `NEXT_PUBLIC_*`.
 | `RESEND_API_KEY` | Configuree | Oui | Serveur uniquement. |
 | `SPRINTMATHS_EMAIL_FROM` | Configuree | Non sensible | Domaine expediteur verifie dans Resend. |
 | `SPRINTMATHS_EMAIL_REPLY_TO` | Configuree | Non sensible | Adresse de reponse visible. |
-| `NEXT_PUBLIC_STRIPE_PAYMENT_LINK` | Configuree si test achat/clic Stripe | Non | Payment Link attendu pour le bon produit/prix. |
 | `STRIPE_SECRET_KEY` | Configuree si webhook teste | Oui | Mode test pour une QA achat, sauf decision contraire. |
 | `STRIPE_WEBHOOK_SECRET` | Configuree si webhook teste | Oui | Secret de signature de l'endpoint Stripe. |
 | `NEXT_PUBLIC_TRACKING_MODE` | `gtm-ready` | Non | Sinon GTM ne sera pas charge. |
@@ -199,9 +198,9 @@ Parcours :
 
 Verification Stripe/fallback :
 
-- Si `NEXT_PUBLIC_STRIPE_PAYMENT_LINK` est configuree, le CTA achat doit ouvrir
+- Si `PACK_REVISION_EXPRESS_PAYMENT_LINK` est renseigné dans `src/lib/offers.ts`, le CTA achat doit ouvrir
   le Payment Link Stripe attendu dans un nouvel onglet.
-- Si `NEXT_PUBLIC_STRIPE_PAYMENT_LINK` est absente, le CTA achat ne doit pas
+- Si cette constante est vide, le CTA achat ne doit pas
   pointer vers `undefined`, une 404 ou une URL cassee. Le fallback attendu est
   une navigation interne vers l'offre SprintMaths, par exemple
   `/bac-maths-2027#offre` ou la section offre de la page.
@@ -272,8 +271,9 @@ Tester d'abord en mode test si l'environnement le permet.
 
 Verification sans paiement :
 
-1. Dans Vercel, verifier que `NEXT_PUBLIC_STRIPE_PAYMENT_LINK` pointe vers le
-   Payment Link attendu pour le bon produit et le bon prix.
+1. Dans `src/lib/offers.ts`, vérifier que `PACK_REVISION_EXPRESS_PAYMENT_LINK`
+   pointe vers le Payment Link attendu pour le bon produit et le prix défini
+   dans le même fichier.
 2. Dans Stripe, ouvrir le Payment Link et verifier :
    - nom du produit
    - prix

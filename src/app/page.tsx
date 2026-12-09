@@ -11,6 +11,7 @@ import { CheckCircle2, BrainCircuit, Target, TrendingUp, GraduationCap, BookOpen
 import {
   PACK_REVISION_EXPRESS_LABEL,
   PACK_REVISION_EXPRESS_OFFER_ID,
+  PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
 } from "@/lib/offers";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
@@ -36,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  const stripePaymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
+  const stripePaymentLink = PACK_REVISION_EXPRESS_PAYMENT_LINK;
   const diagnosticClickParams = { source_page: "/" };
   const checkoutParams = {
     source_page: "/",

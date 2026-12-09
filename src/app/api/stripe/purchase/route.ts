@@ -1,4 +1,5 @@
 import { stripe } from "@/lib/stripe";
+import { PACK_REVISION_EXPRESS_PAYMENT_LINK } from "@/lib/offers";
 import { purchaseFromStripeSession } from "@/lib/purchase";
 
 export const runtime = "nodejs";
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   if (typeof sessionId !== "string" || !/^cs_(live|test)_[a-zA-Z0-9]{8,200}$/.test(sessionId)) {
     return reply({ verified: false }, 400);
   }
-  const paymentLink = process.env.NEXT_PUBLIC_STRIPE_PAYMENT_LINK;
+  const paymentLink = PACK_REVISION_EXPRESS_PAYMENT_LINK;
   if (!paymentLink || !process.env.STRIPE_SECRET_KEY) {
     return reply({ verified: false }, 503);
   }
