@@ -5,6 +5,9 @@ export const AUDIENCE_CONSENT_VERSION = "2026-12-10";
 export const CONSENT_STORAGE_ERROR =
   "Votre choix n’a pas pu être mémorisé. La mesure d’audience reste désactivée.";
 
+// A small backward clock adjustment should not invalidate a recorded choice.
+const MAX_CLOCK_SKEW_MS = 5 * 60_000;
+
 type Decision = "denied" | "granted";
 type Consent = {
   status: Decision;
@@ -17,6 +20,7 @@ let consent: Consent | null | undefined;
 let decisionInMemory: "denied" | "undecided" | undefined;
 let googleScript: HTMLScriptElement | undefined;
 let reloading = false;
+let reloadRequested = false;
 let expiryTimer: ReturnType<typeof setTimeout>;
 const listeners = new Set<() => void>();
 
@@ -50,7 +54,7 @@ function getValidConsent(raw: string, now: number, legacy = false): Consent | nu
   if (status !== "granted" && status !== "denied") return null;
   if (typeof decidedAt !== "string") return null;
   const date = Date.parse(decidedAt);
-  if (!Number.isFinite(date) || date > now) return null;
+  if (!Number.isFinite(date) || date > now + MAX_CLOCK_SKEW_MS) return null;
 
   const normalized = makeConsent(status, date);
   if (decidedAt !== normalized.decidedAt) return null;
@@ -76,10 +80,13 @@ function readConsent(now = Date.now()): Consent | null {
   }
 }
 
-export function getConsentStatus() {
-  if (decisionInMemory) return decisionInMemory;
+export function getStoredConsentStatus() {
   if (consent === undefined) return "loading";
   return consent?.status ?? "undecided";
+}
+
+export function getConsentStatus() {
+  return decisionInMemory ?? getStoredConsentStatus();
 }
 
 export function hasAudienceConsent() {
@@ -160,6 +167,12 @@ function stopGoogle() {
   googleScript.remove();
 }
 
+function reloadDocument() {
+  if (reloadRequested) return;
+  reloadRequested = true;
+  window.location.reload();
+}
+
 function notifyListeners() {
   for (const listener of listeners) listener();
 }
@@ -186,10 +199,10 @@ export function refreshAudienceConsent() {
   notifyListeners();
   // If the browser refused the write and still returns a previous grant,
   // keep this document disabled instead of reloading into that old grant.
-  if (reloading && consent?.status !== "granted") window.location.reload();
+  if (reloading && consent?.status !== "granted") reloadDocument();
 }
 
-export function saveAudienceConsent(status: Decision) {
+export function saveAudienceConsent(status: Decision, onSaved?: (willReload: boolean) => void) {
   const record = makeConsent(status, Date.now());
   const serialized = JSON.stringify(record);
   let saved = false;
@@ -206,6 +219,7 @@ export function saveAudienceConsent(status: Decision) {
   if (saved) {
     decisionInMemory = undefined;
     removeStorageItem("trackingPreference");
+    onSaved?.(reloading);
   } else {
     // An unpersisted grant must also leave this document disabled.
     decisionInMemory = status === "denied" ? "denied" : "undecided";
@@ -215,7 +229,7 @@ export function saveAudienceConsent(status: Decision) {
     }
   }
   refreshAudienceConsent();
-  if (saved && status === "granted" && reloading) window.location.reload();
+  if (saved && status === "granted" && reloading) reloadDocument();
   return saved;
 }
 

@@ -11,6 +11,7 @@
 :root {
   --background: #ffffff;
   --foreground: #0f172a;
+  scroll-padding-bottom: var(--consent-banner-height, 0px);
 }
 
 body {

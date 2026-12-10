@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
+import { useTrackingImpression } from "@/components/tracking/useTrackingImpression";
 import { trackViewOffer } from "@/lib/tracking";
 
 type OfferViewTrackerProps = {
@@ -20,59 +21,21 @@ export function OfferViewTracker({
 }: OfferViewTrackerProps) {
   const markerRef = useRef<HTMLSpanElement>(null);
 
-  useEffect(() => {
-    const marker = markerRef.current;
-    if (!marker) {
-      return;
-    }
+  const report = useCallback(() => trackViewOffer({
+    source_page: sourcePage,
+    offer,
+    price,
+    currency,
+    cta_location: ctaLocation,
+  }), [ctaLocation, currency, offer, price, sourcePage]);
 
-    let tracked = false;
-    const trackView = () => {
-      if (tracked) {
-        return;
-      }
-
-      tracked = true;
-      trackViewOffer({
-        source_page: sourcePage,
-        offer,
-        price,
-        currency,
-        cta_location: ctaLocation,
-      });
-    };
-
-    if (!("IntersectionObserver" in window)) {
-      trackView();
-      return;
-    }
-
-    const markerRect = marker.getBoundingClientRect();
-    if (markerRect.top < window.innerHeight && markerRect.bottom > 0) {
-      trackView();
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          trackView();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    observer.observe(marker);
-
-    return () => observer.disconnect();
-  }, [ctaLocation, currency, offer, price, sourcePage]);
+  useTrackingImpression(markerRef, report, 0.1);
 
   return (
     <span
       ref={markerRef}
       aria-hidden="true"
-      className="pointer-events-none absolute left-0 top-0 h-px w-full"
+      className="pointer-events-none absolute inset-0"
     />
   );
 }

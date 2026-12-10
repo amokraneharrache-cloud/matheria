@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -24,8 +24,26 @@ export function ConsentBanner() {
 function Banner() {
   const [saveError, setSaveError] = useState(false);
   const [open, setOpen] = useState(false);
+  const banner = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const section = banner.current;
+    if (!section) return;
+
+    const root = document.documentElement;
+    const reserveSpace = () => {
+      root.style.setProperty("--consent-banner-height", `${section.getBoundingClientRect().height}px`);
+    };
+    reserveSpace();
+    const observer = new ResizeObserver(reserveSpace);
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--consent-banner-height");
+    };
+  }, []);
 
   function closePanel() {
     setOpen(false);
@@ -33,62 +51,74 @@ function Banner() {
   }
 
   return (
-    <section aria-labelledby="cookie-consent-title" className="border-b border-slate-300 bg-slate-50 print:hidden">
-      <div className="mx-auto max-w-5xl space-y-3 px-4 py-4">
-        <h2 id="cookie-consent-title" className="font-bold text-slate-950">
-          Cookies et mesure d’audience
-        </h2>
-        <p className="max-w-3xl text-sm leading-5 text-slate-700">
-          Avec votre accord, SprintMaths utilise Google Analytics et des cookies pour comprendre quelles pages et étapes du parcours sont utilisées. Vous pouvez continuer à utiliser SprintMaths sans faire de choix. En cliquant sur « Accepter », vous confirmez avoir au moins 15 ans. Vous pouvez modifier votre choix à tout moment depuis « Gérer mes cookies ».
-        </p>
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button type="button" className={`${consentButtonClass} min-w-24`} onClick={() => {
-            setSaveError(!saveAudienceConsent("granted"));
-          }}>
-            Accepter
-          </button>
-          <button type="button" className={`${consentButtonClass} min-w-24`} onClick={() => {
-            saveAudienceConsent("denied");
-          }}>
-            Refuser
-          </button>
-          <button
-            type="button"
-            ref={trigger}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setOpen(true);
-              dialog.current?.showModal();
-            }}
-            className={`rounded px-1 py-2 text-sm ${consentLinkClass}`}
-          >
-            Personnaliser
-          </button>
-          <Link href="/politique-confidentialite" className={`rounded px-1 py-2 text-sm ${consentLinkClass}`}>
-            Politique de confidentialité
-          </Link>
-        </div>
-        {saveError && <p className="text-sm text-slate-800" role="status">{CONSENT_STORAGE_ERROR}</p>}
-      </div>
-      <dialog
-        ref={dialog}
-        aria-labelledby="cookie-dialog-title"
-        onClose={closePanel}
-        className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border border-slate-300 bg-white p-4 text-slate-950 shadow-xl backdrop:bg-slate-950/50 sm:p-6"
+    <>
+      <section
+        ref={banner}
+        aria-labelledby="cookie-consent-title"
+        tabIndex={0}
+        className="fixed inset-x-0 bottom-0 z-[60] max-h-[40dvh] sm:max-h-[45dvh] overflow-y-auto overscroll-contain border-t border-slate-300 bg-slate-50 shadow-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-800 print:hidden"
       >
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 id="cookie-dialog-title" className="text-xl font-extrabold">Gérer mes cookies</h2>
-          <button
-            type="button"
-            aria-label="Fermer les préférences"
-            onClick={() => dialog.current?.close()}
-            className={`${consentButtonClass} min-w-10`}
-          >
-            ×
-          </button>
+        <div className="mx-auto max-w-5xl space-y-2 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-3">
+          <p id="cookie-consent-title" className="font-bold text-slate-950">
+            Cookies et mesure d’audience
+          </p>
+          <p className="max-w-3xl text-[0.8125rem] leading-[1.125rem] text-slate-700 sm:text-sm sm:leading-5">
+            Avec votre accord, Google Analytics et ses cookies mesurent la fréquentation du site et l’usage de l’espace élève. Vous pouvez continuer sans choisir et modifier votre choix à tout moment depuis « Gérer mes cookies ». En cliquant sur « Accepter », vous confirmez avoir au moins 15 ans.
+          </p>
+          <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:contents">
+              <button type="button" className={`${consentButtonClass} min-w-24`} onClick={() => {
+                setSaveError(!saveAudienceConsent("granted"));
+              }}>
+                Accepter
+              </button>
+              <button type="button" className={`${consentButtonClass} min-w-24`} onClick={() => {
+                saveAudienceConsent("denied");
+              }}>
+                Refuser
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 sm:contents">
+              <button
+                type="button"
+                ref={trigger}
+                aria-haspopup="dialog"
+                onClick={() => {
+                  setOpen(true);
+                  dialog.current?.showModal();
+                }}
+                className={`rounded px-1 py-1.5 text-[0.8125rem] sm:text-sm ${consentLinkClass}`}
+              >
+                Personnaliser
+              </button>
+              <Link href="/politique-confidentialite" className={`rounded px-1 py-1.5 text-[0.8125rem] sm:text-sm ${consentLinkClass}`}>
+                Politique de confidentialité
+              </Link>
+            </div>
+          </div>
+          {saveError && <p className="text-sm text-slate-800" role="status">{CONSENT_STORAGE_ERROR}</p>}
         </div>
-        {open && <TrackingPreferenceControls onClose={() => dialog.current?.close()} />}
-      </dialog>
-    </section>
+        <dialog
+          ref={dialog}
+          aria-labelledby="cookie-dialog-title"
+          onClose={closePanel}
+          className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border border-slate-300 bg-white p-4 text-slate-950 shadow-xl backdrop:bg-slate-950/50 sm:p-6"
+        >
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <h2 id="cookie-dialog-title" className="text-xl font-extrabold">Gérer mes cookies</h2>
+            <button
+              type="button"
+              aria-label="Fermer les préférences"
+              onClick={() => dialog.current?.close()}
+              className={`${consentButtonClass} min-w-10`}
+            >
+              ×
+            </button>
+          </div>
+          {open && <TrackingPreferenceControls onClose={() => dialog.current?.close()} />}
+        </dialog>
+      </section>
+      <div aria-hidden="true" className="h-[var(--consent-banner-height,0px)] shrink-0 print:hidden" />
+    </>
   );
 }

@@ -112,12 +112,15 @@ export default function PolitiqueConfidentialitePage() {
 
       <LegalSection title="Mesure d’audience et cookies">
         <p>
-          Avec votre consentement, SprintMaths utilise Google Analytics 4 par l’intermédiaire de Google Tag Manager pour mesurer la fréquentation des pages publiques et les grandes étapes du diagnostic, de la consultation de l’offre et du passage au paiement.
+          Avec votre consentement, SprintMaths peut utiliser Google Analytics 4 par l’intermédiaire de Google Tag Manager pour mesurer la fréquentation des pages du site et l’utilisation de l’espace élève, ainsi que les grandes étapes du diagnostic, de la consultation de l’offre et du passage au paiement.
           Si vous revenez du paiement sur le site avec la mesure activée, SprintMaths peut mesurer la confirmation d’un achat, à l’aide de sa valeur, de sa devise et d’une référence de mesure.
-          Les données de mesure comprennent les pages consultées, les interactions prises en compte, des identifiants de mesure du navigateur et, lorsqu’ils sont présents et reconnus, des paramètres de campagne.
+          Les données de mesure comprennent les pages consultées, les interactions prises en compte, des identifiants de mesure du navigateur et, lorsqu’ils sont présents, des paramètres de campagne.
           Les cookies de mesure sont <code>_ga</code> et <code>_ga_761C7Z47JG</code>. Les paramètres de campagne peuvent être conservés dans le navigateur.
-          Les informations de mesure sont destinées à SprintMaths et à Google. La publicité personnalisée et le suivi publicitaire par ces balises sont désactivés.
-          SprintMaths ne transmet à ces balises ni e-mail, ni nom ou pseudo, ni code d’accès, ni note, ni résultat ou historique pédagogique.
+          Les informations de mesure sont destinées à SprintMaths et à Google. Lorsque la mesure est active, SprintMaths transmet à Google des signaux de refus pour le stockage publicitaire, l’envoi de données utilisateur à des fins publicitaires et la personnalisation des annonces.
+        </p>
+        <p>
+          SprintMaths peut transmettre à Google Tag Manager le palier du résultat du diagnostic gratuit, le niveau et l’objectif déclarés et le chapitre sélectionné dans le plan de révision de l’espace élève.
+          Les événements que SprintMaths fournit à la mesure ne comportent pas de champs pour l’adresse e-mail, le nom ou le pseudo, le code d’accès ou les réponses détaillées.
         </p>
         <p>
           Le stockage nécessaire au fonctionnement du service, notamment pour retrouver votre progression sur cet appareil, reste disponible quel que soit votre choix.
@@ -172,6 +175,7 @@ export default function PolitiqueConfidentialitePage() {
           SprintMaths, selon leurs propres conditions et politiques de
           confidentialité.
         </p>
+        <p>Google : mesure d’audience avec Google Tag Manager et Google Analytics 4, selon votre choix.</p>
       </LegalSection>
 
       <LegalSection title="Droits RGPD">
@@ -193,11 +197,19 @@ export default function PolitiqueConfidentialitePage() {
       </LegalSection>
 
       <LegalSection title="Cookies et stockage local">
-        <p>
-          Le service peut utiliser le stockage local du navigateur pour conserver
-          le profil élève, l’historique de progression sur l’appareil de
-          l’utilisateur et son choix de mesure d’audience. Avec son accord,
-          des paramètres UTM de campagne peuvent aussi être conservés.
+        <p className="break-words">
+          Le choix de mesure d’audience est conservé dans <code>sprintmaths_cookie_consent</code>. Le site peut relire un refus enregistré avec une ancienne version sous <code>sprintmaths_tracking_preference</code> ou <code>matheria_tracking_preference</code>.
+        </p>
+        <p className="break-words">Avec votre accord, le site peut utiliser les clés suivantes pour la mesure :</p>
+        <ul className="list-disc space-y-2 break-words pl-6">
+          <li><code>sprintmaths_utm_context</code> pour les paramètres de campagne.</li>
+          <li><code>sprintmaths_tracking_debug</code> pour un journal local des événements de mesure.</li>
+          <li><code>sprintmaths_verified_purchases</code> pour limiter les envois répétés d’une même confirmation d’achat.</li>
+          <li><code>sprintmaths_qa_session</code> dans le stockage de session pour reconnaître les visites de test et les écarter de la mesure de production.</li>
+        </ul>
+        <p className="break-words">
+          L’espace élève utilise le stockage local pour conserver le profil (<code>sprintmaths_student_profile</code>), l’historique des sessions (<code>sprintmaths_session_history</code>), la configuration du plan de révision (<code>sprintmaths_next_test_plan_config</code>), l’historique des exercices guidés (<code>sprintmaths_guided_exercise_history</code>), celui des examens blancs (<code>sprintmaths_bac_mock_exam_history</code>) et le dernier résultat de session (<code>sprintmaths_last_session_result</code>).
+          Les anciennes versions ont utilisé des clés commençant par <code>matheria_</code>.
         </p>
       </LegalSection>
 

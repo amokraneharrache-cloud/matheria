@@ -7,7 +7,8 @@ export function readPurchaseReturn() {
   } else if (url.searchParams.has("session_id")) {
     returnSessionId = url.searchParams.get("session_id");
     url.searchParams.delete("session_id");
-    window.history.replaceState(null, "", url);
+    // This can run before the App Router wraps replaceState.
+    window.history.replaceState(window.history.state, "", url);
   }
   return returnSessionId;
 }

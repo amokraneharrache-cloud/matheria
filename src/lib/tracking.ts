@@ -353,7 +353,7 @@ export function trackDiagnosticResourceClick(params: TrackingParams = {}) {
 }
 
 export function trackViewOffer(params: TrackingParams = {}) {
-  trackEvent("sprintmaths_view_offer", params);
+  return trackEvent("sprintmaths_view_offer", params);
 }
 
 export function trackInitiateCheckout(params: TrackingParams = {}) {

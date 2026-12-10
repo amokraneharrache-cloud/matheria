@@ -1,41 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useTrackingConsent } from "@/components/tracking/useTrackingConsent";
+import { useStoredTrackingConsent, useTrackingConsent } from "@/components/tracking/useTrackingConsent";
 import { CONSENT_STORAGE_ERROR, saveAudienceConsent } from "@/lib/audienceConsent";
 
-export const consentButtonClass = "rounded-lg border border-slate-400 bg-white px-3 py-2.5 text-sm font-bold text-slate-950 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800";
+export const consentButtonClass = "rounded-lg border border-slate-500 bg-white px-3 py-2.5 text-sm font-bold text-slate-950 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800";
 export const consentLinkClass = "font-semibold text-blue-900 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800";
 
 type ControlsProps = { onClose?: () => void };
 type DecisionControlsProps = ControlsProps & {
   granted: boolean;
-  onStorageError: (failed: boolean) => void;
+  onSave: (granted: boolean) => boolean;
 };
 
-function Controls({ granted, onClose, onStorageError }: DecisionControlsProps) {
+const feedbackText = {
+  saved: "Votre choix a été enregistré.",
+  failed: CONSENT_STORAGE_ERROR,
+  temporaryDenial: "Votre refus s’applique à cette page. Il n’a pas pu être mémorisé.",
+};
+
+const storedStatusText = {
+  granted: "Mesure d’audience autorisée.",
+  denied: "Mesure d’audience refusée.",
+  undecided: "Aucun choix enregistré.",
+  loading: "",
+};
+
+const savedHistoryKey = "sprintmathsConsentSaved";
+
+function rememberConfirmation(saved: boolean) {
+  try {
+    const historyState = { ...window.history.state };
+    if (saved) historyState[savedHistoryKey] = true;
+    else delete historyState[savedHistoryKey];
+    window.history.replaceState(historyState, "");
+  } catch {
+    // The new document still displays the stored decision if history is unavailable.
+  }
+}
+
+function Controls({ granted, onClose, onSave }: DecisionControlsProps) {
   const [enabled, setEnabled] = useState(granted);
+  const Heading = onClose ? "h3" : "h2";
 
   function save(enabled: boolean) {
-    if (saveAudienceConsent(enabled ? "granted" : "denied") || !enabled) {
-      onStorageError(false);
-      onClose?.();
-    } else {
-      setEnabled(false);
-      onStorageError(true);
-    }
+    if (!onSave(enabled)) setEnabled(false);
   }
 
   return (
     <div className="space-y-4 text-sm leading-6 text-slate-700 sm:text-base">
       <section>
-        <h2 className="font-bold text-slate-950">Fonctionnement du site — toujours actif</h2>
+        <Heading className="font-bold text-slate-950">Fonctionnement du site — toujours actif</Heading>
         <p>Le site mémorise votre choix et utilise le stockage nécessaire aux fonctionnalités que vous demandez, par exemple pour retrouver votre progression sur cet appareil.</p>
       </section>
       <section>
-        <h2 className="font-bold text-slate-950">Mesure d’audience Google Analytics — facultative</h2>
-        <p>Cette mesure aide SprintMaths à comprendre la fréquentation des pages publiques et les étapes du diagnostic et de l’offre. Elle peut utiliser des cookies et conserver des paramètres de campagne sur cet appareil. En activant cette mesure, vous confirmez avoir au moins 15 ans.</p>
+        <Heading className="font-bold text-slate-950">Mesure d’audience Google Analytics — facultative</Heading>
+        <p>Cette mesure aide SprintMaths à comprendre la fréquentation des pages du site, les étapes du diagnostic et de l’offre, ainsi que l’utilisation de l’espace élève. Elle peut utiliser des cookies et conserver des paramètres de campagne sur cet appareil. En activant cette mesure, vous confirmez avoir au moins 15 ans.</p>
       </section>
       <p>Votre choix est mémorisé pendant six mois sur ce navigateur. Vous pouvez le modifier ici à tout moment.</p>
       <label className="flex w-fit cursor-pointer items-center gap-3 py-2 font-semibold text-slate-950">
@@ -63,14 +84,40 @@ function Controls({ granted, onClose, onStorageError }: DecisionControlsProps) {
   );
 }
 
-export function TrackingPreferenceControls({ onClose }: ControlsProps) {
-  const status = useTrackingConsent();
-  const [saveError, setSaveError] = useState(false);
-  if (status === "loading") return null;
+function Preferences({ onClose, status }: ControlsProps & { status: ReturnType<typeof useTrackingConsent> }) {
+  const storedStatus = useStoredTrackingConsent();
+  const [feedback, setFeedback] = useState<keyof typeof feedbackText | null>(() =>
+    !onClose && window.history.state?.[savedHistoryKey] ? "saved" : null,
+  );
+
+  useEffect(() => {
+    if (onClose || !window.history.state?.[savedHistoryKey]) return;
+    rememberConfirmation(false);
+  }, [onClose]);
+
+  function handleSave(granted: boolean) {
+    const saved = saveAudienceConsent(granted ? "granted" : "denied", (willReload) => {
+      // Keep this confirmation on the same history entry across the clean reload.
+      if (!onClose && willReload) rememberConfirmation(true);
+    });
+    setFeedback(saved ? "saved" : granted ? "failed" : "temporaryDenial");
+    if (saved || !granted) onClose?.();
+    return saved;
+  }
+
   return (
     <>
-      <Controls key={status} granted={status === "granted"} onClose={onClose} onStorageError={setSaveError} />
-      {saveError && <p className="mt-3 text-sm text-slate-800" role="status">{CONSENT_STORAGE_ERROR}</p>}
+      {!onClose && <p className="mb-4 text-sm font-semibold text-slate-950">{storedStatusText[storedStatus]}</p>}
+      <Controls key={status} granted={status === "granted"} onClose={onClose} onSave={handleSave} />
+      <p className={feedback ? "mt-3 text-sm text-slate-800" : undefined} role="status">
+        {feedback ? feedbackText[feedback] : null}
+      </p>
     </>
   );
+}
+
+export function TrackingPreferenceControls({ onClose }: ControlsProps) {
+  const status = useTrackingConsent();
+  if (status === "loading") return null;
+  return <Preferences status={status} onClose={onClose} />;
 }

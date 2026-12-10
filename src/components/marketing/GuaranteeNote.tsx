@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import { ShieldCheck } from "lucide-react";
 import { REFUND_WINDOW_DAYS } from "@/lib/offers";
 import { PACK_PREMIERE_EXAM_DATE_LABEL } from "@/lib/premiereOffer";
+import { useTrackingImpression } from "@/components/tracking/useTrackingImpression";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { trackEvent } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
@@ -23,43 +24,11 @@ export function GuaranteeNote({
 }: GuaranteeNoteProps) {
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) {
-      return;
-    }
+  const report = useCallback(() => trackEvent("guarantee_view", {
+    source_page: sourcePage,
+  }), [sourcePage]);
 
-    let tracked = false;
-    const trackView = () => {
-      if (tracked) {
-        return;
-      }
-
-      tracked = true;
-      trackEvent("guarantee_view", {
-        source_page: sourcePage,
-      });
-    };
-
-    if (!("IntersectionObserver" in window)) {
-      trackView();
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          trackView();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.35 },
-    );
-
-    observer.observe(node);
-
-    return () => observer.disconnect();
-  }, [sourcePage]);
+  useTrackingImpression(ref, report, 0.35);
 
   return (
     <div

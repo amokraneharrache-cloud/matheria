@@ -60,8 +60,8 @@ export default function RootLayout({
         <Script id="sprintmaths-consent-default" strategy="beforeInteractive">
           {GOOGLE_CONSENT_BOOTSTRAP}
         </Script>
-        <ConsentBanner />
         {children}
+        <ConsentBanner />
         <GoogleTagManager />
       </body>
     </html>
