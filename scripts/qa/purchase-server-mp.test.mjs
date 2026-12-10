@@ -89,7 +89,12 @@ function setEnv({
   secret = FAKE_API_SECRET,
   vercelEnv = "production",
   stripeSecretKey = "sk_live_qa_dummy",
+  enabled = "true",
+  trackingMode = "gtm-ready",
 } = {}) {
+  if (enabled === null) delete process.env.GA4_SERVER_PURCHASE_ENABLED;
+  else process.env.GA4_SERVER_PURCHASE_ENABLED = enabled;
+  process.env.NEXT_PUBLIC_TRACKING_MODE = trackingMode;
   if (secret === null) delete process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET;
   else process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET = secret;
   if (vercelEnv === null) delete process.env.VERCEL_ENV;
@@ -121,6 +126,19 @@ async function runWebhook(t, fixture, fetchImpl = async () => new Response(null,
     newCodes: store().accessCodes.length - codesBefore,
   };
 }
+
+test("secret présent sans activation explicite ou avec tracking off : code et email, aucun appel GA4", async (t) => {
+  for (const settings of [{ enabled: null }, { enabled: "false" }, { enabled: "1" }, { trackingMode: "off" }]) {
+    setEnv(settings);
+    const result = await runWebhook(t, liveEvent());
+    assert.equal(result.response.status, 200);
+    assert.equal(result.newCodes, 1);
+    assert.equal(result.newEmails, 1);
+    assert.equal(result.fetchMock.mock.callCount(), 0);
+    result.fetchMock.mock.restore();
+    result.retrieveMock.mock.restore();
+  }
+});
 
 test("secret absent -> aucun appel GA4, code et email inchangés", async (t) => {
   setEnv({ secret: null });
@@ -312,7 +330,11 @@ test("délai dépassé -> abandon borné (≤ 3 s), webhook 200 et email envoyé
 });
 
 test("unitaire : motifs d'inertie, garde-fous de valeur et libellés d'offre Terminale/Première", () => {
-  const env = { GA4_MEASUREMENT_PROTOCOL_API_SECRET: "x", VERCEL_ENV: "production" };
+  const env = {
+    GA4_SERVER_PURCHASE_ENABLED: "true",
+    GA4_MEASUREMENT_PROTOCOL_API_SECRET: "x",
+    VERCEL_ENV: "production",
+  };
   const ev = { livemode: true, created: 1 };
   const s = { id: "cs_live_abc", amount_total: 1900, currency: "eur", payment_status: "paid" };
   assert.equal(getServerPurchaseSkipReason(ev, s, env), null);
@@ -349,7 +371,11 @@ test("unitaire : sendServerPurchaseToGa4 ne lève jamais, même si le fetch lèv
     event: { livemode: true, created: Math.floor(Date.now() / 1000) },
     session: { id: "cs_live_sync", amount_total: 1900, currency: "eur", payment_status: "paid" },
     offerId: "pack_premiere_maths_2027",
-    env: { GA4_MEASUREMENT_PROTOCOL_API_SECRET: "x", VERCEL_ENV: "production" },
+    env: {
+      GA4_SERVER_PURCHASE_ENABLED: "true",
+      GA4_MEASUREMENT_PROTOCOL_API_SECRET: "x",
+      VERCEL_ENV: "production",
+    },
     fetchImpl: () => { throw new Error("sync"); },
   });
   assert.deepEqual(result, { status: "failed", reason: "network_error" });

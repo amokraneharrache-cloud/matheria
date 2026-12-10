@@ -1,3 +1,4 @@
+import { canTrack } from "@/lib/audienceConsent";
 import { getStorageItem, setStorageItem, storageKeys } from "@/lib/storageKeys";
 
 export const UTM_STORAGE_KEY = storageKeys.utmContext;
@@ -8,10 +9,6 @@ export type StoredTouch = {
   utm_campaign?: string;
   utm_content?: string;
   utm_term?: string;
-  gclid?: string;
-  fbclid?: string;
-  ttclid?: string;
-  snapclid?: string;
   landing_page: string;
 };
 
@@ -31,12 +28,7 @@ const TRACKING_QUERY_KEYS = [
   "utm_campaign",
   "utm_content",
   "utm_term",
-  "gclid",
-  "fbclid",
-  "ttclid",
 ] as const;
-
-const SNAP_CLICK_ID_KEYS = ["ScCid", "sc_cid", "scclid", "snapclid", "_scid"];
 
 function sanitizeQueryValue(value: string | null) {
   if (!value) {
@@ -65,12 +57,8 @@ function getStoredUtmContext(): UtmContext {
   }
 }
 
-export function readStoredUtmContext() {
-  return getStoredUtmContext();
-}
-
 export function captureUtmContext() {
-  if (typeof window === "undefined") {
+  if (!canTrack()) {
     return;
   }
 
@@ -81,14 +69,6 @@ export function captureUtmContext() {
     const value = sanitizeQueryValue(searchParams.get(key));
     if (value) {
       touch[key] = value;
-    }
-  }
-
-  for (const key of SNAP_CLICK_ID_KEYS) {
-    const value = sanitizeQueryValue(searchParams.get(key));
-    if (value) {
-      touch.snapclid = value;
-      break;
     }
   }
 
@@ -122,6 +102,8 @@ export function captureUtmContext() {
 }
 
 export function getStoredUtmEventParams(): UtmEventParams {
+  if (!canTrack()) return {};
+
   const context = getStoredUtmContext();
   const source = context.lastTouch ?? context.firstTouch;
 

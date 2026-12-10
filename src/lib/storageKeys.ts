@@ -8,6 +8,7 @@ export const storageKeys = {
   utmContext: "sprintmaths_utm_context",
   trackingDebug: "sprintmaths_tracking_debug",
   trackingPreference: "sprintmaths_tracking_preference",
+  verifiedPurchases: "sprintmaths_verified_purchases",
   cookieConsent: "sprintmaths_cookie_consent",
 } as const;
 
@@ -23,6 +24,7 @@ export const legacyStorageKeys: Record<StorageKeyName, string> = {
   utmContext: "matheria_utm_context",
   trackingDebug: "matheria_tracking_debug",
   trackingPreference: "matheria_tracking_preference",
+  verifiedPurchases: "matheria_verified_purchases",
   cookieConsent: "matheria_cookie_consent",
 };
 
@@ -37,7 +39,6 @@ export const legacySessionStorageKeys: Record<SessionStorageKeyName, string> = {
 };
 
 export const storageEvents = {
-  trackingPreferenceChanged: "sprintmaths_tracking_preference_changed",
   diagnosticResultContextChanged: "sprintmaths_diagnostic_result_context_changed",
 } as const;
 

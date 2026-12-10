@@ -1,15 +1,10 @@
+import { canTrack } from "@/lib/audienceConsent";
+import { GA4_MEASUREMENT_ID, pushGoogleTagCommand } from "@/lib/googleTag";
+import { initializeQaTracking } from "@/lib/qaTracking";
+import { getStorageItem, setStorageItem } from "@/lib/storageKeys";
 import { getStoredUtmEventParams } from "@/lib/utm";
-import { GA4_MEASUREMENT_ID, initializeQaTracking, pushGoogleTagCommand } from "@/lib/qaTracking";
-import {
-  getStorageItem,
-  setStorageItem,
-  storageKeys,
-} from "@/lib/storageKeys";
 
-export const TRACKING_DEBUG_KEY = storageKeys.trackingDebug;
-export const TRACKING_PREFERENCE_KEY = storageKeys.trackingPreference;
-
-export type TrackingMode = "off" | "internal" | "gtm-ready" | "ads-ready";
+export { getTrackingMode } from "@/lib/audienceConsent";
 
 export type SprintMathsEventName =
   | "page_view"
@@ -172,22 +167,11 @@ export type TrackingParams = {
   timestamp?: string;
 };
 
-export type TrackingPreference = {
-  trackingDisabled: boolean;
-  updatedAt: string;
-};
-
 type DataLayerEvent = TrackingParams & {
   event: string;
   event_name: string;
   timestamp: string;
 };
-
-declare global {
-  interface Window {
-    dataLayer?: (DataLayerEvent | IArguments)[];
-  }
-}
 
 const ALLOWED_STRING_PARAMS = [
   "event_name",
@@ -223,47 +207,6 @@ const ALLOWED_STRING_PARAMS = [
   "utm_term",
   "timestamp",
 ] as const;
-
-export function getTrackingMode(): TrackingMode {
-  const mode = process.env.NEXT_PUBLIC_TRACKING_MODE;
-
-  if (
-    mode === "internal" ||
-    mode === "gtm-ready" ||
-    mode === "ads-ready" ||
-    mode === "off"
-  ) {
-    return mode;
-  }
-
-  return "off";
-}
-
-function getTrackingPreference(): TrackingPreference | null {
-  const rawPreference = getStorageItem("trackingPreference");
-
-  if (!rawPreference) {
-    return null;
-  }
-
-  try {
-    const preference = JSON.parse(rawPreference) as TrackingPreference;
-    return {
-      trackingDisabled: Boolean(preference.trackingDisabled),
-      updatedAt: preference.updatedAt || new Date().toISOString(),
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function isTrackingDisabledOnDevice() {
-  return Boolean(getTrackingPreference()?.trackingDisabled);
-}
-
-export function canTrack() {
-  return getTrackingMode() !== "off" && !isTrackingDisabledOnDevice();
-}
 
 function sanitizeString(value: unknown) {
   if (typeof value !== "string") {
@@ -326,8 +269,8 @@ function writeDebugEvent(event: DataLayerEvent) {
 }
 
 export function trackEvent(eventName: SprintMathsEventName | string, params: TrackingParams = {}) {
-  if (typeof window === "undefined" || !canTrack()) {
-    return;
+  if (!canTrack()) {
+    return false;
   }
 
   const safeEventName = sanitizeString(eventName) ?? "sprintmaths_event";
@@ -358,10 +301,11 @@ export function trackEvent(eventName: SprintMathsEventName | string, params: Tra
     window.dataLayer.push(dataLayerEvent);
   }
   writeDebugEvent(dataLayerEvent);
+  return true;
 }
 
 export function trackPageView(params: TrackingParams = {}) {
-  trackEvent("page_view", params);
+  return trackEvent("page_view", params);
 }
 
 export function trackClickDiagnostic(params: TrackingParams = {}) {

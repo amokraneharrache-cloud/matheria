@@ -10,7 +10,9 @@ import { stripe } from "@/lib/stripe";
 import { POST } from "@/app/api/stripe/purchase/route";
 import { trackEvent } from "@/lib/tracking";
 import { trackVerifiedPurchase } from "@/lib/purchaseTracking";
-import { isQaSearch, initializeQaTracking, GA4_MEASUREMENT_ID } from "@/lib/qaTracking";
+import { isQaSearch, initializeQaTracking } from "@/lib/qaTracking";
+import { GA4_MEASUREMENT_ID } from "@/lib/googleTag";
+import { refreshAudienceConsent, saveAudienceConsent } from "@/lib/audienceConsent";
 import { store } from "./store.mjs";
 
 const TERMINALE = PACK_REVISION_EXPRESS_OFFER_ID;
@@ -378,7 +380,11 @@ test("purchase endpoint: unpaid sessions and Stripe errors never produce purchas
 
 function storage() {
   const data = new Map();
-  return { getItem: (key) => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: (key) => data.delete(key),
+  };
 }
 globalThis.window = {
   localStorage: storage(),
@@ -386,7 +392,12 @@ globalThis.window = {
   location: { search: "", pathname: "/merci" },
   dataLayer: [],
 };
-process.env.NEXT_PUBLIC_TRACKING_MODE = "gtm-ready";
+process.env.NEXT_PUBLIC_TRACKING_MODE = "internal";
+
+test.after(() => {
+  window.localStorage.removeItem("sprintmaths_cookie_consent");
+  refreshAudienceConsent();
+});
 
 test("purchase: refresh/remount deduplication and device tracking preference", () => {
   const purchase = verifiedPurchaseFromResolvedSession(fixture, {
@@ -394,6 +405,8 @@ test("purchase: refresh/remount deduplication and device tracking preference", (
     label: PACK_REVISION_EXPRESS_LABEL,
   });
   window.dataLayer.length = 0;
+  assert.equal(trackVerifiedPurchase(purchase), false);
+  assert.equal(saveAudienceConsent("granted"), true);
   assert.equal(trackVerifiedPurchase(purchase), true);
   assert.equal(trackVerifiedPurchase(purchase), false);
   const calls = window.dataLayer.map((entry) => Array.from(entry));
@@ -406,9 +419,9 @@ test("purchase: refresh/remount deduplication and device tracking preference", (
   assert.equal(calls[0][2].offer, TERMINALE);
   window.localStorage.setItem("sprintmaths_verified_purchases", JSON.stringify(["cs_live_previouslySent"]));
   assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: "cs_live_previouslySent" }), false);
-  window.localStorage.setItem("sprintmaths_tracking_preference", JSON.stringify({ trackingDisabled: true }));
+  assert.equal(saveAudienceConsent("denied"), true);
   assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: "cs_live_disabled" }), false);
-  window.localStorage.setItem("sprintmaths_tracking_preference", JSON.stringify({ trackingDisabled: false }));
+  assert.equal(saveAudienceConsent("granted"), true);
 });
 
 test("diagnostic CTA: one event, source_page and placement survive the GA command, PII does not", () => {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookiePreferencesFooter } from "@/components/legal/LegalFooterLinks";
 
 export const metadata: Metadata = {
   title: "Mini-test de prérequis Terminale spécialité maths",
@@ -22,5 +23,10 @@ export default function DiagnosticLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <>
+      {children}
+      <CookiePreferencesFooter />
+    </>
+  );
 }

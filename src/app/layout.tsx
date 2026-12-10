@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter } from "next/font/google";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { UtmCapture } from "@/components/tracking/UtmCapture";
+import { GoogleTagManager } from "@/components/tracking/GoogleTagManager";
+import { ConsentBanner } from "@/components/tracking/ConsentBanner";
+import { GOOGLE_CONSENT_BOOTSTRAP } from "@/lib/googleTag";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { absoluteUrl, siteUrl, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "@/lib/site";
 import "./globals.css";
@@ -54,8 +57,12 @@ export default function RootLayout({
     <html lang="fr" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col font-sans text-slate-900 bg-white">
         <JsonLd data={[websiteJsonLd(), organizationJsonLd()]} />
+        <Script id="sprintmaths-consent-default" strategy="beforeInteractive">
+          {GOOGLE_CONSENT_BOOTSTRAP}
+        </Script>
+        <ConsentBanner />
         {children}
-        <UtmCapture />
+        <GoogleTagManager />
       </body>
     </html>
   );

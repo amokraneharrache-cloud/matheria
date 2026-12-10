@@ -7,7 +7,7 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 const pagePath = "/preferences-confidentialite";
 
 export const metadata: Metadata = {
-  title: "Préférences confidentialité",
+  title: "Gérer mes cookies",
   description:
     "Gérer la préférence locale de mesure d’audience SprintMaths sur cet appareil.",
   alternates: {
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "SprintMaths — Exercices corrigés et méthodes de maths, avec une courbe stylisée sur fond bleu." }],
-    title: `Préférences confidentialité | ${SITE_NAME}`,
+    title: `Gérer mes cookies | ${SITE_NAME}`,
     description:
       "Informations et préférence locale pour la mesure d’audience SprintMaths.",
     url: absoluteUrl(pagePath),
@@ -38,73 +38,17 @@ export default function PreferencesConfidentialitePage() {
             </div>
             <span className="text-xl font-bold text-blue-900">SprintMaths</span>
           </Link>
-          <Link
-            href="/politique-confidentialite"
-            className="text-sm font-semibold text-slate-600 hover:text-slate-950"
-          >
-            Politique de confidentialité
-          </Link>
         </div>
       </header>
 
       <main className="px-4 py-12 sm:py-16">
         <article className="mx-auto max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-900">
-            Confidentialité
-          </p>
-          <h1 className="mt-3 text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl">
-            Préférences confidentialité
+          <h1 className="mb-6 text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl">
+            Gérer mes cookies
           </h1>
-          <p className="mt-5 text-lg leading-8 text-slate-700">
-            SprintMaths peut mesurer les grandes étapes du parcours public afin de
-            comprendre quelles campagnes et quelles pages aident les parents à
-            découvrir le service.
-          </p>
-
-          <section className="mt-10 space-y-5 text-base leading-7 text-slate-700">
-            <h2 className="text-2xl font-bold text-slate-950">
-              Mesure d’audience
-            </h2>
-            <p>
-              La mesure d’audience porte sur des événements simples du tunnel :
-              arrivée sur la landing page, démarrage du diagnostic, diagnostic
-              terminé, affichage de l’offre, clic vers le paiement Stripe et
-              création réussie de l’espace élève.
-            </p>
-            <p>
-              Les paramètres UTM de campagne peuvent être conservés localement
-              sur l’appareil pour relier ces étapes à une source marketing,
-              lorsque l’adresse d’arrivée en contient.
-            </p>
-          </section>
-
-          <section className="mt-10 space-y-5 text-base leading-7 text-slate-700">
-            <h2 className="text-2xl font-bold text-slate-950">
-              Campagnes publicitaires futures
-            </h2>
-            <p>
-              SprintMaths prépare une compatibilité avec Google, Meta, TikTok et
-              Snapchat pour mesurer de futures campagnes publicitaires. Les
-              données pédagogiques de l’élève ne sont pas envoyées volontairement
-              à ces régies.
-            </p>
-            <p>
-              Sont exclus des événements publicitaires : pseudo ou prénom de
-              l’élève, email, scores détaillés, notes indicatives /20, chapitres
-              faibles et historique pédagogique.
-            </p>
-          </section>
-
-          <section className="mt-10 space-y-5">
-            <h2 className="text-2xl font-bold text-slate-950">
-              Préférence locale
-            </h2>
-            <p className="text-base leading-7 text-slate-700">
-              Cette préférence s’applique uniquement à ce navigateur et à cet
-              appareil.
-            </p>
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-6">
             <TrackingPreferenceControls />
-          </section>
+          </div>
         </article>
       </main>
 

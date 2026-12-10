@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookiePreferencesFooter } from "@/components/legal/LegalFooterLinks";
 import { sharedNoindexRobots } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function AppLayout({
       <main className="max-w-md mx-auto p-4 sm:p-6 lg:p-8 mt-4 print:max-w-none print:p-0 print:mt-0">
         {children}
       </main>
+      <CookiePreferencesFooter />
     </div>
   )
 }

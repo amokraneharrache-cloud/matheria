@@ -2,11 +2,11 @@ import { createHash } from "node:crypto";
 import type Stripe from "stripe";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
-import { GA4_MEASUREMENT_ID } from "@/lib/qaTracking";
+import { GA4_MEASUREMENT_ID } from "@/lib/googleTag";
 
 // Server-side GA4 `purchase` (Measurement Protocol), sent once from the Stripe
-// webhook. Inert unless the operator sets GA4_MEASUREMENT_PROTOCOL_API_SECRET,
-// the Stripe event is live and the deployment is Vercel Production.
+// webhook. Requires explicit enablement, the API secret, a live Stripe event
+// and a Vercel Production deployment.
 // EU collection endpoint documented by Google (region1).
 export const GA4_MP_ENDPOINT = "https://region1.google-analytics.com/mp/collect";
 export const GA4_MP_TIMEOUT_MS = 2500;
@@ -42,6 +42,7 @@ export function getServerPurchaseSkipReason(
   session: ServerPurchaseInput["session"],
   env: Env,
 ) {
+  if (env.GA4_SERVER_PURCHASE_ENABLED !== "true" || env.NEXT_PUBLIC_TRACKING_MODE === "off") return "disabled";
   if (!env.GA4_MEASUREMENT_PROTOCOL_API_SECRET?.trim()) return "no_api_secret";
   if (env.VERCEL_ENV !== "production") return "not_production";
   if (event.livemode !== true) return "stripe_test_mode";

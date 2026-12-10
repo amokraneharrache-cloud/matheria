@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CookiePreferencesFooter } from "@/components/legal/LegalFooterLinks";
 import { sharedNoindexRobots } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -11,6 +12,11 @@ export default function MerciLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return children;
+  return (
+    <>
+      {children}
+      <CookiePreferencesFooter />
+    </>
+  );
 }
 

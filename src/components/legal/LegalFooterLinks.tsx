@@ -7,11 +7,13 @@ type LegalFooterLinksProps = {
   linkClassName?: string;
 };
 
+const cookiePreferencesLink = { href: "/preferences-confidentialite", label: "Gérer mes cookies" };
+
 const footerLinks = [
   { href: "/mentions-legales", label: "Mentions légales" },
   { href: "/cgv", label: "CGV" },
   { href: "/politique-confidentialite", label: "Confidentialité" },
-  { href: "/preferences-confidentialite", label: "Préférences confidentialité" },
+  cookiePreferencesLink,
   { href: "/remboursement", label: "Remboursement" },
 ];
 
@@ -33,5 +35,16 @@ export function LegalFooterLinks({
         Contact
       </a>
     </nav>
+  );
+}
+
+
+export function CookiePreferencesFooter() {
+  return (
+    <footer className="border-t border-slate-200 bg-white px-4 py-4 text-center text-sm print:hidden">
+      <Link href={cookiePreferencesLink.href} className="font-semibold text-blue-900 underline underline-offset-4">
+        {cookiePreferencesLink.label}
+      </Link>
+    </footer>
   );
 }

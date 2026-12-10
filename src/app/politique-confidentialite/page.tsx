@@ -37,6 +37,7 @@ export default function PolitiqueConfidentialitePage() {
   return (
     <LegalPageLayout
       title="Politique de confidentialité"
+      updatedAt="10 décembre 2026"
       description="Cette politique décrit les données personnelles susceptibles d’être collectées par SprintMaths, leurs finalités, les prestataires utilisés et les droits des utilisateurs."
       updatedAt="11 décembre 2026"
     >
@@ -109,42 +110,21 @@ export default function PolitiqueConfidentialitePage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Mesure d’audience et campagnes publicitaires">
+      <LegalSection title="Mesure d’audience et cookies">
         <p>
-          SprintMaths prépare une infrastructure de mesure d’audience afin de
-          comprendre les grandes étapes du tunnel public : démarrage du
-          diagnostic, diagnostic terminé, affichage de l’offre, clic vers le
-          paiement Stripe et création réussie de l’espace élève.
+          Avec votre consentement, SprintMaths utilise Google Analytics 4 par l’intermédiaire de Google Tag Manager pour mesurer la fréquentation des pages publiques et les grandes étapes du diagnostic, de la consultation de l’offre et du passage au paiement.
+          Si vous revenez du paiement sur le site avec la mesure activée, SprintMaths peut mesurer la confirmation d’un achat, à l’aide de sa valeur, de sa devise et d’une référence de mesure.
+          Les données de mesure comprennent les pages consultées, les interactions prises en compte, des identifiants de mesure du navigateur et, lorsqu’ils sont présents et reconnus, des paramètres de campagne.
+          Les cookies de mesure sont <code>_ga</code> et <code>_ga_761C7Z47JG</code>. Les paramètres de campagne peuvent être conservés dans le navigateur.
+          Les informations de mesure sont destinées à SprintMaths et à Google. La publicité personnalisée et le suivi publicitaire par ces balises sont désactivés.
+          SprintMaths ne transmet à ces balises ni e-mail, ni nom ou pseudo, ni code d’accès, ni note, ni résultat ou historique pédagogique.
         </p>
         <p>
-          Lorsque l’adresse d’arrivée contient des paramètres de campagne,
-          SprintMaths peut conserver localement des paramètres UTM tels que
-          utm_source, utm_medium, utm_campaign, utm_content ou utm_term.
-        </p>
-        <p>
-          Selon le mode de tracking configuré, SprintMaths peut utiliser Google Tag
-          Manager, Google Analytics 4, Google Ads, Meta, TikTok ou Snapchat pour
-          mesurer des campagnes publicitaires futures. Lorsque le mode est off ou
-          internal, ces pixels publicitaires ne sont pas activés directement par
-          le site.
-        </p>
-        <p>
-          SprintMaths exclut volontairement des événements envoyés aux outils de
-          mesure publicitaire :
-        </p>
-        <ul className="list-disc space-y-2 pl-6">
-          <li>le pseudo ou prénom de l’élève ;</li>
-          <li>les scores détaillés ;</li>
-          <li>les notes indicatives /20 ;</li>
-          <li>les chapitres faibles ;</li>
-          <li>l’historique pédagogique et les détails de progression.</li>
-        </ul>
-        <p>
-          Une préférence locale peut être gérée depuis la page{" "}
-          <Link href="/preferences-confidentialite" className="font-semibold text-blue-900 underline underline-offset-4">
-            Préférences confidentialité
-          </Link>
-          .
+          Le stockage nécessaire au fonctionnement du service, notamment pour retrouver votre progression sur cet appareil, reste disponible quel que soit votre choix.
+          Le site conserve votre accord ou votre refus pendant six mois dans ce navigateur pour respecter votre choix.
+          Vous pouvez le modifier à tout moment depuis « <Link href="/preferences-confidentialite" className="font-semibold text-blue-900 underline underline-offset-4">Gérer mes cookies</Link> » en pied de page.
+          Le retrait met fin à la mesure pour la suite et efface les traceurs d’audience que SprintMaths maîtrise sur cet appareil.
+          Il n’affecte ni votre accès ni la licéité du traitement antérieur fondé sur votre accord.
         </p>
       </LegalSection>
 
@@ -214,15 +194,10 @@ export default function PolitiqueConfidentialitePage() {
 
       <LegalSection title="Cookies et stockage local">
         <p>
-          SprintMaths utilise des mécanismes de stockage local pour le bon
-          fonctionnement du service et pour la mesure d’audience lorsque le mode
-          de tracking le permet.
-        </p>
-        <p>
           Le service peut utiliser le stockage local du navigateur pour conserver
           le profil élève, l’historique de progression sur l’appareil de
-          l’utilisateur, les paramètres UTM de campagne et la préférence locale
-          de mesure d’audience.
+          l’utilisateur et son choix de mesure d’audience. Avec son accord,
+          des paramètres UTM de campagne peuvent aussi être conservés.
         </p>
       </LegalSection>
 

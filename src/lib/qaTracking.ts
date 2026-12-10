@@ -1,8 +1,17 @@
-export const GA4_MEASUREMENT_ID = "G-761C7Z47JG";
-const QA_SESSION_KEY = "sprintmaths_qa_session";
+import { getTrackingMode, hasAudienceConsent, qaSessionKeys, subscribeToAudienceConsent } from "@/lib/audienceConsent";
+import { disableGoogleAnalytics, pushGoogleTagCommand } from "@/lib/googleTag";
+
+const [QA_SESSION_KEY] = qaSessionKeys;
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000;
 let qaUntil = 0;
 let signalApplied = false;
+
+subscribeToAudienceConsent(() => {
+  if (qaUntil && !hasAudienceConsent()) {
+    qaUntil = 0;
+    signalApplied = false;
+  }
+});
 
 export function isQaSearch(search: string) {
   const params = new URLSearchParams(search);
@@ -10,8 +19,7 @@ export function isQaSearch(search: string) {
     .some((value) => value?.trim().toLowerCase() === "qa");
 }
 
-export function isQaSession() {
-  if (typeof window === "undefined") return false;
+function isQaSession() {
   const now = Date.now();
   try {
     qaUntil = Math.max(qaUntil, Number(window.sessionStorage.getItem(QA_SESSION_KEY)) || 0);
@@ -24,22 +32,14 @@ export function isQaSession() {
   return false;
 }
 
-export function pushGoogleTagCommand(...args: unknown[]) {
-  if (typeof window === "undefined") return;
-  window.dataLayer = window.dataLayer ?? [];
-  // gtag's documented command queue uses the Arguments object, not a GTM custom event.
-  void args;
-  // eslint-disable-next-line prefer-rest-params -- Google tag requires its documented Arguments queue.
-  window.dataLayer.push(arguments);
-}
-
 export function initializeQaTracking(forceTestSession = false) {
+  if (getTrackingMode() === "off" || !hasAudienceConsent()) return false;
   if (forceTestSession) qaUntil = Date.now() + SESSION_TIMEOUT_MS;
   const qa = isQaSession();
-  if (!qa || typeof window === "undefined") return qa;
+  if (!qa) return false;
   // Fail closed: QA cannot reach this production property even if its remote
   // Internal Traffic filter is unavailable, misconfigured, or still propagating.
-  (window as unknown as Record<string, unknown>)[`ga-disable-${GA4_MEASUREMENT_ID}`] = true;
+  disableGoogleAnalytics();
   if (!signalApplied) {
     pushGoogleTagCommand("set", { traffic_type: "internal" });
     signalApplied = true;
