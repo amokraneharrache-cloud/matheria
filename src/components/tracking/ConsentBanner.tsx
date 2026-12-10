@@ -26,7 +26,6 @@ function Banner() {
   const [open, setOpen] = useState(false);
   const banner = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
 
   useLayoutEffect(() => {
     const section = banner.current;
@@ -44,11 +43,6 @@ function Banner() {
       root.style.removeProperty("--consent-banner-height");
     };
   }, []);
-
-  function closePanel() {
-    setOpen(false);
-    trigger.current?.focus();
-  }
 
   return (
     <>
@@ -81,9 +75,10 @@ function Banner() {
             <div className="flex flex-wrap items-center gap-x-3 sm:contents">
               <button
                 type="button"
-                ref={trigger}
                 aria-haspopup="dialog"
-                onClick={() => {
+                onClick={(event) => {
+                  // The native dialog restores the focus it captured when opening.
+                  event.currentTarget.focus();
                   setOpen(true);
                   dialog.current?.showModal();
                 }}
@@ -101,7 +96,7 @@ function Banner() {
         <dialog
           ref={dialog}
           aria-labelledby="cookie-dialog-title"
-          onClose={closePanel}
+          onClose={() => setOpen(false)}
           className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-y-auto rounded-xl border border-slate-300 bg-white p-4 text-slate-950 shadow-xl backdrop:bg-slate-950/50 sm:p-6"
         >
           <div className="mb-4 flex items-center justify-between gap-3">
