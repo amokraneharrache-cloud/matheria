@@ -3,6 +3,7 @@ import { LegalPageLayout, LegalSection } from "@/components/legal/LegalPageLayou
 import {
   PACK_REVISION_EXPRESS_LABEL,
   PACK_REVISION_EXPRESS_PRICE,
+  REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
 import {
   absoluteUrl,
@@ -19,7 +20,7 @@ const pagePath = "/cgv";
 export const metadata: Metadata = {
   title: "Conditions générales de vente",
   description:
-    "Conditions générales de vente du Pack Révision Express SprintMaths : prix, paiement, accès, rétractation et remboursement.",
+    `Conditions générales de vente du Pack Révision Express SprintMaths : prix, paiement, accès, droit de rétractation de ${REFUND_WINDOW_DAYS} jours et remboursement.`,
   alternates: {
     canonical: absoluteUrl(pagePath),
   },
@@ -136,33 +137,36 @@ export default function CgvPage() {
 
       <LegalSection title="Droit de rétractation">
         <p>
-          Pour les contenus ou services numériques fournis avant la fin du délai
-          légal de rétractation, le droit de rétractation peut être écarté si le
-          consommateur a donné son accord exprès pour l’exécution immédiate du
-          service et reconnu qu’il perd son droit de rétractation.
+          Conformément au Code de la consommation, vous disposez d’un délai de{" "}
+          {REFUND_WINDOW_DAYS} jours à compter de la conclusion du contrat (le
+          jour de l’achat) pour exercer votre droit de rétractation, sans avoir
+          à motiver votre décision.
         </p>
         <p>
-          Le parcours de paiement et la formulation affichée avant achat doivent
-          être vérifiés afin de confirmer si ces conditions sont bien remplies.
-          À défaut, le droit légal de rétractation applicable aux consommateurs
-          peut s’appliquer.
+          Pour l’exercer, il suffit d’écrire à {CONTACT_EMAIL} avant
+          l’expiration de ce délai, par une déclaration dénuée d’ambiguïté, en
+          indiquant si possible l’adresse e-mail utilisée lors de l’achat. Vous
+          êtes alors remboursé de la totalité des sommes versées, par le même
+          moyen de paiement que celui utilisé pour l’achat, au plus tard{" "}
+          {REFUND_WINDOW_DAYS} jours après réception de votre demande. L’accès
+          au service est fermé à la date du remboursement.
         </p>
       </LegalSection>
 
       <LegalSection title="Remboursement">
         <p>
-          L’acheteur peut obtenir le remboursement intégral du{" "}
-          {PACK_REVISION_EXPRESS_LABEL}, sans condition, sur simple demande
-          adressée à {CONTACT_EMAIL} dans les 7 jours suivant l’achat.
+          Le remboursement intégral du {PACK_REVISION_EXPRESS_LABEL}, sans
+          condition et sans motif, est possible pendant {REFUND_WINDOW_DAYS}{" "}
+          jours suivant l’achat, sur simple demande adressée à {CONTACT_EMAIL}.
+          Ce délai correspond au droit légal de rétractation décrit ci-dessus.
           Pour nous aider à retrouver le paiement, vous pouvez indiquer
-          l’adresse email utilisée lors de l’achat. L’usage normal du service
-          pendant ce délai n’exclut pas cette garantie. Cette garantie
-          commerciale s’ajoute aux droits légaux applicables.
+          l’adresse e-mail utilisée lors de l’achat. L’usage normal du service
+          pendant ce délai n’exclut pas le remboursement.
         </p>
         <p>
           En cas de double paiement, d’erreur de paiement ou d’accès non reçu
-          après paiement, l’acheteur est invité à contacter {CONTACT_EMAIL}
-          avec l’email utilisé lors du paiement.
+          après paiement, l’acheteur est invité à contacter {CONTACT_EMAIL} avec
+          l’adresse e-mail utilisée lors du paiement.
         </p>
       </LegalSection>
 

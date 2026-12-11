@@ -6,3 +6,4 @@ export const PACK_REVISION_EXPRESS_PAYMENT_LINK: string =
 export const PACK_REVISION_EXPRESS_LABEL = "Pack Révision Express Bac Maths 2027";
 export const PACK_REVISION_EXPRESS_OFFER_ID =
   "pack_revision_express_bac_2027";
+export const REFUND_WINDOW_DAYS = 14;
