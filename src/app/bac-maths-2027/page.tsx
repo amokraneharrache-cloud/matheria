@@ -23,6 +23,7 @@ import { OfferViewTracker } from "@/components/tracking/OfferViewTracker";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { Button } from "@/components/ui/button";
 import {
+  PACK_REVISION_EXPRESS_LABEL,
   PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
   REFUND_WINDOW_DAYS,
@@ -263,6 +264,21 @@ export default function BacMaths2027Page() {
     price: PACK_REVISION_EXPRESS_PRICE,
     currency: "EUR",
   };
+  const offerCardCheckout = {
+    href: stripeHref,
+    target: stripeTarget,
+    rel: stripeRel,
+    eventName: offerEventName,
+    className: "flex min-h-14 w-full items-center justify-center rounded-full bg-blue-900 px-4 py-2 text-center text-base font-semibold text-white shadow-md transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900 sm:text-lg",
+  } as const;
+  const offerCardEventParams = {
+    ...baseEventParams,
+    destination_page: stripeHref,
+    payment_provider: stripePaymentLink ? "stripe" : undefined,
+  };
+  const offerCardCheckoutLabel = stripePaymentLink
+    ? `Acheter le pack — ${PACK_REVISION_EXPRESS_PRICE} € TTC`
+    : `Voir le pack — ${PACK_REVISION_EXPRESS_PRICE} € TTC`;
   const planningEventParams = {
     ...baseEventParams,
     lead_magnet: "planning_bac_maths_2027",
@@ -637,7 +653,7 @@ export default function BacMaths2027Page() {
 
           <section
             id="offre"
-            className="relative grid grid-cols-1 gap-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:grid-cols-[1fr_0.9fr] lg:items-start"
+            className="relative scroll-mt-20 space-y-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:space-y-8 sm:p-8"
           >
             <OfferViewTracker
               sourcePage={pagePath}
@@ -646,112 +662,99 @@ export default function BacMaths2027Page() {
               currency="EUR"
               ctaLocation="bac2027_offer_section"
             />
-            <div className="min-w-0">
-              <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-900">
-                Pack Révision Express
-              </p>
-              <h2 className="mt-3 text-3xl font-bold text-slate-950">
-                Ce que contient le Pack Révision Express
+            <div className="mx-auto max-w-lg space-y-2 rounded-2xl border-2 border-blue-900 bg-blue-50 p-3 sm:space-y-3 sm:p-6">
+              <h2 className="text-2xl font-bold leading-tight text-slate-950">
+                {PACK_REVISION_EXPRESS_LABEL}
               </h2>
-              <p className="mt-4 leading-7 text-slate-700">
-                Pour les élèves de Terminale spécialité maths qui veulent
-                reprendre leurs bases, identifier leurs lacunes et réviser
-                avec une méthode de travail structurée.
-              </p>
-              <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-5">
-                <h3 className="font-bold text-slate-950">À qui s&apos;adresse le pack ?</h3>
-                <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
-                  <li>Élèves de Terminale spécialité maths.</li>
-                  <li>Élèves qui ont des bases fragiles ou manquent de méthode.</li>
-                  <li>Élèves autonomes qui veulent réviser régulièrement sans réviser au hasard.</li>
-                </ul>
-              </div>
-              <div className="mt-6 grid gap-3 sm:grid-cols-2">
-                {packItems.map((item) => (
-                  <div key={item} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                    <span className="font-semibold text-slate-800">{item}</span>
-                  </div>
-                ))}
-              </div>
-              <p className="mt-5 text-sm leading-6 text-slate-600">
-                Ressources d&apos;entraînement créées par SprintMaths, non
-                officielles. Les sujets type bac ne sont pas des annales
-                officielles.
-              </p>
-            </div>
-
-            <div className="order-first min-w-0 rounded-2xl border-2 border-blue-900 bg-blue-50 p-6 lg:order-none">
-              <p className="text-sm font-bold uppercase text-blue-900">
-                Paiement unique
-              </p>
-              <div className="mt-4 flex items-end gap-2">
-                <span className="text-5xl font-black text-slate-950">
+              <div className="flex items-baseline gap-2">
+                <span className="text-4xl font-black text-slate-950 sm:text-5xl">
                   {PACK_REVISION_EXPRESS_PRICE} €
-                </span>
-                <span className="pb-2 text-sm font-semibold text-slate-600">
-                  TTC
-                </span>
+                </span>{" "}
+                <span className="text-sm font-semibold text-slate-600">TTC</span>
               </div>
-              <ul className="mt-5 space-y-3 text-sm text-slate-700">
-                <li className="flex gap-2">
-                  <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
-                  Paiement unique, sans abonnement.
-                </li>
-                <li className="flex gap-2">
-                  <Smartphone className="h-5 w-5 shrink-0 text-blue-800" />
-                  Web app sur téléphone, tablette et ordinateur.
-                </li>
-                <li className="flex gap-2">
-                  <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />
-                  Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027.
-                </li>
-              </ul>
-
-              <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-                <h3 className="font-bold text-slate-950">Après votre paiement</h3>
-                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
-                  <li>Confirmation immédiate par Stripe.</li>
-                  <li>Code d&apos;accès envoyé automatiquement par email.</li>
-                  <li>Création de l&apos;espace élève depuis la page indiquée.</li>
-                  <li>Assistance à {CONTACT_EMAIL} en cas de problème.</li>
-                </ol>
-              </div>
-
-              <GuaranteeNote
-                className="mt-5"
-                sourcePage={pagePath}
-                variant="compact"
-              />
+              <p className="text-sm text-slate-700">Paiement unique, sans abonnement.</p>
+              <p className="text-sm font-bold text-emerald-900">
+                Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours.
+              </p>
+              <p className="flex gap-2 text-sm text-slate-700">
+                <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />
+                Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027.
+              </p>
               <TrackedLink
-                href={stripeHref}
-                target={stripeTarget}
-                rel={stripeRel}
-                eventName={offerEventName}
-                eventParams={{
-                  ...baseEventParams,
-                  destination_page: stripeHref,
-                  payment_provider: stripePaymentLink ? "stripe" : undefined,
-                  cta_location: "bac2027_offer_card",
-                }}
-                className="mt-6 block w-full"
+                {...offerCardCheckout}
+                eventParams={{ ...offerCardEventParams, cta_location: "bac2027_offer_card" }}
               >
-                <Button size="lg" className="w-full whitespace-normal px-4 text-base sm:px-8 sm:text-lg">
-                  {stripePaymentLink
-                    ? `Acheter le pack — ${PACK_REVISION_EXPRESS_PRICE} € TTC`
-                    : `Voir le pack — ${PACK_REVISION_EXPRESS_PRICE} € TTC`}
-                </Button>
+                {offerCardCheckoutLabel}
               </TrackedLink>
-              <p className="mt-3 text-center text-xs font-medium text-slate-500">
+              <p className="text-center text-xs font-medium text-slate-500">
                 Paiement sécurisé par Stripe. Aucun prélèvement récurrent.
               </p>
-              <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+              <GuaranteeNote sourcePage={pagePath} variant="compact" />
+            </div>
+
+            <div className="grid gap-6 lg:grid-cols-[1fr_0.65fr] lg:items-start">
+              <div className="min-w-0">
+                <h3 className="text-2xl font-bold text-slate-950">
+                  Ce que contient le Pack Révision Express
+                </h3>
+                <p className="mt-4 leading-7 text-slate-700">
+                  Pour les élèves de Terminale spécialité maths qui veulent
+                  reprendre leurs bases, identifier leurs lacunes et réviser
+                  avec une méthode de travail structurée.
+                </p>
+                <div className="mt-5 rounded-xl border border-blue-100 bg-blue-50 p-5">
+                  <h4 className="font-bold text-slate-950">À qui s&apos;adresse le pack ?</h4>
+                  <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                    <li>Élèves de Terminale spécialité maths.</li>
+                    <li>Élèves qui ont des bases fragiles ou manquent de méthode.</li>
+                    <li>Élèves autonomes qui veulent réviser régulièrement sans réviser au hasard.</li>
+                  </ul>
+                </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-2">
+                  {packItems.map((item) => (
+                    <div key={item} className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" />
+                      <span className="font-semibold text-slate-800">{item}</span>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-5 text-sm leading-6 text-slate-600">
+                  Ressources d&apos;entraînement créées par SprintMaths, non
+                  officielles. Les sujets type bac ne sont pas des annales
+                  officielles.
+                </p>
+              </div>
+              <div className="space-y-4">
+                <p className="flex gap-2 text-sm text-slate-700">
+                  <Smartphone className="h-5 w-5 shrink-0 text-blue-800" />
+                  Web app sur téléphone, tablette et ordinateur.
+                </p>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5">
+                  <h3 className="font-bold text-slate-950">Après votre paiement</h3>
+                  <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">
+                    <li>Confirmation immédiate par Stripe.</li>
+                    <li>Code d&apos;accès envoyé automatiquement par email.</li>
+                    <li>Création de l&apos;espace élève depuis la page indiquée.</li>
+                    <li>Assistance à {CONTACT_EMAIL} en cas de problème.</li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+
+            <div className="mx-auto max-w-lg">
+              <p className="mb-3 text-center text-xs leading-5 text-slate-500">
                 Une question ? <a href={`mailto:${CONTACT_EMAIL}`} className="font-semibold text-blue-900 underline">{CONTACT_EMAIL}</a>
                 {" · "}
                 <Link href="/cgv" className="font-semibold text-blue-900 underline">CGV</Link>
                 {" · "}
                 <Link href="/remboursement" className="font-semibold text-blue-900 underline">Remboursement</Link>
               </p>
+              <TrackedLink
+                {...offerCardCheckout}
+                eventParams={{ ...offerCardEventParams, cta_location: "bac2027_offer_card_bas" }}
+              >
+                {offerCardCheckoutLabel}
+              </TrackedLink>
             </div>
           </section>
 

@@ -48,6 +48,15 @@ export default function Home() {
     payment_provider: "stripe",
   };
 
+  const pricingCheckout = {
+    href: stripePaymentLink,
+    target: "_blank",
+    rel: "noopener noreferrer",
+    className: "flex min-h-14 w-full items-center justify-center rounded-full bg-blue-900 px-4 py-2 text-center text-lg font-semibold text-white shadow-md transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900",
+    eventName: "click_bac2027_stripe" as const,
+  };
+  const pricingCheckoutLabel = `Accéder au pack à ${PACK_REVISION_EXPRESS_PRICE} €`;
+
   return (
     <div className="flex min-h-screen flex-col">
       {/* Header */}
@@ -330,7 +339,7 @@ export default function Home() {
         </section>
 
         {/* Pricing Section */}
-        <section id="pricing" className="relative px-4 py-20 bg-slate-50">
+        <section id="pricing" className="relative scroll-mt-20 bg-slate-50 px-4 pb-20">
           <OfferViewTracker
             sourcePage="/"
             offer={PACK_REVISION_EXPRESS_OFFER_ID}
@@ -338,25 +347,52 @@ export default function Home() {
             currency="EUR"
             ctaLocation="home_pricing"
           />
-          <div className="container mx-auto max-w-4xl text-center">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4">Pack Bac Maths 2027 : l&apos;alternative structurée et sans abonnement</h2>
-            <p className="text-lg text-slate-600 mb-12">
-              Conçu par un professeur de mathématiques pour accompagner votre enfant avant chaque contrôle et jusqu&apos;au Bac : {PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement.
-            </p>
-            
-            <Card className="max-w-md mx-auto border-2 border-blue-900 shadow-xl relative">
-              <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-blue-900 text-white px-4 py-1 rounded-full text-sm font-bold tracking-wide">
-                BAC MATHS 2027
-              </div>
-              <CardContent className="p-8">
-                <h3 className="text-2xl font-bold text-slate-900 mb-2">{PACK_REVISION_EXPRESS_LABEL}</h3>
-                <div className="flex items-end justify-center mb-3">
-                  <span className="text-5xl font-extrabold text-slate-900">{PACK_REVISION_EXPRESS_PRICE} €</span>
-                </div>
-                <p className="text-slate-600 mb-6 font-medium">
-                  Paiement unique. Accès au parcours Bac Maths 2027. Pas d’abonnement.
+          <Card className="mx-auto max-w-md border-2 border-blue-900 shadow-xl">
+            <CardContent className="space-y-3 p-4 text-center sm:p-8">
+              <h2 className="text-2xl font-bold leading-tight text-slate-900">{PACK_REVISION_EXPRESS_LABEL}</h2>
+              <p className="text-5xl font-extrabold text-slate-900">{PACK_REVISION_EXPRESS_PRICE} €</p>
+              <p className="text-sm font-medium text-slate-600">Paiement unique, sans abonnement.</p>
+              <p className="text-sm font-bold text-emerald-900">
+                Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours.
+              </p>
+              <p className="text-sm text-slate-600">
+                Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027.
+              </p>
+              {stripePaymentLink ? (
+                <>
+                  <TrackedLink
+                    {...pricingCheckout}
+                    eventParams={{ ...checkoutParams, cta_location: "home_pricing" }}
+                  >
+                    {pricingCheckoutLabel}
+                  </TrackedLink>
+                  <p className="text-xs font-medium text-slate-500">
+                    Paiement sécurisé par Stripe. Paiement unique, sans abonnement.
+                  </p>
+                </>
+              ) : (
+                <TrackedLink
+                  href="/diagnostic"
+                  className="w-full block"
+                  eventName="click_diagnostic"
+                  eventParams={{
+                    ...diagnosticClickParams,
+                    cta_location: "home_pricing_fallback",
+                  }}
+                >
+                  <Button size="lg" className="w-full text-lg h-14">
+                    Faire le mini-test gratuit
+                  </Button>
+                </TrackedLink>
+              )}
+
+              <GuaranteeNote sourcePage="/" variant="compact" />
+
+              <div className="space-y-4 border-t border-slate-200 pt-4">
+                <p className="text-slate-600">
+                  Conçu par un professeur de mathématiques pour accompagner votre enfant avant chaque contrôle et jusqu&apos;au Bac : {PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement.
                 </p>
-                <ul className="space-y-4 mb-8 text-left">
+                <ul className="space-y-4 text-left">
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
                     <span>Conçu par un professeur de mathématiques, aligné sur le programme officiel BO</span>
@@ -371,50 +407,21 @@ export default function Home() {
                   </li>
                   <li className="flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
-                    <span>Accessible sur téléphone, tablette et PC jusqu&apos;à la fin des épreuves du baccalauréat 2027</span>
+                    <span>Accessible sur téléphone, tablette et PC</span>
                   </li>
                 </ul>
-                <GuaranteeNote
-                  className="mb-6"
-                  sourcePage="/"
-                  variant="compact"
-                />
-                {stripePaymentLink ? (
-                  <div className="space-y-2 w-full">
-                    <TrackedLink
-                      href={stripePaymentLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="block w-full"
-                      eventName="click_bac2027_stripe"
-                      eventParams={{ ...checkoutParams, cta_location: "home_pricing" }}
-                    >
-                      <Button size="lg" className="w-full text-lg h-14">
-                        Accéder au pack à {PACK_REVISION_EXPRESS_PRICE} €
-                      </Button>
-                    </TrackedLink>
-                    <p className="text-xs text-center text-slate-500 font-medium">
-                      Paiement sécurisé par Stripe. Paiement unique, sans abonnement.
-                    </p>
-                  </div>
-                ) : (
-                  <TrackedLink
-                    href="/diagnostic"
-                    className="w-full block"
-                    eventName="click_diagnostic"
-                    eventParams={{
-                      ...diagnosticClickParams,
-                      cta_location: "home_pricing_fallback",
-                    }}
-                  >
-                    <Button size="lg" className="w-full text-lg h-14">
-                      Faire le mini-test gratuit
-                    </Button>
-                  </TrackedLink>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+              </div>
+
+              {stripePaymentLink && (
+                <TrackedLink
+                  {...pricingCheckout}
+                  eventParams={{ ...checkoutParams, cta_location: "home_pricing_bas" }}
+                >
+                  {pricingCheckoutLabel}
+                </TrackedLink>
+              )}
+            </CardContent>
+          </Card>
         </section>
 
         <section id="transparence" className="px-4 py-12 bg-slate-50">
