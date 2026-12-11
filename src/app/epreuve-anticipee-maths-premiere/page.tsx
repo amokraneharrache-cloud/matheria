@@ -446,6 +446,10 @@ export default function EpreuveAnticipeeMathsPremierePage() {
             variant="cards"
             links={[
               {
+                href: "/sujet-blanc-epreuve-anticipee-maths-premiere-2027",
+                label: "Sujet blanc complet 2027 corrigé (format réponses courtes)",
+              },
+              {
                 href: "/sujet-epreuve-anticipee-maths-2026-corrige",
                 label: "Premier sujet 2026 corrigé et analysé",
               },

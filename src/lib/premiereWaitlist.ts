@@ -9,6 +9,7 @@ export const premiereWaitlistLocations = {
   "/epreuve-anticipee-maths-premiere": "epreuve_anticipee_premiere_liste",
   "/exercices-epreuve-anticipee-maths-premiere": "exercices_epreuve_premiere_liste",
   "/quiz-maths-premiere-specialite": "quiz_premiere_liste",
+  "/sujet-blanc-epreuve-anticipee-maths-premiere-2027": "sujet_blanc_premiere_2027_liste",
 } as const;
 
 export type PremiereWaitlistSource = keyof typeof premiereWaitlistLocations;

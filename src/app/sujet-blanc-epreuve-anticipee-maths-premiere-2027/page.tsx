@@ -1,0 +1,451 @@
+import type { Metadata } from "next";
+import { Ban, BookOpenCheck, Clock, FileText, PenLine, TriangleAlert } from "lucide-react";
+import { ChapterHero, ChapterInternalLinks } from "@/components/marketing/ChapterSeoPage";
+import { ResourceTable, ResourceToc } from "@/components/marketing/J41SeoBlocks";
+import { OfficialSources, QuickAnswer, StaticFaq } from "@/components/marketing/J42SeoBlocks";
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
+import { PrintButton } from "@/components/marketing/PrintButton";
+import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbJsonLd, faqJsonLd, type FaqItem } from "@/lib/seo";
+import { absoluteUrl, SITE_NAME } from "@/lib/site";
+import { MockExamCorrection } from "./MockExamCorrection";
+import { mockPart1Questions, mockPart2Exercises } from "./subjectData";
+
+const pagePath = "/sujet-blanc-epreuve-anticipee-maths-premiere-2027";
+const title = "Sujet blanc Maths Première 2027 corrigé (épreuve anticipée)";
+const description =
+  "Sujet blanc complet et original au format 2027 (2 h, sans calculatrice) pour la spécialité maths Première : 12 questions à réponses courtes (6 pts) et 3 exercices corrigés (14 pts).";
+
+const examDefinition2026Url =
+  "https://www.education.gouv.fr/bo/2026/Special4/MENE2622640N";
+const calendar2027Url =
+  "https://www.education.gouv.fr/bo/2026/Special2/MENE2622686N";
+const specialtyProgramUrl =
+  "https://www.education.gouv.fr/bo/2026/Hebdo14/MENE2602917A";
+const languageGridUrl =
+  "https://www.education.gouv.fr/sites/default/files/document/annexe-attendus-et-observables-redactionnels-520645.pdf";
+
+export const metadata: Metadata = {
+  title: { absolute: title },
+  description,
+  alternates: { canonical: absoluteUrl(pagePath) },
+  openGraph: {
+    images: [
+      {
+        url: "/opengraph-image.png",
+        width: 1200,
+        height: 630,
+        alt: "SprintMaths — Exercices corrigés et méthodes de maths, avec une courbe stylisée sur fond bleu.",
+      },
+    ],
+    title,
+    description,
+    url: absoluteUrl(pagePath),
+    siteName: SITE_NAME,
+    locale: "fr_FR",
+    type: "website",
+  },
+  robots: { index: true, follow: true },
+};
+
+const faqItems: FaqItem[] = [
+  {
+    question: "Ce sujet blanc est-il un sujet officiel du ministère ?",
+    answer:
+      "Non. Il s’agit d’un sujet blanc original SprintMaths, conçu par un professeur de mathématiques pour s’entraîner au format fixé par la note de service du 11 septembre 2026 (session juin 2027). Il ne prédit pas les thèmes du sujet officiel.",
+  },
+  {
+    question: "Pourquoi la partie 1 ne comporte-t-elle plus de QCM ?",
+    answer:
+      "La note de service du 11 septembre 2026 (BO spécial n° 4 du 17 septembre 2026) a supprimé le QCM utilisé lors de la session de juin 2026 et l’a remplacé par une liste de questions à réponses courtes notée sur 6 points, sans propositions ni calculatrice.",
+  },
+  {
+    question: "Comment sont pris en compte les 2 points de maîtrise de la langue ?",
+    answer:
+      "Selon la note de service du 11 septembre 2026, 2 points sur les 20 points de l’épreuve évaluent l’orthographe, la syntaxe, la précision du lexique mathématique et l’organisation du raisonnement (annexe officielle). Ils font partie de la note sur 20 et ne s’ajoutent pas en bonus.",
+  },
+  {
+    question: "Quels chapitres du programme 2026 de Première spécialité sont mobilisés ici ?",
+    answer:
+      "La partie 1 balaie les automatismes officiels de Seconde et Première (calcul numérique et algébrique, conversions, proportions, évolutions, fonctions, géométrie, statistiques, probabilités). La partie 2 mobilise probabilités conditionnelles et variable aléatoire (Ex. 1), dérivation, exponentielle, second degré et tangente (Ex. 2), puis suites numériques et Python (Ex. 3).",
+  },
+];
+
+const structureRows = [
+  {
+    key: "p1",
+    cells: [
+      "Partie 1 — Automatismes",
+      "6 points (12 × 0,5 pt)",
+      "Questions à réponses courtes sans QCM",
+      "Calcul numérique et algébrique, conversions, proportions, évolutions, droite, Pythagore, médiane, probabilité conditionnelle",
+    ],
+  },
+  {
+    key: "ex1",
+    cells: [
+      "Partie 2 — Exercice 1",
+      "5 points",
+      "Rédaction complète",
+      "Probabilités conditionnelles, probabilités totales, indépendance et variable aléatoire réelle",
+    ],
+  },
+  {
+    key: "ex2",
+    cells: [
+      "Partie 2 — Exercice 2",
+      "5 points",
+      "Rédaction complète",
+      "Dérivation, fonction exponentielle, second degré, tableau de variations, tangente et approximation linéaire",
+    ],
+  },
+  {
+    key: "ex3",
+    cells: [
+      "Partie 2 — Exercice 3",
+      "4 points",
+      "Rédaction complète",
+      "Suite arithmético-géométrique, suite auxiliaire géométrique, sens de variation et algorithme Python de seuil",
+    ],
+  },
+] as const;
+
+export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
+  return (
+    <SeoPageLayout showUrgencyBanner={false} urgencySourcePage={pagePath}>
+      <JsonLd
+        data={[
+          breadcrumbJsonLd([
+            { name: "Accueil", path: "/" },
+            { name: "Épreuve anticipée de maths", path: "/epreuve-anticipee-maths-premiere" },
+            { name: "Sujet blanc 2027 corrigé", path: pagePath },
+          ]),
+          faqJsonLd(faqItems),
+        ]}
+      />
+
+      <ChapterHero
+        compactOnMobile
+        eyebrow="Sujet blanc n° 1 · Première générale spécialité mathématiques · Format 2027"
+        title="Sujet blanc corrigé — Épreuve anticipée de Maths 2027"
+        description="Un sujet complet et original de 2 heures, sans calculatrice, conforme au nouveau format de juin 2027 : 12 questions à réponses courtes sur les automatismes (6 points) puis 3 exercices indépendants (14 points), avec corrigé rédigé replié par défaut."
+        secondaryDescription="Conçu par un professeur de mathématiques sur le programme 2026 de Première générale spécialité mathématiques (BO n° 14 du 2 avril 2026) et la note de service du 11 septembre 2026."
+        ctas={[]}
+      />
+
+      <PremiereWaitlist sourcePage={pagePath} />
+
+      <ResourceToc
+        label="Sommaire du sujet blanc 2027"
+        items={[
+          { href: "#consignes", label: "Consignes et barème" },
+          { href: "#partie-1", label: "Partie 1 : Automatismes (6 pts)" },
+          { href: "#exercice-1", label: "Exercice 1 (5 pts)" },
+          { href: "#exercice-2", label: "Exercice 2 (5 pts)" },
+          { href: "#exercice-3", label: "Exercice 3 (4 pts)" },
+          { href: "#corrige", label: "Corrigé détaillé" },
+          { href: "#langue", label: "Maîtrise de la langue" },
+          { href: "#faq", label: "FAQ" },
+        ]}
+      />
+
+      <section className="px-4 py-14">
+        <div className="mx-auto max-w-6xl space-y-16">
+          <div id="consignes" className="scroll-mt-24 space-y-6">
+            <QuickAnswer
+              title="2 heures · Coefficient 2 · Calculatrice interdite · 6 + 14 = 20 points"
+              tone="emerald"
+            >
+              <p>
+                <strong>Profil :</strong> Première générale — enseignement de spécialité
+                mathématiques (préparation à l’épreuve du{" "}
+                <strong>lundi 21 juin 2027, 8 h – 10 h</strong>).
+              </p>
+              <p className="text-base">
+                <strong>Consignes d’examen :</strong> traite d’abord la partie 1 (questions à
+                réponses courtes, sans justification demandée), puis rédige intégralement les
+                trois exercices de la partie 2 en phrases complètes. La maîtrise de la langue
+                est prise en compte à hauteur de 2 points sur les 20 points de l’épreuve.
+              </p>
+            </QuickAnswer>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" aria-hidden="true" />
+                <div>
+                  <p className="font-bold text-slate-950">Durée : 2 heures</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                    Repère conseillé SprintMaths : environ 25 min sur la partie 1 et 1 h 35 sur
+                    la partie 2 (la note de service ne fixe pas de découpage horaire).
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm">
+                <Ban className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+                <div>
+                  <p className="font-bold text-red-950">Calculatrice interdite</p>
+                  <p className="mt-1 text-sm leading-6 text-red-900">
+                    Tous les calculs sont conçus pour être menés mentalement ou posés sur la
+                    copie, en valeurs exactes simplifiées.
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm">
+                <PenLine className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" aria-hidden="true" />
+                <div>
+                  <p className="font-bold text-blue-950">2 points de maîtrise de la langue</p>
+                  <p className="mt-1 text-sm leading-6 text-blue-900">
+                    Inclus dans les 20 points : orthographe, syntaxe, vocabulaire mathématique
+                    exact et fil conducteur du raisonnement.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <ResourceTable
+              caption="Structure et barème indicatif du sujet blanc n° 1 (20 points)"
+              headers={["Partie", "Barème indicatif", "Format attendu", "Notions mobilisées"]}
+              rows={[...structureRows]}
+            />
+
+            <div className="print:hidden">
+              <PrintButton label="Imprimer le sujet blanc" />
+            </div>
+          </div>
+
+          {/* ÉNONCÉ — PARTIE 1 */}
+          <section
+            id="partie-1"
+            className="scroll-mt-24 rounded-3xl border-2 border-violet-200 bg-white p-5 shadow-sm sm:p-8"
+          >
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-violet-800">
+              Énoncé · Première partie · 6 points (12 questions × 0,5 pt)
+            </p>
+            <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
+              Partie 1 — Automatismes (questions à réponses courtes)
+            </h2>
+            <p className="mt-3 max-w-3xl leading-7 text-slate-700">
+              Pour chacune des 12 questions ci-dessous, écrire directement la réponse exacte et
+              simplifiée sur ta feuille. Aucune justification n’est demandée pour cette première
+              partie. Usage de la calculatrice interdit.
+            </p>
+
+            <ol className="mt-6 grid gap-4 md:grid-cols-2">
+              {mockPart1Questions.map((question) => (
+                <li
+                  key={question.id}
+                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
+                >
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-violet-800">
+                    Question {question.number} · {question.points}
+                  </p>
+                  <p className="mt-2 text-base leading-7 text-slate-900 break-words">
+                    {question.statement}
+                  </p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          {/* ÉNONCÉ — PARTIE 2 */}
+          <div className="space-y-8">
+            <div>
+              <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-800">
+                Énoncé · Seconde partie · 14 points (3 exercices indépendants)
+              </p>
+              <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
+                Partie 2 — Exercices avec rédaction complète
+              </h2>
+              <p className="mt-3 max-w-4xl leading-7 text-slate-700">
+                Les trois exercices sont indépendants. Toute réponse doit être soigneusement
+                justifiée, en phrases complètes, avec les notations et le vocabulaire
+                mathématique attendus. Les 2 points de maîtrise de la langue sont inclus dans
+                la note globale sur 20.
+              </p>
+            </div>
+
+            {mockPart2Exercises.map((exercise) => (
+              <section
+                key={exercise.id}
+                id={`exercice-${exercise.number}`}
+                className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-bold uppercase tracking-[0.14em] text-blue-800">
+                    Exercice {exercise.number} · {exercise.points}
+                  </p>
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">
+                    Sans calculatrice
+                  </span>
+                </div>
+                <h3 className="mt-2 text-xl font-bold text-slate-950 sm:text-2xl">
+                  {exercise.title}
+                </h3>
+
+                <div className="mt-4 space-y-3 rounded-2xl bg-slate-50 p-4 leading-7 text-slate-800 sm:p-5">
+                  {exercise.context.map((paragraph) => (
+                    <p key={paragraph} className="break-words">
+                      {paragraph}
+                    </p>
+                  ))}
+                </div>
+
+                <ol className="mt-6 space-y-5">
+                  {exercise.questions.map((question) => (
+                    <li
+                      key={question.id}
+                      className="rounded-2xl border border-slate-200 p-4 sm:p-5"
+                    >
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600">
+                        {question.label} ({question.points})
+                      </p>
+                      <p className="mt-2 leading-7 text-slate-900 break-words">
+                        {question.statement}
+                      </p>
+                      {question.codeBlock ? (
+                        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100 sm:text-sm">
+                          <code>{question.codeBlock}</code>
+                        </pre>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+
+          {/* CORRIGÉ REPLIÉ PAR DÉFAUT */}
+          <section id="corrige" className="scroll-mt-24">
+            <BookOpenCheck className="h-8 w-8 text-blue-800" aria-hidden="true" />
+            <h2 className="mt-4 text-2xl font-bold text-slate-950 sm:text-3xl">
+              Corrigé détaillé et erreurs fréquentes
+            </h2>
+            <p className="mt-3 max-w-4xl leading-7 text-slate-700">
+              Une fois tes 2 heures terminées (ou exercice par exercice), déplie les corrections
+              ci-dessous pour comparer ta copie avec une rédaction complète de niveau examen.
+            </p>
+            <div className="mt-7">
+              <MockExamCorrection />
+            </div>
+          </section>
+
+          {/* GRILLE MAÎTRISE DE LA LANGUE */}
+          <section
+            id="langue"
+            className="scroll-mt-24 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8"
+          >
+            <FileText className="h-8 w-8 text-blue-800" aria-hidden="true" />
+            <h2 className="mt-3 text-2xl font-bold text-slate-950 sm:text-3xl">
+              Auto-évaluer ses 2 points de maîtrise de la langue
+            </h2>
+            <p className="mt-3 max-w-4xl leading-7 text-slate-700">
+              L’annexe officielle de la note de service du 11 septembre 2026 évalue la qualité
+              rédactionnelle selon quatre critères précis. Relis ta copie de la partie 2 en
+              vérifiant chaque point :
+            </p>
+            <ul className="mt-6 grid gap-3 md:grid-cols-2">
+              {[
+                [
+                  "1. Orthographe",
+                  "Accords sujet-verbe, accords dans le groupe nominal, homophones (a/à, et/est, ou/où) et orthographe des termes mathématiques.",
+                ],
+                [
+                  "2. Syntaxe et construction des phrases",
+                  "Phrases complètes et ponctuées, connecteurs logiques justes (« donc », « car », « or », « ainsi ») au lieu d’une simple suite de flèches.",
+                ],
+                [
+                  "3. Lexique mathématique",
+                  "Vocabulaire exact : « partition de l’univers », « formule des probabilités totales », « dérivable sur », « coefficient directeur », « strictement croissante ».",
+                ],
+                [
+                  "4. Organisation du raisonnement",
+                  "Fil conducteur clair : hypothèses posées, théorème cité, calcul détaillé, puis phrase de conclusion répondant précisément à la question.",
+                ],
+              ].map(([heading, text]) => (
+                <li
+                  key={heading}
+                  className="rounded-xl border border-blue-100 bg-white p-4 leading-7 text-slate-800"
+                >
+                  <p className="font-bold text-slate-950">{heading}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-700">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+
+          <ChapterInternalLinks
+            title="Poursuivre la préparation de l’épreuve anticipée 2027"
+            variant="cards"
+            links={[
+              {
+                href: "/automatismes-maths-premiere",
+                label: "50 automatismes à réponses courtes (format 2027)",
+              },
+              {
+                href: "/epreuve-anticipee-maths-premiere",
+                label: "Tout comprendre sur le format 2027",
+              },
+              {
+                href: "/exercices-epreuve-anticipee-maths-premiere",
+                label: "10 exercices corrigés (partie 2)",
+              },
+              {
+                href: "/formules-maths-premiere-specialite",
+                label: "60 formules de Première spécialité",
+              },
+              {
+                href: "/sujet-epreuve-anticipee-maths-2026-corrige",
+                label: "Sujet officiel de juin 2026 corrigé (ancien format QCM)",
+              },
+            ]}
+          />
+
+          <div id="faq" className="scroll-mt-24">
+            <StaticFaq items={faqItems} />
+          </div>
+
+          <OfficialSources
+            sources={[
+              {
+                href: examDefinition2026Url,
+                label:
+                  "BO spécial n° 4 du 17 septembre 2026 — définition de l’épreuve anticipée (MENE2622640N)",
+                description:
+                  "Note de service du 11 septembre 2026 : 2 h, coefficient 2, sans calculatrice, 6 points de questions à réponses courtes, 14 points d’exercices, 2 points de maîtrise de la langue sur 20.",
+              },
+              {
+                href: languageGridUrl,
+                label: "Annexe officielle — attendus et observables rédactionnels",
+                description:
+                  "Grille des 4 critères de maîtrise de la langue et des 4 niveaux d’appréciation.",
+              },
+              {
+                href: calendar2027Url,
+                label:
+                  "BO spécial n° 2 du 25 août 2026 — calendrier 2027 des examens (MENE2622686N)",
+                description:
+                  "Épreuve anticipée de mathématiques fixée au lundi 21 juin 2027, de 8 h à 10 h.",
+              },
+              {
+                href: specialtyProgramUrl,
+                label:
+                  "BO n° 14 du 2 avril 2026 — programme de Première spécialité mathématiques (MENE2602917A)",
+                description:
+                  "Programme applicable à la rentrée 2026-2027 (automatismes, algèbre, analyse, géométrie, probabilités et variables aléatoires).",
+              },
+            ]}
+          />
+
+          <p className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            Ce sujet blanc est une création originale SprintMaths conçue par un professeur de
+            mathématiques pour l’entraînement au format 2027. Le découpage des points par
+            question est un barème indicatif d’auto-évaluation et ne constitue pas un barème
+            ministériel.
+          </p>
+        </div>
+      </section>
+    </SeoPageLayout>
+  );
+}

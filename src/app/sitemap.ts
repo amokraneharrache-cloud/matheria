@@ -43,6 +43,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/sujet-bac-maths-2025-corrige", new Date("2026-08-15T00:00:00.000Z")],
     ["/sujet-bac-maths-2026-corrige", new Date("2026-08-15T00:00:00.000Z")],
     ["/sujet-epreuve-anticipee-maths-2026-corrige", new Date("2026-08-15T00:00:00.000Z")],
+    [
+      "/sujet-blanc-epreuve-anticipee-maths-premiere-2027",
+      new Date("2026-12-12T00:00:00.000Z"),
+    ],
     ["/epreuve-anticipee-maths-premiere", new Date("2026-12-12T00:00:00.000Z")],
     ["/sujets-zero-maths-premiere", new Date("2026-08-13T00:00:00.000Z")],
     ["/automatismes-maths-premiere", new Date("2026-12-12T00:00:00.000Z")],

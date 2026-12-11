@@ -281,6 +281,10 @@ export default function AutomatismesMathsPremierePage() {
               variant="cards"
               links={[
                 {
+                  href: "/sujet-blanc-epreuve-anticipee-maths-premiere-2027",
+                  label: "Sujet blanc complet 2027 corrigé (2 h, format réponses courtes)",
+                },
+                {
                   href: "/epreuve-anticipee-maths-premiere",
                   label: "Comprendre le format officiel 2027",
                 },
