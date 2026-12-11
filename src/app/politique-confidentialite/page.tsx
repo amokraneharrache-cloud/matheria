@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout, LegalSection } from "@/components/legal/LegalPageLayout";
-import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import {
+  absoluteUrl,
+  CONTACT_EMAIL,
+  LEGAL_ENTITY_ADDRESS,
+  LEGAL_ENTITY_NAME,
+  LEGAL_ENTITY_SIREN,
+  SITE_NAME,
+} from "@/lib/site";
 
 const pagePath = "/politique-confidentialite";
 
@@ -31,12 +38,14 @@ export default function PolitiqueConfidentialitePage() {
     <LegalPageLayout
       title="Politique de confidentialité"
       description="Cette politique décrit les données personnelles susceptibles d’être collectées par SprintMaths, leurs finalités, les prestataires utilisés et les droits des utilisateurs."
+      updatedAt="11 décembre 2026"
     >
       <LegalSection title="Responsable du traitement">
         <p>
-          Le responsable du traitement est l’éditeur du service SprintMaths. Les
-          informations administratives complètes de l’éditeur sont en cours de
-          finalisation et seront tenues à jour sur les mentions légales.
+          Le responsable du traitement est {LEGAL_ENTITY_NAME}, éditeur du
+          service SprintMaths (SIREN {LEGAL_ENTITY_SIREN}), dont le siège social
+          est situé {LEGAL_ENTITY_ADDRESS}. Ses coordonnées complètes figurent
+          dans les mentions légales.
         </p>
         <p>Contact : {CONTACT_EMAIL}.</p>
       </LegalSection>

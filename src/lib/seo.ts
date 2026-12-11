@@ -1,5 +1,5 @@
 import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
-import { absoluteUrl, SITE_NAME } from "@/lib/site";
+import { absoluteUrl, LEGAL_ENTITY_NAME, SITE_NAME } from "@/lib/site";
 
 export type FaqItem = {
   question: string;
@@ -20,6 +20,7 @@ export function organizationJsonLd() {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_NAME,
+    legalName: LEGAL_ENTITY_NAME,
     url: absoluteUrl("/"),
   };
 }

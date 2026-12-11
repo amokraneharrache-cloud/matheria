@@ -1,6 +1,17 @@
 import type { Metadata } from "next";
 import { LegalPageLayout, LegalSection } from "@/components/legal/LegalPageLayout";
-import { absoluteUrl, CONTACT_EMAIL, SITE_NAME, siteUrl } from "@/lib/site";
+import {
+  absoluteUrl,
+  CONTACT_EMAIL,
+  LEGAL_ENTITY_ADDRESS,
+  LEGAL_ENTITY_FORM,
+  LEGAL_ENTITY_NAME,
+  LEGAL_ENTITY_SIREN,
+  LEGAL_ENTITY_SIRET,
+  PUBLICATION_DIRECTOR_NAME,
+  SITE_NAME,
+  siteUrl,
+} from "@/lib/site";
 
 const pagePath = "/mentions-legales";
 
@@ -30,20 +41,20 @@ export default function MentionsLegalesPage() {
     <LegalPageLayout
       title="Mentions légales"
       description="Cette page présente les informations d’identification de l’éditeur du site SprintMaths, ainsi que les informations relatives à l’hébergement et à la propriété intellectuelle."
+      updatedAt="11 décembre 2026"
     >
       <LegalSection title="Éditeur du site">
         <p>
-          Le site SprintMaths, accessible à l’adresse {siteUrl}, est édité
-          par :
+          Le site SprintMaths, accessible à l’adresse {siteUrl}, est édité par{" "}
+          {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM}, immatriculée sous le numéro
+          SIREN {LEGAL_ENTITY_SIREN}.
         </p>
         <ul className="list-disc space-y-2 pl-6">
-          <li>Éditeur : SprintMaths.</li>
-          <li>
-            Les informations d’identification de l’éditeur sont à compléter par
-            l’éditeur avant diffusion commerciale large.
-          </li>
+          <li>Éditeur : {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM}.</li>
+          <li>SIREN : {LEGAL_ENTITY_SIREN} (SIRET du siège : {LEGAL_ENTITY_SIRET}).</li>
+          <li>Siège social : {LEGAL_ENTITY_ADDRESS}.</li>
           <li>Email : {CONTACT_EMAIL}</li>
-          <li>Directeur de publication : représentant de l’éditeur SprintMaths.</li>
+          <li>Directeur de la publication : {PUBLICATION_DIRECTOR_NAME}, gérant.</li>
         </ul>
       </LegalSection>
 
@@ -51,10 +62,6 @@ export default function MentionsLegalesPage() {
         <p>
           Le site est hébergé par Vercel Inc., 440 N Barranca Avenue #4133,
           Covina, CA 91723, United States.
-        </p>
-        <p>
-          Cette information doit être vérifiée et mise à jour si l’hébergeur ou
-          les coordonnées d’hébergement changent.
         </p>
       </LegalSection>
 

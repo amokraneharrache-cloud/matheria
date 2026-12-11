@@ -105,7 +105,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const legalSitemapRoutes: MetadataRoute.Sitemap = legalRoutes.map((route) => ({
     url: absoluteUrl(route),
-    lastModified,
+    lastModified: new Date("2026-12-11T00:00:00.000Z"),
     changeFrequency: "yearly",
     priority: 0.3,
   }));

@@ -4,7 +4,15 @@ import {
   PACK_REVISION_EXPRESS_LABEL,
   PACK_REVISION_EXPRESS_PRICE,
 } from "@/lib/offers";
-import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import {
+  absoluteUrl,
+  CONTACT_EMAIL,
+  LEGAL_ENTITY_ADDRESS,
+  LEGAL_ENTITY_FORM,
+  LEGAL_ENTITY_NAME,
+  LEGAL_ENTITY_SIREN,
+  SITE_NAME,
+} from "@/lib/site";
 
 const pagePath = "/cgv";
 
@@ -34,13 +42,23 @@ export default function CgvPage() {
     <LegalPageLayout
       title="Conditions générales de vente"
       description="Ces conditions générales de vente encadrent l’achat du Pack Révision Express SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="10 décembre 2026"
+      updatedAt="11 décembre 2026"
     >
+      <LegalSection title="Vendeur">
+        <p>
+          Le service SprintMaths est vendu par {LEGAL_ENTITY_NAME},{" "}
+          {LEGAL_ENTITY_FORM}, immatriculée sous le numéro SIREN{" "}
+          {LEGAL_ENTITY_SIREN}, dont le siège social est situé{" "}
+          {LEGAL_ENTITY_ADDRESS}. Contact : {CONTACT_EMAIL}.
+        </p>
+      </LegalSection>
+
       <LegalSection title="Objet">
         <p>
           Les présentes conditions générales de vente ont pour objet de définir
-          les conditions dans lesquelles SprintMaths vend aux consommateurs un
-          accès numérique au service SprintMaths.
+          les conditions dans lesquelles {LEGAL_ENTITY_NAME}, éditeur de
+          SprintMaths, vend aux consommateurs un accès numérique au service
+          SprintMaths.
         </p>
       </LegalSection>
 
