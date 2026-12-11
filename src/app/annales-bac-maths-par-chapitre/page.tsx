@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck, ExternalLink, Filter, Map, Route, SlidersHorizontal, Users } from "lucide-react";
@@ -125,11 +126,18 @@ export default function AnnalesBacMathsParChapitrePage() {
       ]} />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Vrais sujets 2024 · 2025 · 2026"
         title="Annales du Bac Maths classées par chapitre"
         description="Choisis une notion, puis un exercice réellement donné au Bac : 24 exercices des deux journées principales, tous lus et classés manuellement."
         secondaryDescription="Le hub Annales Terminale organise les PDF par année et centre. Cette page répond à une autre intention : partir d’un chapitre précis, sans créer une page pauvre pour chaque exercice."
         ctas={[]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="annales_chapitre_offre_haut"
+        context="Après une annale ciblée, entraîne-toi sur les notions à revoir."
       />
 
       <ResourceToc label="Trouver un exercice de Bac" items={[

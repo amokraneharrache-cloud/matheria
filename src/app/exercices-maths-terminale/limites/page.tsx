@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -322,6 +323,7 @@ export default function ExercicesLimitesTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Limites Terminale — exercices corrigés et guidés"
         title="Exercices sur les limites en Terminale"
         description={
@@ -361,6 +363,12 @@ export default function ExercicesLimitesTerminalePage() {
             variant: "secondary",
           },
         ]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="limites_offre_haut"
+        context="Après les exercices sur les limites, entraîne-toi à justifier tes résultats dans un sujet type bac."
       />
 
       <div className="px-4 py-14">

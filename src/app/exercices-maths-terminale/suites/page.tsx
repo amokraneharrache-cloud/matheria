@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -365,6 +366,7 @@ export default function ExercicesSuitesTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Suites Terminale — exercices corrigés et guidés"
         title="Exercices sur les suites en Terminale"
         description={
@@ -397,6 +399,12 @@ export default function ExercicesSuitesTerminalePage() {
             variant: "secondary",
           },
         ]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="suites_offre_haut"
+        context="Après les exercices sur les suites, entraîne-toi à enchaîner les étapes d’un raisonnement type bac."
       />
 
       <section className="border-y border-slate-200 bg-slate-950 px-4 py-5 text-white">

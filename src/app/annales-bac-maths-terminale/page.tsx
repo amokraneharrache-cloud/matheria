@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -51,11 +52,18 @@ export default function AnnalesBacMathsTerminalePage() {
       ]} />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Annales officielles · spécialité mathématiques · session 2026"
         title="Annales du Bac Maths Terminale spécialité"
         description="Dix sujets officiels 2026, classés par centre, jour et chapitre. Chacun possède son PDF ministériel et un corrigé détaillé SprintMaths couvrant ses quatre exercices."
         secondaryDescription="Ce hub est mis à jour à partir des publications institutionnelles. Il ne transforme ni un sujet zéro, ni un exercice d’entraînement, ni un sujet type SprintMaths en annale officielle."
         ctas={[]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="annales_terminale_offre_haut"
+        context="Entre deux annales, reprends les méthodes qui t’ont fait hésiter."
       />
 
       <ResourceToc label="Sommaire des annales" items={[

@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -135,7 +136,7 @@ export default function ExercicesMathsTerminalePage() {
   );
 
   return (
-    <SeoPageLayout urgencySourcePage={pagePath}>
+    <SeoPageLayout showUrgencyBanner={false} urgencySourcePage={pagePath}>
       <JsonLd
         data={[
           breadcrumbJsonLd([
@@ -145,21 +146,21 @@ export default function ExercicesMathsTerminalePage() {
           ]),
         ]}
       />
-      <section className="bg-slate-50 px-4 py-16 sm:py-20">
+      <section className="bg-slate-50 px-4 pt-8 pb-6 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <p className="mb-4 inline-flex rounded-full bg-blue-100 px-3 py-1 text-sm font-bold text-blue-900">
             Exercices maths Terminale
           </p>
-          <h1 className="max-w-4xl text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl">
+          <h1 className="max-w-4xl text-3xl font-extrabold leading-tight text-slate-950 sm:text-5xl">
             Exercices de maths Terminale avec guidage et progression
           </h1>
-          <p className="mt-5 max-w-3xl text-lg text-slate-700">
+          <p className="mt-3 max-w-3xl text-base leading-7 text-slate-700 sm:mt-5 sm:text-lg">
             SprintMaths propose des sessions par chapitre et des exercices guidés
             type bac pour travailler les méthodes sans donner toute la base de
             réponses en accès libre. L&apos;objectif est d&apos;aider l&apos;élève à pratiquer,
             pas seulement à lire une correction.
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <div className="mt-5 flex flex-col gap-3 sm:mt-8 sm:flex-row">
             <TrackedLink
               href="/exercices-type-bac-maths-terminale"
               eventName="click_exercises"
@@ -188,6 +189,12 @@ export default function ExercicesMathsTerminalePage() {
           </div>
         </div>
       </section>
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="exercices_terminale_offre_haut"
+        context="Passe des exercices par chapitre à un entraînement régulier pour le bac."
+      />
 
       <section className="px-4 py-14">
         <div className="mx-auto max-w-6xl space-y-14">

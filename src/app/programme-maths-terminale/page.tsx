@@ -1,5 +1,6 @@
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck, Network, Route } from "lucide-react";
@@ -277,11 +278,18 @@ export default function ProgrammeMathsTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Terminale spécialité — année scolaire 2026-2027"
         title="Programme Maths Terminale spécialité 2026-2027"
         description="Les chapitres à connaître en Terminale, les notions essentielles et les ressources pour les travailler."
         secondaryDescription="Ce hub distingue le programme étudié pendant l’année, le périmètre de l’épreuve terminale et le futur programme qui entrera en vigueur l’année suivante."
         ctas={[]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="programme_terminale_offre_haut"
+        context="Transforme ta liste de chapitres en séances de révision."
       />
 
       <ResourceToc

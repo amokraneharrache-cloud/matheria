@@ -21,6 +21,7 @@ type ChapterHeroProps = {
   description: ReactNode;
   secondaryDescription?: ReactNode;
   ctas?: ChapterHeroCta[];
+  compactOnMobile?: boolean;
   media?: ReactNode;
 };
 
@@ -37,12 +38,14 @@ export function ChapterHero({
   description,
   secondaryDescription,
   ctas = [],
+  compactOnMobile = false,
   media,
 }: ChapterHeroProps) {
   return (
     <section
       className={cn(
-        "bg-gradient-to-b from-blue-50 via-white to-white px-4 py-14 sm:py-20",
+        "bg-gradient-to-b from-blue-50 via-white to-white px-4 sm:py-20",
+        compactOnMobile ? "pt-8 pb-6" : "py-14",
         media && "overflow-hidden",
       )}
     >
@@ -56,19 +59,31 @@ export function ChapterHero({
           <p className="mb-4 inline-flex rounded-full bg-blue-100 px-3 py-1 text-sm font-bold text-blue-900">
             {eyebrow}
           </p>
-          <h1 className="max-w-4xl text-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl">
+          <h1 className={cn(
+            "max-w-4xl font-extrabold leading-tight text-slate-950 sm:text-5xl",
+            compactOnMobile ? "text-3xl" : "text-4xl",
+          )}>
             {title}
           </h1>
-          <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-700">
+          <p className={cn(
+            "max-w-3xl text-slate-700 sm:mt-5 sm:text-lg sm:leading-8",
+            compactOnMobile ? "mt-3 text-base leading-7" : "mt-5 text-lg leading-8",
+          )}>
             {description}
           </p>
           {secondaryDescription ? (
-            <p className="mt-4 max-w-3xl leading-7 text-slate-700">
+            <p className={cn(
+              "max-w-3xl text-slate-700 sm:mt-4 sm:leading-7",
+              compactOnMobile ? "mt-3 leading-6" : "mt-4 leading-7",
+            )}>
               {secondaryDescription}
             </p>
           ) : null}
           {ctas.length > 0 ? (
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <div className={cn(
+              "flex flex-col gap-3 sm:mt-8 sm:flex-row sm:flex-wrap",
+              compactOnMobile ? "mt-5" : "mt-8",
+            )}>
               {ctas.map((cta) => (
                 <TrackedLink
                   key={`${cta.href}-${cta.label}`}

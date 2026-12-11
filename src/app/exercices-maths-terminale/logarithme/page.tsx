@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -367,6 +368,7 @@ export default function ExercicesLogarithmeTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Logarithme Terminale — exercices corrigés et guidés"
         title="Exercices sur le logarithme en Terminale"
         description={
@@ -406,6 +408,12 @@ export default function ExercicesLogarithmeTerminalePage() {
             variant: "secondary",
           },
         ]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="logarithme_offre_haut"
+        context="Après le logarithme, poursuis avec des exercices qui combinent plusieurs méthodes."
       />
 
       <section className="border-y border-slate-200 bg-slate-950 px-4 py-5 text-white">

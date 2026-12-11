@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -328,6 +329,7 @@ export default function ExercicesIntegralesTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Intégrales Terminale — exercices corrigés et guidés"
         title="Exercices sur les intégrales en Terminale"
         description={
@@ -367,6 +369,12 @@ export default function ExercicesIntegralesTerminalePage() {
             variant: "secondary",
           },
         ]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="integrales_offre_haut"
+        context="Après les calculs d’intégrales, poursuis avec des exercices où il faut choisir la méthode."
       />
 
       <section className="border-y border-slate-200 bg-slate-950 px-4 py-5 text-white">

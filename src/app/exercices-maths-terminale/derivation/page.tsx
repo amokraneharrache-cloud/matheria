@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -715,6 +716,7 @@ export default function ExercicesDerivationTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Dérivation Terminale — exercices corrigés et guidés"
         title="Exercices sur la dérivation en Terminale"
         description={
@@ -753,6 +755,12 @@ export default function ExercicesDerivationTerminalePage() {
             variant: "secondary",
           },
         ]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="derivation_offre_haut"
+        context="Après les dérivées, entraîne-toi à exploiter un tableau de variations en situation de bac."
       />
 
       <section className="border-y border-slate-200 bg-slate-950 px-4 py-5 text-white">

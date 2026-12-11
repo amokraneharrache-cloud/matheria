@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BatteryCharging, Calculator, ShieldCheck } from "lucide-react";
@@ -114,11 +115,18 @@ export default function CalculatriceBacMaths2027Page() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Réglementation des examens — épreuves de juin 2027"
         title="Calculatrice autorisée au Bac Maths 2027 ? Les règles par épreuve"
         description="Deux épreuves de maths ont lieu en juin 2027 et leurs règles diffèrent : en spécialité maths de Terminale, la page de garde du sujet indique si la calculatrice est autorisée ; à l’épreuve anticipée de Première, elle est interdite sur toute l’épreuve."
         secondaryDescription="Quand le sujet de spécialité l’autorise, une calculatrice avec mémoire doit disposer d’un mode examen conforme ; une calculatrice non programmable sans mémoire alphanumérique peut aussi être admise."
         ctas={[]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="calculatrice_bac_offre_haut"
+        context="En Terminale spécialité maths, entraîne-toi au raisonnement attendu dans les exercices du bac."
       />
 
       <ResourceToc

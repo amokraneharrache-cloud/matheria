@@ -1,3 +1,4 @@
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -416,6 +417,7 @@ export default function ExercicesProbabilitesTerminalePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Probabilités Terminale — exercices corrigés et guidés"
         title="Exercices sur les probabilités en Terminale"
         description={
@@ -456,6 +458,12 @@ export default function ExercicesProbabilitesTerminalePage() {
             variant: "secondary",
           },
         ]}
+      />
+
+      <TerminaleOffer
+        sourcePage={pagePath}
+        ctaLocation="probabilites_offre_haut"
+        context="Après les arbres et la loi binomiale, entraîne-toi à expliquer ton choix de modèle."
       />
 
       <section className="border-y border-slate-200 bg-slate-950 px-4 py-5 text-white">

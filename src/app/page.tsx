@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GuaranteeNote } from "@/components/marketing/GuaranteeNote";
-import { UrgencyBanner } from "@/components/marketing/UrgencyBanner";
+import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { LegalFooterLinks } from "@/components/legal/LegalFooterLinks";
@@ -78,68 +78,28 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <UrgencyBanner sourcePage="/" />
 
       <main className="flex-1">
         {/* Hero Section */}
-        <section className="px-4 py-20 text-center bg-gradient-to-b from-blue-50 to-white">
+        <section className="px-4 pt-10 pb-6 text-center bg-gradient-to-b from-blue-50 to-white sm:pt-16">
           <div className="container mx-auto max-w-4xl">
-            <div className="inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 border-transparent bg-blue-100 text-blue-900 mb-6">
-              Conçu par un professeur de mathématiques · Objectif Bac Maths 2027
-            </div>
-            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 tracking-tight mb-6 leading-tight">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 tracking-tight mb-4 leading-tight">
               L&apos;alternative structurée au cours particulier en{" "}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-700 to-violet-600">
                 Terminale spécialité maths
               </span>
             </h1>
-            <p className="text-lg sm:text-xl text-slate-600 mb-10 max-w-2xl mx-auto">
-              15 minutes d&apos;exercices guidés par jour avant le prochain contrôle
-              et le Bac Maths 2027 — sans abonnement. Commencez par un essai
-              gratuit sans carte bancaire (mini-test de 10 questions, fiches
-              méthodes et sujets corrigés), puis débloquez le pack complet si
-              cela convient à votre enfant.
+            <p className="mx-auto max-w-2xl text-lg text-slate-600 sm:text-xl">
+              Révisez le prochain contrôle et le Bac Maths 2027 avec des séances guidées de 15 minutes.
             </p>
-            <div className="flex flex-col sm:flex-row justify-center gap-4 mb-6">
-              <TrackedLink
-                href="/bac-maths-2027#offre"
-                className="w-full sm:w-auto"
-                eventName="click_bac2027_offer"
-                eventParams={{
-                  source_page: "/",
-                  destination_page: "/bac-maths-2027#offre",
-                  offer: PACK_REVISION_EXPRESS_OFFER_ID,
-                  price: PACK_REVISION_EXPRESS_PRICE,
-                  currency: "EUR",
-                  cta_location: "home_hero_primary",
-                }}
-              >
-                <Button size="lg" className="w-full sm:w-auto">
-                  Voir le pack à {PACK_REVISION_EXPRESS_PRICE} €
-                </Button>
-              </TrackedLink>
-              <TrackedLink
-                href="/diagnostic"
-                className="w-full sm:w-auto"
-                eventName="click_diagnostic"
-                eventParams={{
-                  ...diagnosticClickParams,
-                  cta_location: "home_hero_secondary",
-                }}
-              >
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  Essai gratuit sans CB (10 questions)
-                </Button>
-              </TrackedLink>
-            </div>
-            <p className="text-sm font-semibold text-slate-600">
-              Pack à {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique · Aucun abonnement · Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours
-            </p>
-            <Link href="/connexion" className="text-sm font-medium text-slate-500 hover:text-slate-800 underline underline-offset-4 block mt-4">
-              Déjà un espace élève ? Se connecter
-            </Link>
           </div>
         </section>
+
+        <TerminaleOffer
+          sourcePage="/"
+          ctaLocation="accueil_offre_haut"
+          context="Organise tes révisions de Terminale spécialité maths autour des chapitres à revoir."
+        />
 
         {/* SEO Internal Links Section */}
         <section className="px-4 py-16 bg-white">
