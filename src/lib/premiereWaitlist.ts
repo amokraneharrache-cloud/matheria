@@ -1,0 +1,18 @@
+export const PREMIERE_WAITLIST = "liste_pack_premiere_2027";
+export const PREMIERE_WAITLIST_EXAM_GOAL = "epreuve_anticipee_maths_2027";
+export const PREMIERE_WAITLIST_CONSENT_VERSION = "2026-12-premiere-v1";
+export const PREMIERE_WAITLIST_CONSENT_LABEL =
+  "J’accepte de recevoir un e-mail de SprintMaths si le Pack Première sort. Je peux retirer mon accord à tout moment.";
+
+export const premiereWaitlistLocations = {
+  "/automatismes-maths-premiere": "automatismes_premiere_liste",
+  "/epreuve-anticipee-maths-premiere": "epreuve_anticipee_premiere_liste",
+  "/exercices-epreuve-anticipee-maths-premiere": "exercices_epreuve_premiere_liste",
+  "/quiz-maths-premiere-specialite": "quiz_premiere_liste",
+} as const;
+
+export type PremiereWaitlistSource = keyof typeof premiereWaitlistLocations;
+
+export function isPremiereWaitlistSource(value: string): value is PremiereWaitlistSource {
+  return Object.hasOwn(premiereWaitlistLocations, value);
+}

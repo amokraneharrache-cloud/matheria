@@ -20,14 +20,17 @@ export type MarketingConsentFields = {
  * personnes sans opt-in — afin qu'un lien de désinscription reste utilisable si
  * la personne consent plus tard, sans avoir à modifier la ligne.
  */
-export function buildConsentFields(hasConsent: boolean): MarketingConsentFields {
+export function buildConsentFields(
+  hasConsent: boolean,
+  consentVersion = CONSENT_VERSION,
+): MarketingConsentFields {
   const consented = hasConsent === true;
 
   return {
     marketing_consent: consented,
     // La contrainte SQL exige une date dès que le consentement est vrai.
     marketing_consent_at: consented ? new Date().toISOString() : null,
-    consent_version: consented ? CONSENT_VERSION : null,
+    consent_version: consented ? consentVersion : null,
     unsubscribe_token: generateUnsubscribeToken(),
   };
 }

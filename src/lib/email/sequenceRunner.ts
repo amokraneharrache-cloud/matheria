@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PREMIERE_WAITLIST_EXAM_GOAL } from "@/lib/premiereWaitlist";
 import { logStep } from "@/lib/safeLog";
 import { isResendEmailConfigured, sendNurtureEmail } from "@/lib/email/resend";
 import { unsubscribeUrl } from "@/lib/email/consent";
@@ -96,7 +97,8 @@ export async function runNurtureSequence(
     .select(
       "id, parent_email, created_at, marketing_consent, marketing_consent_at, marketing_unsubscribed_at, unsubscribe_token",
     )
-    .eq("marketing_consent", true);
+    .eq("marketing_consent", true)
+    .neq("exam_goal", PREMIERE_WAITLIST_EXAM_GOAL);
 
   if (leadsError) {
     logStep(SCOPE, "leads_query_failed", leadsError);

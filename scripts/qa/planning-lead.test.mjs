@@ -270,3 +270,67 @@ test("10. contrat analytics : lead après save, opt-in seulement avec consenteme
   assert.match(source, /if \(submittedMarketingConsent\) \{\s*trackEvent\("email_optin"/s);
   assert.doesNotMatch(source, /marketing_consent: marketingConsent \? "true" : "false"/);
 });
+
+const waitlistRequest = {
+  leadMagnet: "liste_pack_premiere_2027",
+  email: "qa+premiere@example.test",
+  sourcePage: "/automatismes-maths-premiere",
+  marketingConsent: true,
+};
+
+test("liste Première : refuse l’absence de consentement explicite et les autres pages", async () => {
+  resetStore();
+  for (const marketingConsent of [undefined, false, "true"]) {
+    const response = await POST(makeRequest({ ...waitlistRequest, marketingConsent }));
+    assert.equal(response.status, 400);
+  }
+  const response = await POST(makeRequest({ ...waitlistRequest, sourcePage: "/diagnostic" }));
+  assert.equal(response.status, 400);
+  assert.equal(store().leads.length, 0);
+  assert.equal(store().emails.length, 0);
+});
+
+test("liste Première : stocke le niveau, la page et la preuve, sans envoyer d’e-mail", async () => {
+  resetStore();
+  const response = await POST(makeRequest({ ...waitlistRequest, utmSource: "bing" }));
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    success: true, saved: true, duplicate: false, mocked: false, emailSent: false,
+  });
+  assert.equal(store().leads.length, 1);
+  const lead = store().leads[0];
+  assert.equal(lead.exam_goal, "epreuve_anticipee_maths_2027");
+  assert.equal(lead.current_level, "premiere");
+  assert.equal(lead.source, "liste_pack_premiere_2027:/automatismes-maths-premiere");
+  assert.equal(lead.acquisition_source, "bing");
+  assert.equal(lead.marketing_consent, true);
+  assert.ok(lead.marketing_consent_at);
+  assert.equal(lead.consent_version, "2026-12-premiere-v1");
+  assert.match(lead.unsubscribe_token, /^[a-f0-9]{64}$/);
+  assert.equal(store().emails.length, 0);
+});
+
+test("liste Première : déduplique les demandes concurrentes et accepte un nouvel opt-in après retrait", async () => {
+  resetStore();
+  const submissions = await Promise.all([
+    POST(makeRequest(waitlistRequest)),
+    POST(makeRequest({ ...waitlistRequest, sourcePage: "/quiz-maths-premiere-specialite" })),
+  ]);
+  assert.equal(store().leads.length, 1);
+  const results = await Promise.all(submissions.map((response) => response.json()));
+  assert.deepEqual(results.map(({ duplicate }) => duplicate).sort(), [false, true]);
+
+  const lead = store().leads[0];
+  const initialToken = lead.unsubscribe_token;
+  lead.marketing_consent = false;
+  lead.marketing_unsubscribed_at = new Date().toISOString();
+  const response = await POST(makeRequest({ ...waitlistRequest, sourcePage: "/quiz-maths-premiere-specialite" }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).duplicate, false);
+  assert.equal(store().leads.length, 1);
+  assert.equal(lead.marketing_consent, true);
+  assert.equal(lead.marketing_unsubscribed_at, null);
+  assert.equal(lead.source, "liste_pack_premiere_2027:/quiz-maths-premiere-specialite");
+  assert.notEqual(lead.unsubscribe_token, initialToken);
+  assert.equal(store().emails.length, 0);
+});

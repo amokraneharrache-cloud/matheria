@@ -28,7 +28,11 @@ class Query {
     return this;
   }
   eq(col, val) {
-    this._filters.push([col, val]);
+    this._filters.push((row) => row[col] === val);
+    return this;
+  }
+  neq(col, val) {
+    this._filters.push((row) => row[col] !== val);
     return this;
   }
   // Utilisé par le healthcheck (`select("id").limit(1)`), awaité directement.
@@ -43,7 +47,7 @@ class Query {
     return s.accessCodes;
   }
   _match(r) {
-    return this._filters.every(([c, v]) => r[c] === v);
+    return this._filters.every((matches) => matches(r));
   }
   async maybeSingle() {
     return this._exec("maybeSingle");
@@ -115,6 +119,12 @@ class Query {
           return { data: null, error: s.leadsInsertError };
         }
         const leadRow = { ...this._insertRow, id: "lead_" + ++s.idSeq };
+        if (
+          leadRow.exam_goal === "epreuve_anticipee_maths_2027" &&
+          s.leads.some((row) => row.exam_goal === leadRow.exam_goal && row.parent_email === leadRow.parent_email)
+        ) {
+          return { data: null, error: { code: UNIQUE_VIOLATION, message: "duplicate waitlist email" } };
+        }
         s.leads.push(leadRow);
         return { data: { id: leadRow.id }, error: null };
       }

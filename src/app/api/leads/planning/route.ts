@@ -1,5 +1,12 @@
 import { sendPlanningRevisionEmail, isResendEmailConfigured } from "@/lib/email/resend";
 import { buildConsentFields, normalizeAcquisitionSource } from "@/lib/email/consent";
+import {
+  isPremiereWaitlistSource,
+  PREMIERE_WAITLIST,
+  PREMIERE_WAITLIST_CONSENT_VERSION,
+  PREMIERE_WAITLIST_EXAM_GOAL,
+  type PremiereWaitlistSource,
+} from "@/lib/premiereWaitlist";
 import { absoluteUrl } from "@/lib/site";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getSupabaseAdmin, isLocalDevRuntime } from "@/lib/supabaseAdmin";
@@ -136,6 +143,67 @@ async function savePlanningLead(
   throw configError;
 }
 
+async function savePremiereWaitlistLead(
+  email: string,
+  sourcePage: PremiereWaitlistSource,
+  acquisitionSource: string,
+): Promise<SaveResult> {
+  const admin = getSupabaseAdmin();
+  if (!admin) {
+    throw new Error("Supabase admin non configuré.");
+  }
+
+  const registration = {
+    source: `${PREMIERE_WAITLIST}:${sourcePage}`,
+    acquisition_source: acquisitionSource,
+    ...buildConsentFields(true, PREMIERE_WAITLIST_CONSENT_VERSION),
+  };
+  const { error } = await admin.from("leads").insert([{
+    parent_email: email,
+    exam_goal: PREMIERE_WAITLIST_EXAM_GOAL,
+    current_level: "premiere",
+    difficulties: [],
+    wants_pack: false,
+    ...registration,
+  }]);
+
+  if (!error) {
+    return { saved: true, duplicate: false, mocked: false };
+  }
+  if (error.code !== POSTGRES_UNIQUE_VIOLATION) {
+    throw error;
+  }
+
+  // Un nouveau consentement peut réinscrire la personne après un retrait.
+  // Le filtre protège un opt-in actif ainsi que son attribution initiale.
+  const { data, error: updateError } = await admin
+    .from("leads")
+    .update({ ...registration, marketing_unsubscribed_at: null })
+    .eq("parent_email", email)
+    .eq("exam_goal", PREMIERE_WAITLIST_EXAM_GOAL)
+    .eq("marketing_consent", false)
+    .select("id");
+  if (updateError) {
+    throw updateError;
+  }
+
+  if (data?.length) {
+    return { saved: true, duplicate: false, mocked: false };
+  }
+
+  const { data: existing, error: findError } = await admin
+    .from("leads")
+    .select("id")
+    .eq("parent_email", email)
+    .eq("exam_goal", PREMIERE_WAITLIST_EXAM_GOAL)
+    .limit(1);
+  if (findError || !existing?.length) {
+    throw findError ?? error;
+  }
+
+  return { saved: true, duplicate: true, mocked: false };
+}
+
 export async function POST(request: Request) {
   let payload: unknown;
 
@@ -183,6 +251,29 @@ export async function POST(request: Request) {
     record.utmSource,
     request.headers.get("referer"),
   );
+
+  if (record.leadMagnet === PREMIERE_WAITLIST) {
+    if (!isPremiereWaitlistSource(sourcePage) || !marketingConsent) {
+      return Response.json(
+        {
+          success: false,
+          message: "Vérifie la page d’inscription et coche la case pour recevoir l’alerte.",
+        },
+        { status: 400 },
+      );
+    }
+
+    try {
+      const saveResult = await savePremiereWaitlistLead(email, sourcePage, acquisitionSource);
+      return Response.json({ success: true, emailSent: false, ...saveResult });
+    } catch (error) {
+      logStep(SCOPE, "premiere_waitlist_save_failed", error);
+      return Response.json(
+        { success: false, message: "Impossible d’enregistrer ton inscription pour le moment." },
+        { status: 500 },
+      );
+    }
+  }
 
   try {
     const saveResult = await savePlanningLead(email, sourcePage, {

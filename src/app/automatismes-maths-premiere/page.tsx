@@ -1,3 +1,4 @@
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
 import { Calculator, CheckCircle2, Printer, TriangleAlert } from "lucide-react";
@@ -67,12 +68,15 @@ export default function AutomatismesMathsPremierePage() {
 
       <div className={styles.screenContent}>
         <ChapterHero
+          compactOnMobile
           eyebrow="50 questions originales · spécialité mathématiques · rentrée 2026-2027"
           title="Automatismes de Maths en Première : entraîne-toi sans calculatrice"
           description="Calcul numérique, évolutions, algèbre, fonctions, suites, statistiques et probabilités : réponds, vérifie la méthode, puis lance une simulation locale sur 6 points."
           secondaryDescription="La page travaille les automatismes du nouveau programme officiel de Première spécialité applicable à la rentrée 2026-2027, les acquis de Seconde qu’il demande d’entretenir et quelques questions flash complémentaires sur les nouvelles notions de Première."
           ctas={[]}
         />
+
+        <PremiereWaitlist sourcePage={pagePath} />
 
         <ResourceToc
           label="Sommaire des automatismes de Première"

@@ -1,3 +1,4 @@
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import type { Metadata } from "next";
 import { BrainCircuit, CheckCircle2, ListChecks } from "lucide-react";
 import {
@@ -72,12 +73,15 @@ export default function QuizMathsPremiereSpecialitePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="30 questions · 9 thèmes · correction détaillée"
         title="Quiz de Maths Première spécialité : teste tes connaissances"
         description="Second degré, suites, dérivation, exponentielle, trigonométrie, géométrie, probabilités, variables aléatoires et Python : vérifie ce que tu sais reconnaître et utiliser."
         secondaryDescription="Ce quiz couvre la compréhension globale du programme. Pour les calculs très courts et les réflexes de la première partie de l’épreuve, utilise la page dédiée aux automatismes."
         ctas={[]}
       />
+
+      <PremiereWaitlist sourcePage={pagePath} />
 
       <ResourceToc
         label="Sommaire du quiz de Première spécialité"

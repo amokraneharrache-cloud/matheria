@@ -474,3 +474,21 @@ test("l'URL de désinscription ne contient jamais l'email", () => {
     assert.doesNotMatch(email.text, /unsubscribe\?\S*@/);
   }
 });
+
+test("la liste Première n’entre pas dans la séquence Terminale", async () => {
+  reset();
+  store().leads.push({
+    id: "lead_premiere",
+    parent_email: "qa+premiere@example.test",
+    exam_goal: "epreuve_anticipee_maths_2027",
+    created_at: daysAgo(20),
+    marketing_consent: true,
+    marketing_unsubscribed_at: null,
+    unsubscribe_token: "a".repeat(64),
+  });
+
+  const summary = await runNurtureSequence(adminClient(), { siteUrl: SITE });
+  assert.equal(summary.eligibleLeads, 0);
+  assert.equal(store().sequenceSends.length, 0);
+  assert.equal(store().emails.length, 0);
+});

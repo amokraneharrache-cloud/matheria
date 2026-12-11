@@ -1,3 +1,4 @@
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import type { Metadata } from "next";
 import { BookOpenCheck, ListChecks, TriangleAlert } from "lucide-react";
 import {
@@ -77,12 +78,15 @@ export default function ExercicesEpreuveAnticipeeMathsPremierePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="10 exercices originaux · corrections guidées · mode local"
         title="Exercices corrigés pour l’épreuve anticipée de Maths en Première"
         description="Travaille des problèmes en plusieurs questions sur le second degré, les suites, la dérivation, les probabilités, la géométrie, la trigonométrie, l’exponentielle et Python."
         secondaryDescription="Exercices originaux SprintMaths inspirés du format et des compétences de l’épreuve, et non sujets officiels. Les vrais sujets zéro restent accessibles sur la page dédiée."
         ctas={[]}
       />
+
+      <PremiereWaitlist sourcePage={pagePath} />
 
       <ResourceToc
         label="Sommaire des exercices de l’épreuve anticipée"

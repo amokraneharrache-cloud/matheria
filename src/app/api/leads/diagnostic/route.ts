@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { PREMIERE_WAITLIST_EXAM_GOAL } from "@/lib/premiereWaitlist";
 import {
   DIAGNOSTIC_QUESTIONS,
   isDiagnosticDomainId,
@@ -96,6 +97,7 @@ async function saveWithAdmin(
     .from("leads")
     .select("id, marketing_consent")
     .eq("parent_email", leadRow.parent_email)
+    .neq("exam_goal", PREMIERE_WAITLIST_EXAM_GOAL)
     .limit(1);
 
   if (findError) {

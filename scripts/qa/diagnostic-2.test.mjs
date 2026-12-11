@@ -199,3 +199,25 @@ test("9. contrat analytics : demande après save, opt-in seulement avec consente
   assert.match(source, /if \(submittedMarketingConsent\) \{\s*trackEvent\("email_optin"/s);
   assert.doesNotMatch(source, /marketing_consent: marketingConsent \? "true" : "false"/);
 });
+
+test("le diagnostic ne réutilise pas le consentement de la liste Première", async () => {
+  resetStore();
+  const waitlistLead = {
+    id: "lead_premiere",
+    parent_email: "qa+premiere@example.test",
+    exam_goal: "epreuve_anticipee_maths_2027",
+    marketing_consent: true,
+    consent_version: "2026-12-premiere-v1",
+  };
+  store().leads.push({ ...waitlistLead });
+  const response = await POST(makeRequest({
+    email: waitlistLead.parent_email,
+    score: 4,
+    marketingConsent: true,
+  }));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).duplicate, false);
+  assert.equal(store().leads.length, 2);
+  assert.deepEqual(store().leads[0], waitlistLead);
+  assert.equal(store().leads[1].exam_goal, "terminale");
+});

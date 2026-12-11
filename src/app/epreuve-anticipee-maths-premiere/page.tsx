@@ -1,3 +1,4 @@
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ban, CalendarClock, CheckCircle2, GraduationCap } from "lucide-react";
@@ -122,12 +123,15 @@ export default function EpreuveAnticipeeMathsPremierePage() {
       />
 
       <ChapterHero
+        compactOnMobile
         eyebrow="Première générale et technologique · textes officiels vérifiés le 30 septembre 2026"
         title="Épreuve anticipée de Maths en Première : tout comprendre"
         description="Une épreuve écrite de 2 heures, notée sur 20 et coefficient 2, sans calculatrice : 6 points de questions à réponses courtes sur les automatismes, puis 14 points sur deux ou trois exercices. La maîtrise de la langue compte pour 2 de ces 20 points."
         secondaryDescription="En Première en 2026-2027, tu la passes le lundi 21 juin 2027, de 8 h à 10 h (heure de Paris), par anticipation au titre de la session 2028. La première édition, en juin 2026, relevait de la session 2027 et commençait par un QCM : la note de service du 11 septembre 2026 a changé ce format."
         ctas={[]}
       />
+
+      <PremiereWaitlist sourcePage={pagePath} />
 
       <ResourceToc
         label="Sommaire de l’épreuve anticipée de mathématiques"
