@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import {
   PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
+  REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
 import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 import { breadcrumbJsonLd, faqJsonLd, productJsonLd, type FaqItem } from "@/lib/seo";
@@ -109,7 +110,7 @@ const faqItems: FaqItem[] = [
   {
     question: "Y a-t-il une garantie ?",
     answer:
-      `Oui. Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les 7 jours suivant l'achat. Cela ne constitue pas une garantie de note au bac.`,
+      `Oui. Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les ${REFUND_WINDOW_DAYS} jours suivant l'achat. Cela ne constitue pas une garantie de note au bac.`,
   },
 ];
 
@@ -300,7 +301,7 @@ export default function BacMaths2027Page() {
             </p>
             <p className="mt-4 text-sm font-semibold text-slate-600">
               {PACK_REVISION_EXPRESS_PRICE}{" "}€ TTC · Paiement unique · Aucun abonnement ·
-              Remboursement intégral sans condition sous 7 jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
+              Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <TrackedLink
@@ -830,7 +831,7 @@ export default function BacMaths2027Page() {
                 "Un cadre structuré de 15 min/jour avant chaque contrôle et le Bac 2027.",
                 "Des chapitres visibles pour suivre l'effort sans refaire le cours.",
                 "Un paiement unique sans abonnement, avec code d'accès simple à transmettre.",
-                "Un remboursement intégral sans condition, sur simple demande dans les 7 jours suivant l'achat.",
+                `Un remboursement intégral sans condition, sur simple demande dans les ${REFUND_WINDOW_DAYS} jours suivant l'achat.`,
               ].map((item) => (
                 <article key={item} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                   <CheckCircle2 className="h-5 w-5 text-emerald-600" />
@@ -927,7 +928,7 @@ export default function BacMaths2027Page() {
             </p>
             <p className="mt-4 text-sm text-blue-200">
               {PACK_REVISION_EXPRESS_PRICE}{" "}€ TTC · Paiement unique · Aucun abonnement ·
-              Remboursement intégral sans condition sous 7 jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
+              Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours · Accès jusqu&apos;à la fin des épreuves du baccalauréat 2027
             </p>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:justify-center">
               <TrackedLink

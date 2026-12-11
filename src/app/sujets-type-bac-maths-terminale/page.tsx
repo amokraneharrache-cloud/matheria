@@ -21,7 +21,10 @@ import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import type { SprintMathsEventName, TrackingParams } from "@/lib/tracking";
-import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
+import {
+  PACK_REVISION_EXPRESS_PRICE,
+  REFUND_WINDOW_DAYS,
+} from "@/lib/offers";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import {
   breadcrumbJsonLd,
@@ -1862,7 +1865,7 @@ export default function SujetsTypeBacMathsTerminalePage() {
                 <ul className="mt-5 space-y-3 text-sm leading-6 text-slate-700">
                   <li className="flex gap-2">
                     <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
-                    Remboursement intégral sans condition, sur simple demande dans les 7 jours suivant l’achat.
+                    Remboursement intégral sans condition, sur simple demande dans les {REFUND_WINDOW_DAYS} jours suivant l’achat.
                   </li>
                   <li className="flex gap-2">
                     <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />

@@ -25,6 +25,7 @@ import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import {
   PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
+  REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { breadcrumbJsonLd, faqJsonLd, productJsonLd, type FaqItem } from "@/lib/seo";
@@ -98,7 +99,7 @@ const faqItems: FaqItem[] = [
   {
     question: "Est-ce qu'il y a une garantie ?",
     answer:
-      "Oui. Le remboursement intégral est possible sans condition, sur simple demande dans les 7 jours suivant l'achat. Ce n'est pas une garantie de note au bac.",
+      `Oui. Le remboursement intégral est possible sans condition, sur simple demande dans les ${REFUND_WINDOW_DAYS} jours suivant l'achat. Ce n'est pas une garantie de note au bac.`,
   },
 ];
 
@@ -569,7 +570,7 @@ export default function ExercicesTypeBacMathsTerminalePage() {
               </TrackedLink>
             </div>
             <p className="mt-4 text-sm font-semibold text-slate-300">
-              Pas d’abonnement. Accès par code. Remboursement intégral sans condition sous 7 jours.
+              Pas d’abonnement. Accès par code. Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours.
             </p>
             <TrackedLink
               href="/bac-maths-2027#offre"
@@ -1411,7 +1412,7 @@ export default function ExercicesTypeBacMathsTerminalePage() {
                 <ul className="mt-5 space-y-3 text-sm leading-6 text-slate-700">
                   <li className="flex gap-2">
                     <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
-                    Remboursement intégral sans condition, sur simple demande dans les 7 jours suivant l’achat.
+                    Remboursement intégral sans condition, sur simple demande dans les {REFUND_WINDOW_DAYS} jours suivant l’achat.
                   </li>
                   <li className="flex gap-2">
                     <CalendarDays className="h-5 w-5 shrink-0 text-blue-800" />

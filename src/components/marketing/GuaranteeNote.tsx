@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { ShieldCheck } from "lucide-react";
+import { REFUND_WINDOW_DAYS } from "@/lib/offers";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { trackEvent } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
@@ -70,11 +71,13 @@ export function GuaranteeNote({
     >
       <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
       <div>
-        <p className="font-bold">Remboursement intégral sans condition sous 7 jours.</p>
+        <p className="font-bold">
+          Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours.
+        </p>
         <p className="mt-1 text-sm leading-6 text-emerald-900">
-          Essayez SprintMaths. Dans les 7 jours suivant l’achat, une simple
-          demande à {CONTACT_EMAIL} suffit pour être remboursé intégralement,
-          sans condition.
+          Essayez SprintMaths. Dans les {REFUND_WINDOW_DAYS} jours suivant
+          l’achat, une simple demande à {CONTACT_EMAIL} suffit pour être
+          remboursé intégralement, sans condition.
         </p>
       </div>
     </div>

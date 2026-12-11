@@ -21,6 +21,7 @@ import {
   PACK_REVISION_EXPRESS_LABEL,
   PACK_REVISION_EXPRESS_OFFER_ID,
   PACK_REVISION_EXPRESS_PRICE,
+  REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
 import { breadcrumbJsonLd, faqJsonLd, type FaqItem } from "@/lib/seo";
 import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
@@ -75,7 +76,7 @@ const pricingBenchmarks = [
     label: "SprintMaths (alternative ou complément)",
     range: `${PACK_REVISION_EXPRESS_PRICE} € en paiement unique`,
     details:
-      "Sans abonnement, essai gratuit sans carte bancaire avant tout achat, remboursement intégral sans condition sous 7 jours.",
+      `Sans abonnement, essai gratuit sans carte bancaire avant tout achat, remboursement intégral sans condition sous ${REFUND_WINDOW_DAYS} jours.`,
   },
 ] as const;
 
@@ -154,7 +155,7 @@ const faqItems: FaqItem[] = [
   },
   {
     question: "Comment demander un remboursement ?",
-    answer: `Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les 7 jours suivant l'achat. SprintMaths ne promet aucune note garantie au bac.`,
+    answer: `Vous pouvez obtenir le remboursement intégral, sans condition, sur simple demande à ${CONTACT_EMAIL} dans les ${REFUND_WINDOW_DAYS} jours suivant l'achat. SprintMaths ne promet aucune note garantie au bac.`,
   },
 ];
 
@@ -185,7 +186,7 @@ const internalLinks = [
   },
   {
     href: "/remboursement",
-    label: "Remboursement intégral sans condition sous 7 jours",
+    label: `Remboursement intégral sans condition sous ${REFUND_WINDOW_DAYS} jours`,
   },
 ];
 
@@ -316,7 +317,7 @@ export default function AlternativeCoursParticulierPage() {
 
             <p className="mt-4 text-xs font-medium text-slate-600 sm:text-sm">
               Pack à {PACK_REVISION_EXPRESS_PRICE} € TTC · Paiement unique ·
-              Aucun abonnement · Remboursement intégral sans condition sous 7 jours · Sources vérifiées le{" "}
+              Aucun abonnement · Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours · Sources vérifiées le{" "}
               {verifiedDateLabel}
             </p>
           </div>
@@ -581,14 +582,14 @@ export default function AlternativeCoursParticulierPage() {
               </div>
               <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                 <h3 className="text-lg font-bold text-slate-950">
-                  4. Paiement unique et garantie 7 jours
+                  4. Paiement unique et garantie {REFUND_WINDOW_DAYS} jours
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-700">
                   Le {PACK_REVISION_EXPRESS_LABEL} est proposé à{" "}
                   <strong>{PACK_REVISION_EXPRESS_PRICE} € TTC</strong> en
                   paiement unique, sans abonnement, avec un remboursement intégral
-                  sans condition sur simple demande dans les 7 jours suivant
-                  l’achat (contact :{" "}
+                  sans condition sur simple demande dans les {REFUND_WINDOW_DAYS}{" "}
+                  jours suivant l’achat (contact :{" "}
                   <a
                     href={`mailto:${CONTACT_EMAIL}`}
                     className="break-all font-semibold text-blue-900 underline"
@@ -743,8 +744,8 @@ export default function AlternativeCoursParticulierPage() {
                   • <strong>Transparence SprintMaths :</strong> conçu par un
                   professeur de mathématiques, aligné sur le programme officiel
                   BO de Terminale spécialité. Aucune promesse de note, aucun
-                  abonnement caché, remboursement intégral sans condition sous
-                  7 jours.
+                  abonnement caché, remboursement intégral sans condition sous{" "}
+                  {REFUND_WINDOW_DAYS} jours.
                 </li>
               </ul>
             </div>
