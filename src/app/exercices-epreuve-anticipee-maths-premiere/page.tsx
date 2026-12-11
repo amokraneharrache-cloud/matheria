@@ -22,7 +22,7 @@ const title = "Exercices Épreuve Anticipée Maths Première : corrigés";
 const description =
   "Entraîne-toi avec 10 exercices corrigés pour l’épreuve anticipée de maths en Première : second degré, suites, dérivation, probabilités, géométrie et Python.";
 const examDefinitionUrl =
-  "https://www.education.gouv.fr/bo/2025/Hebdo24/MENE2515469N";
+  "https://www.education.gouv.fr/bo/2026/Special4/MENE2622640N";
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -104,10 +104,11 @@ export default function ExercicesEpreuveAnticipeeMathsPremierePage() {
           <section id="format" className="scroll-mt-24">
             <QuickAnswer title="La seconde partie vaut actuellement 14 points" tone="amber">
               <p>
-                La définition officielle prévoit deux ou trois exercices indépendants
-                dans cette seconde partie. La première partie est un QCM d’automatismes
-                sur 6 points ; l’ensemble de l’épreuve dure deux heures et se déroule
-                sans calculatrice.
+                La définition officielle (note de service du 11 septembre 2026) prévoit
+                deux ou trois exercices indépendants dans cette seconde partie. La première
+                partie est une liste de questions à réponses courtes sur les automatismes
+                (6 points, sans QCM) ; l’ensemble de l’épreuve dure deux heures, se déroule
+                sans calculatrice et intègre 2 points de maîtrise de la langue sur 20.
               </p>
               <p className="text-base">
                 Aucun barème par thème ni durée par exercice n’est annoncé ici. Les
@@ -188,8 +189,8 @@ export default function ExercicesEpreuveAnticipeeMathsPremierePage() {
             sources={[
               {
                 href: examDefinitionUrl,
-                label: "BO du 12 juin 2025 — définition de l’épreuve anticipée de mathématiques",
-                description: "Source officielle du format actuel : deux heures, 6 points d’automatismes et 14 points pour deux ou trois exercices.",
+                label: "BO spécial du 17 septembre 2026 — définition de l’épreuve anticipée de mathématiques",
+                description: "Note de service du 11 septembre 2026 (session 2028) : deux heures sans calculatrice, 6 points de questions à réponses courtes, 14 points pour deux ou trois exercices, dont 2 points sur 20 de maîtrise de la langue.",
               },
             ]}
           />
