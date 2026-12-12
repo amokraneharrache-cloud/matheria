@@ -61,3 +61,7 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
     stripeLive: [],
   },
 };
+
+export function isOfferId(value: unknown): value is OfferId {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(OFFERS, value);
+}

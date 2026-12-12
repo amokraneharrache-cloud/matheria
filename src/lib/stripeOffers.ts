@@ -3,10 +3,12 @@ import "server-only";
 import type Stripe from "stripe";
 import { OFFERS, type OfferId, type StripeOfferIdentity } from "@/lib/serverOffers";
 
-type OfferIdentity = StripeOfferIdentity & { readonly offerId: OfferId };
-type StripeOfferMode =
+export type OfferIdentity = StripeOfferIdentity & { readonly offerId: OfferId };
+export type StripeOfferMode =
   | { mode: "live" }
   | { mode: "test"; testIdentities: readonly OfferIdentity[] };
+
+type ServerEnv = Readonly<Record<string, string | undefined>>;
 
 type CheckoutSession = Pick<
   Stripe.Checkout.Session,
@@ -14,7 +16,7 @@ type CheckoutSession = Pick<
   "line_items" | "payment_link"
 >;
 
-type StripeOfferResult =
+export type StripeOfferResult =
   | { ok: true; offerId: OfferId; paymentLinkId: string | null; priceId: string; productId: string }
   | {
       ok: false;
@@ -25,6 +27,60 @@ type StripeOfferResult =
 const LIVE_IDENTITIES = (Object.keys(OFFERS) as OfferId[]).flatMap((offerId) =>
   OFFERS[offerId].stripeLive.map((identity) => ({ ...identity, offerId })),
 );
+
+const TEST_ENV_KEYS: Readonly<Record<OfferId, {
+  readonly paymentLinkId: string;
+  readonly priceId: string;
+  readonly productId: string;
+}>> = {
+  pack_revision_express_bac_2027: {
+    paymentLinkId: "STRIPE_TEST_TERMINALE_PAYMENT_LINK_ID",
+    priceId: "STRIPE_TEST_TERMINALE_PRICE_ID",
+    productId: "STRIPE_TEST_TERMINALE_PRODUCT_ID",
+  },
+  pack_premiere_maths_2027: {
+    paymentLinkId: "STRIPE_TEST_PREMIERE_PAYMENT_LINK_ID",
+    priceId: "STRIPE_TEST_PREMIERE_PRICE_ID",
+    productId: "STRIPE_TEST_PREMIERE_PRODUCT_ID",
+  },
+};
+
+export function isStripeProductionEnv(env: ServerEnv = process.env): boolean {
+  return env.VERCEL_ENV
+    ? env.VERCEL_ENV === "production"
+    : env.NODE_ENV === "production";
+}
+
+export function getStripeTestOfferIdentities(env: ServerEnv = process.env): OfferIdentity[] {
+  if (isStripeProductionEnv(env)) {
+    return [];
+  }
+
+  const identities: OfferIdentity[] = [];
+  for (const offerId of Object.keys(TEST_ENV_KEYS) as OfferId[]) {
+    const keys = TEST_ENV_KEYS[offerId];
+    const paymentLinkId = env[keys.paymentLinkId]?.trim();
+    const priceId = env[keys.priceId]?.trim();
+    const productId = env[keys.productId]?.trim();
+    if (paymentLinkId && priceId && productId) {
+      identities.push({ offerId, paymentLinkId, priceId, productId });
+    }
+  }
+  return identities;
+}
+
+export function getStripeOfferMode(env: ServerEnv = process.env): StripeOfferMode {
+  if (isStripeProductionEnv(env)) {
+    return { mode: "live" };
+  }
+
+  const secretKey = env.STRIPE_SECRET_KEY?.trim() ?? "";
+  if (/^(sk|rk)_test_/.test(secretKey)) {
+    return { mode: "test", testIdentities: getStripeTestOfferIdentities(env) };
+  }
+
+  return { mode: "live" };
+}
 
 /**
  * Passer une session récupérée par l’API Stripe authentifiée avec expand: ["line_items"].

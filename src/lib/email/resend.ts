@@ -1,5 +1,6 @@
 import { Resend } from "resend";
-import { PACK_REVISION_EXPRESS_LABEL } from "@/lib/offers";
+import { PACK_REVISION_EXPRESS_LABEL, PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
+import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { renderEmail0, type SequenceStep } from "@/lib/email/sequence";
 import { renderDiagnosticEmail } from "@/lib/email/diagnostic";
@@ -10,6 +11,7 @@ type SendAccessCodeEmailParams = {
   accessCode: string;
   siteUrl: string;
   customerEmail?: string;
+  offerId?: OfferId | null;
 };
 
 type SendPlanningRevisionEmailParams = {
@@ -160,10 +162,18 @@ export async function sendAccessCodeEmail(params: SendAccessCodeEmailParams) {
   const siteUrl = normalizeSiteUrl(params.siteUrl);
   const merciUrl = `${siteUrl}/merci`;
   const connexionUrl = `${siteUrl}/connexion`;
+  const resolvedOfferId = isOfferId(params.offerId)
+    ? params.offerId
+    : PACK_REVISION_EXPRESS_OFFER_ID;
+  const offerLabel = OFFERS[resolvedOfferId]?.label || PACK_REVISION_EXPRESS_LABEL;
+  const subject =
+    resolvedOfferId === PACK_REVISION_EXPRESS_OFFER_ID
+      ? "Votre accès au Pack Révision Express SprintMaths"
+      : `Votre accès au ${offerLabel} — SprintMaths`;
 
   const text = `Bonjour,
 
-Merci pour votre achat du ${PACK_REVISION_EXPRESS_LABEL}.
+Merci pour votre achat du ${offerLabel}.
 
 Voici votre code d'accès personnel :
 
@@ -186,7 +196,7 @@ L'équipe SprintMaths`;
   const html = `
     <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
       <p>Bonjour,</p>
-      <p>Merci pour votre achat du <strong>${PACK_REVISION_EXPRESS_LABEL}</strong>.</p>
+      <p>Merci pour votre achat du <strong>${offerLabel}</strong>.</p>
       <p>Voici votre code d'accès personnel :</p>
       <p style="font-size: 24px; font-weight: 700; letter-spacing: 0.08em; color: #4f46e5;">${params.accessCode}</p>
       <p><strong>1) Pour créer l'espace élève et accéder au pack :</strong><br><a href="${merciUrl}">${merciUrl}</a></p>
@@ -202,7 +212,7 @@ L'équipe SprintMaths`;
     from,
     to: params.to,
     replyTo,
-    subject: "Votre accès au Pack Révision Express SprintMaths",
+    subject,
     html,
     text,
   });

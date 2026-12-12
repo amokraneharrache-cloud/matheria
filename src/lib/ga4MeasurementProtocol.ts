@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type Stripe from "stripe";
-import { PACK_REVISION_EXPRESS_LABEL, PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
+import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
+import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { GA4_MEASUREMENT_ID } from "@/lib/qaTracking";
 
 // Server-side GA4 `purchase` (Measurement Protocol), sent once from the Stripe
@@ -20,6 +21,7 @@ type Env = Record<string, string | undefined>;
 type ServerPurchaseInput = {
   event: Pick<Stripe.Event, "livemode" | "created">;
   session: Pick<Stripe.Checkout.Session, "id" | "amount_total" | "currency" | "payment_status">;
+  offerId?: OfferId | null;
   env?: Env;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
@@ -55,7 +57,10 @@ export function buildServerPurchasePayload(
   event: ServerPurchaseInput["event"],
   session: ServerPurchaseInput["session"],
   now = Date.now(),
+  offerId?: OfferId | null,
 ) {
+  const resolvedOfferId = isOfferId(offerId) ? offerId : PACK_REVISION_EXPRESS_OFFER_ID;
+  const offerLabel = OFFERS[resolvedOfferId].label;
   const value = session.amount_total! / 100;
   const eventMicros = (event.created ?? 0) * 1_000_000;
   // Measurement Protocol accepts backdating up to 72 hours only.
@@ -75,8 +80,8 @@ export function buildServerPurchasePayload(
           tracking_origin: "server_webhook",
           items: [
             {
-              item_id: PACK_REVISION_EXPRESS_OFFER_ID,
-              item_name: PACK_REVISION_EXPRESS_LABEL,
+              item_id: resolvedOfferId,
+              item_name: offerLabel,
               price: value,
               quantity: 1,
             },
@@ -91,6 +96,7 @@ export function buildServerPurchasePayload(
 export async function sendServerPurchaseToGa4({
   event,
   session,
+  offerId,
   env = process.env,
   fetchImpl = fetch,
   timeoutMs = GA4_MP_TIMEOUT_MS,
@@ -110,7 +116,7 @@ export async function sendServerPurchaseToGa4({
       const response = await fetchImpl(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(buildServerPurchasePayload(event, session, now)),
+        body: JSON.stringify(buildServerPurchasePayload(event, session, now, offerId)),
         signal: controller.signal,
         cache: "no-store",
       });
