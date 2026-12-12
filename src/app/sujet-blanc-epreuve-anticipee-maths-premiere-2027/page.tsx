@@ -125,6 +125,19 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
         ]}
       />
 
+      <header className="hidden px-4 pt-6 print:block">
+        <p className="text-sm font-bold uppercase tracking-wide text-black">
+          Sujet blanc n° 1 · Première générale spécialité mathématiques · Format 2027
+        </p>
+        <h1 className="mt-1 text-2xl font-bold text-black">
+          Épreuve anticipée de mathématiques — sujet blanc SprintMaths
+        </h1>
+        <p className="mt-1 text-sm text-black">
+          Durée : 2 heures · Calculatrice interdite · 20 points · sprintmaths.com
+        </p>
+      </header>
+
+      <div className="print:hidden">
       <ChapterHero
         compactOnMobile
         eyebrow="Sujet blanc n° 1 · Première générale spécialité mathématiques · Format 2027"
@@ -135,7 +148,9 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
       />
 
       <PremiereWaitlist sourcePage={pagePath} />
+      </div>
 
+      <div className="print:hidden">
       <ResourceToc
         label="Sommaire du sujet blanc 2027"
         items={[
@@ -149,6 +164,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           { href: "#faq", label: "FAQ" },
         ]}
       />
+      </div>
 
       <section className="px-4 py-14">
         <div className="mx-auto max-w-6xl space-y-16">
@@ -209,8 +225,12 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               rows={[...structureRows]}
             />
 
-            <div className="print:hidden">
+            <div className="space-y-2 print:hidden">
               <PrintButton label="Imprimer le sujet blanc" />
+              <p className="text-sm leading-6 text-slate-600">
+                L’impression reprend uniquement le sujet à faire (consignes, partie 1 et
+                exercices), sans réponses, que le corrigé soit déplié ou replié à l’écran.
+              </p>
             </div>
           </div>
 
@@ -235,7 +255,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               {mockPart1Questions.map((question) => (
                 <li
                   key={question.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
+                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 print:break-inside-avoid"
                 >
                   <p className="text-xs font-bold uppercase tracking-[0.12em] text-violet-800">
                     Question {question.number} · {question.points}
@@ -269,7 +289,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               <section
                 key={exercise.id}
                 id={`exercice-${exercise.number}`}
-                className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8"
+                className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:break-before-page print:shadow-none"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-bold uppercase tracking-[0.14em] text-blue-800">
@@ -295,7 +315,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                   {exercise.questions.map((question) => (
                     <li
                       key={question.id}
-                      className="rounded-2xl border border-slate-200 p-4 sm:p-5"
+                      className="rounded-2xl border border-slate-200 p-4 sm:p-5 print:break-inside-avoid"
                     >
                       <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600">
                         {question.label} ({question.points})
@@ -304,7 +324,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                         {question.statement}
                       </p>
                       {question.codeBlock ? (
-                        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100 sm:text-sm">
+                        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100 sm:text-sm print:overflow-visible print:whitespace-pre-wrap print:border print:border-slate-500 print:bg-white print:text-black print:break-inside-avoid">
                           <code>{question.codeBlock}</code>
                         </pre>
                       ) : null}
@@ -316,7 +336,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           </div>
 
           {/* CORRIGÉ REPLIÉ PAR DÉFAUT */}
-          <section id="corrige" className="scroll-mt-24">
+          <section id="corrige" className="scroll-mt-24 print:hidden">
             <BookOpenCheck className="h-8 w-8 text-blue-800" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-bold text-slate-950 sm:text-3xl">
               Corrigé détaillé et erreurs fréquentes
@@ -333,7 +353,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           {/* GRILLE MAÎTRISE DE LA LANGUE */}
           <section
             id="langue"
-            className="scroll-mt-24 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8"
+            className="scroll-mt-24 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-8 print:hidden"
           >
             <FileText className="h-8 w-8 text-blue-800" aria-hidden="true" />
             <h2 className="mt-3 text-2xl font-bold text-slate-950 sm:text-3xl">
@@ -374,6 +394,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
             </ul>
           </section>
 
+          <div className="print:hidden">
           <ChapterInternalLinks
             title="Poursuivre la préparation de l’épreuve anticipée 2027"
             variant="cards"
@@ -400,11 +421,13 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               },
             ]}
           />
+          </div>
 
-          <div id="faq" className="scroll-mt-24">
+          <div id="faq" className="scroll-mt-24 print:hidden">
             <StaticFaq items={faqItems} />
           </div>
 
+          <div className="print:hidden">
           <OfficialSources
             sources={[
               {
@@ -436,6 +459,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               },
             ]}
           />
+          </div>
 
           <p className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">
             <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />

@@ -6,10 +6,10 @@ import {
   automationQuestions,
   automationThemeLabels,
   automationThemeOrder,
-  isShortAnswerCorrect,
   type AutomationQuestion,
   type AutomationTheme,
 } from "./questions";
+import { checkShortAnswer, isShortAnswerCorrect } from "./shortAnswer";
 
 type ThemeFilter = "tous" | AutomationTheme;
 type PracticeStatus = "checked" | "revealed";
@@ -165,6 +165,15 @@ export function AutomatismesTrainer() {
           nombre fixe de questions ni de durée séparée pour la partie 1.
         </p>
 
+        <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-700">
+          <strong>Comment saisir :</strong> fractions <code>3/7</code>, puissances{" "}
+          <code>x^2</code>, produits <code>2*x</code> ou <code>2x</code>, intervalles{" "}
+          <code>]0 ; 5[</code> ou <code>0 &lt; x &lt; 5</code>, infini <code>+inf</code>,
+          pourcentages <code>12 %</code>. Les écritures équivalentes sont acceptées ; quand
+          la consigne impose une forme (fraction irréductible, pourcentage, développé
+          réduit…), elle est rappelée sous le champ.
+        </p>
+
         {simulationQuestions.length === 0 ? (
           <button
             type="button"
@@ -203,7 +212,8 @@ export function AutomatismesTrainer() {
                 const inputId = `sim-input-${question.id}`;
                 const hintId = `sim-hint-${question.id}`;
                 const typed = simulationInputs[question.id] ?? "";
-                const correct = isShortAnswerCorrect(typed, question);
+                const verdict = checkShortAnswer(typed, question);
+                const correct = verdict.status === "correct";
 
                 return (
                   <li
@@ -266,6 +276,11 @@ export function AutomatismesTrainer() {
                             Ta saisie : {typed.trim() ? typed.trim() : "aucune réponse"}
                           </p>
                         ) : null}
+                        {verdict.note ? (
+                          <p className="mt-1 text-xs font-semibold">
+                            {verdict.note} Le point n’est pas accordé pour la forme demandée.
+                          </p>
+                        ) : null}
                         <p className="mt-2">{question.explanation}</p>
                         <p className="mt-1.5">
                           <strong>Piège :</strong> {question.trap}
@@ -306,9 +321,11 @@ export function AutomatismesTrainer() {
                 </h3>
                 <p className="mt-2 text-sm leading-6 text-slate-600">
                   Temps écoulé : {formatDuration(elapsedSeconds)}. La correction automatique
-                  compare des écritures usuelles normalisées : si tu as écrit une forme
-                  mathématiquement équivalente non reconnue, vérifie-la directement avec la
-                  réponse attendue ci-dessus.
+                  compare les valeurs (fractions, décimaux, expressions, intervalles) et
+                  accepte les écritures équivalentes, sauf quand la consigne impose une
+                  forme (fraction irréductible, pourcentage, écriture scientifique,
+                  développé réduit, factorisé). Une saisie complexe peut rester non
+                  reconnue : compare-la alors à la réponse attendue ci-dessus.
                 </p>
                 {themesToReview.length > 0 ? (
                   <div className="mt-4">
@@ -403,7 +420,8 @@ export function AutomatismesTrainer() {
             const typed = practiceInputs[question.id] ?? "";
             const status = practiceStatus[question.id];
             const isShown = Boolean(status);
-            const correct = status === "checked" && isShortAnswerCorrect(typed, question);
+            const verdict = status === "checked" ? checkShortAnswer(typed, question) : null;
+            const correct = verdict?.status === "correct";
 
             return (
               <li
@@ -516,6 +534,9 @@ export function AutomatismesTrainer() {
                       <p className="mt-1 text-xs font-semibold">
                         Ta saisie : {typed.trim()}
                       </p>
+                    ) : null}
+                    {verdict?.note ? (
+                      <p className="mt-1 text-xs font-semibold">{verdict.note}</p>
                     ) : null}
                     <p className="mt-2">{question.explanation}</p>
                     <p className="mt-2">

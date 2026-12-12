@@ -52,14 +52,14 @@ export function ResourceTable({
 }) {
   return (
     <div
-      className={`overflow-x-auto rounded-2xl border ${
+      className={`overflow-x-auto rounded-2xl border print:break-inside-avoid print:overflow-visible ${
         prominent
           ? "border-blue-300 bg-blue-50 shadow-sm"
           : "border-slate-200 bg-white"
       }`}
     >
-      <table className="w-full min-w-[720px] border-collapse text-left">
-        <caption className="bg-blue-950 px-4 py-3 text-left text-sm font-bold uppercase tracking-[0.12em] text-white">
+      <table className="w-full min-w-[720px] border-collapse text-left print:min-w-0 print:text-sm">
+        <caption className="bg-blue-950 px-4 py-3 text-left text-sm font-bold uppercase tracking-[0.12em] text-white print:border-b print:border-black print:bg-white print:text-black">
           {caption}
         </caption>
         <thead className="bg-slate-100 text-slate-950">
