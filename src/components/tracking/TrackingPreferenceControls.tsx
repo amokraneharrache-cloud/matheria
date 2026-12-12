@@ -11,11 +11,14 @@ export const consentLinkClass = "font-semibold text-blue-900 underline underline
 type ControlsProps = { onClose?: () => void };
 type DecisionControlsProps = ControlsProps & {
   granted: boolean;
+  onEdit: () => void;
   onSave: (granted: boolean) => boolean;
 };
 
 const feedbackText = {
   saved: "Votre choix a été enregistré.",
+  savedGranted: "Votre choix a été enregistré : mesure d’audience autorisée.",
+  savedDenied: "Votre choix a été enregistré : mesure d’audience refusée.",
   failed: CONSENT_STORAGE_ERROR,
   temporaryDenial: "Votre refus s’applique à cette page. Il n’a pas pu être mémorisé.",
 };
@@ -40,7 +43,7 @@ function rememberConfirmation(saved: boolean) {
   }
 }
 
-function Controls({ granted, onClose, onSave }: DecisionControlsProps) {
+function Controls({ granted, onClose, onEdit, onSave }: DecisionControlsProps) {
   const [enabled, setEnabled] = useState(granted);
   const Heading = onClose ? "h3" : "h2";
 
@@ -65,7 +68,10 @@ function Controls({ granted, onClose, onSave }: DecisionControlsProps) {
           role="switch"
           className="size-5 shrink-0 accent-blue-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800"
           checked={enabled}
-          onChange={(event) => setEnabled(event.target.checked)}
+          onChange={(event) => {
+            setEnabled(event.target.checked);
+            onEdit();
+          }}
         />
         Autoriser la mesure d’audience
       </label>
@@ -100,7 +106,7 @@ function Preferences({ onClose, status }: ControlsProps & { status: ReturnType<t
       // Keep this confirmation on the same history entry across the clean reload.
       if (!onClose && willReload) rememberConfirmation(true);
     });
-    setFeedback(saved ? "saved" : granted ? "failed" : "temporaryDenial");
+    setFeedback(saved ? (granted ? "savedGranted" : "savedDenied") : granted ? "failed" : "temporaryDenial");
     if (saved || !granted) onClose?.();
     return saved;
   }
@@ -108,9 +114,11 @@ function Preferences({ onClose, status }: ControlsProps & { status: ReturnType<t
   return (
     <>
       {!onClose && <p className="mb-4 text-sm font-semibold text-slate-950">{storedStatusText[storedStatus]}</p>}
-      <Controls key={status} granted={status === "granted"} onClose={onClose} onSave={handleSave} />
+      <Controls key={status} granted={status === "granted"} onClose={onClose} onEdit={() => setFeedback(null)} onSave={handleSave} />
       <p className={feedback ? "mt-3 text-sm text-slate-800" : undefined} role="status">
-        {feedback ? feedbackText[feedback] : null}
+        {feedback === "saved" && storedStatus !== "undecided" && storedStatus !== "loading"
+          ? `Votre choix a été enregistré : ${storedStatus === "granted" ? "mesure d’audience autorisée." : "mesure d’audience refusée."}`
+          : feedback ? feedbackText[feedback] : null}
       </p>
     </>
   );

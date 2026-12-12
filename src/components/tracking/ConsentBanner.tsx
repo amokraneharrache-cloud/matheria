@@ -24,6 +24,7 @@ export function ConsentBanner() {
 function Banner() {
   const [saveError, setSaveError] = useState(false);
   const [open, setOpen] = useState(false);
+  const [scrolls, setScrolls] = useState(false);
   const banner = useRef<HTMLElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
@@ -34,6 +35,8 @@ function Banner() {
     const root = document.documentElement;
     const reserveSpace = () => {
       root.style.setProperty("--consent-banner-height", `${section.getBoundingClientRect().height}px`);
+      // Only a banner that really scrolls needs a keyboard stop to be scrollable.
+      setScrolls(section.scrollHeight > section.clientHeight + 1);
     };
     reserveSpace();
     const observer = new ResizeObserver(reserveSpace);
@@ -49,8 +52,8 @@ function Banner() {
       <section
         ref={banner}
         aria-labelledby="cookie-consent-title"
-        tabIndex={0}
-        className="fixed inset-x-0 bottom-0 z-[60] max-h-[40dvh] sm:max-h-[45dvh] overflow-y-auto overscroll-contain border-t border-slate-300 bg-slate-50 shadow-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-800 print:hidden"
+        tabIndex={scrolls ? 0 : undefined}
+        className="fixed inset-x-0 bottom-0 z-[60] max-h-[60dvh] overflow-y-auto overscroll-contain border-t border-slate-300 bg-slate-50 shadow-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blue-800 print:hidden"
       >
         <div className="mx-auto max-w-5xl space-y-2 px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:pt-3">
           <p id="cookie-consent-title" className="font-bold text-slate-950">
@@ -59,8 +62,8 @@ function Banner() {
           <p className="max-w-3xl text-[0.8125rem] leading-[1.125rem] text-slate-700 sm:text-sm sm:leading-5">
             Avec votre accord, Google Analytics et ses cookies mesurent la fréquentation du site et l’usage de l’espace élève. Vous pouvez continuer sans choisir et modifier votre choix à tout moment depuis « Gérer mes cookies ». En cliquant sur « Accepter », vous confirmez avoir au moins 15 ans.
           </p>
-          <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
-            <div className="grid grid-cols-2 gap-2 sm:contents">
+          <div className="flex flex-col gap-1 min-[480px]:flex-row min-[480px]:flex-wrap min-[480px]:items-center min-[480px]:gap-3">
+            <div className="grid grid-cols-2 gap-2 min-[480px]:contents">
               <button type="button" className={`${consentButtonClass} min-w-24`} onClick={() => {
                 setSaveError(!saveAudienceConsent("granted"));
               }}>
@@ -72,7 +75,7 @@ function Banner() {
                 Refuser
               </button>
             </div>
-            <div className="flex flex-wrap items-center gap-x-3 sm:contents">
+            <div className="flex flex-wrap items-center gap-x-3 min-[480px]:contents">
               <button
                 type="button"
                 aria-haspopup="dialog"
