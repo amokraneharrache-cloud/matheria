@@ -19,7 +19,15 @@ export function trackVerifiedPurchase(purchase: VerifiedPurchase) {
   if (purchase.traffic_type === "internal" || purchase.transaction_id.startsWith("cs_test_")) {
     initializeQaTracking(true);
   }
-  trackEvent("purchase", { ...purchase, source_page: "/merci", payment_provider: "stripe" });
+  trackEvent("purchase", {
+    transaction_id: purchase.transaction_id,
+    value: purchase.value,
+    currency: purchase.currency,
+    ...(purchase.offer ? { offer: purchase.offer } : {}),
+    ...(purchase.traffic_type ? { traffic_type: purchase.traffic_type } : {}),
+    source_page: "/merci",
+    payment_provider: "stripe",
+  });
   sent.add(purchase.transaction_id);
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...previous, purchase.transaction_id].slice(-50)));
