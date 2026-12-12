@@ -47,11 +47,20 @@ CREATE TABLE access_codes (
   stripe_payment_intent_id text,
   amount_total integer,
   currency text,
+  -- NULL pour les codes historiques ou manuels dont le statut d'envoi est inconnu.
+  email_delivery_status text,
+  email_sent_at timestamptz,
+  email_provider_id text,
+  email_last_attempt_at timestamptz,
   status text NOT NULL DEFAULT 'unused',
   used_at timestamptz,
   beta_access_id uuid REFERENCES beta_access(id) ON DELETE SET NULL,
   CONSTRAINT access_codes_offer_id_check
     CHECK (offer_id IN ('pack_revision_express_bac_2027', 'pack_premiere_maths_2027')),
+  CONSTRAINT access_codes_email_delivery_status_check
+    CHECK (email_delivery_status IN ('pending', 'sent', 'failed')),
+  CONSTRAINT access_codes_email_sent_proof_check
+    CHECK (email_delivery_status IS DISTINCT FROM 'sent' OR email_sent_at IS NOT NULL),
   CONSTRAINT access_codes_status_check CHECK (status IN ('unused', 'used', 'revoked')),
   CONSTRAINT access_codes_code_not_empty CHECK (length(btrim(code)) > 0)
 );
