@@ -12,7 +12,17 @@ type SendAccessCodeEmailParams = {
   siteUrl: string;
   customerEmail?: string;
   offerId?: OfferId | null;
+  idempotencyKey?: string;
 };
+
+export function buildAccessCodeEmailIdempotencyKey(accessCodeId: string) {
+  const trimmed = accessCodeId.trim();
+  if (!trimmed) {
+    throw new Error("Identifiant de code d'accès manquant pour la clé d'idempotence Resend.");
+  }
+
+  return `access-code/${trimmed}`;
+}
 
 type SendPlanningRevisionEmailParams = {
   to: string;
@@ -208,12 +218,20 @@ L'équipe SprintMaths`;
     </div>
   `;
 
-  return getResendClient().emails.send({
+  const payload = {
     from,
     to: params.to,
     replyTo,
     subject,
     html,
     text,
-  });
+  };
+
+  if (params.idempotencyKey) {
+    return getResendClient().emails.send(payload, {
+      idempotencyKey: params.idempotencyKey,
+    });
+  }
+
+  return getResendClient().emails.send(payload);
 }

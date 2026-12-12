@@ -3,18 +3,21 @@ import { isOfferId, type OfferId } from "@/lib/serverOffers";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type AccessCodeSource = "manual" | "stripe";
+export type AccessCodeEmailDeliveryStatus = "pending" | "sent" | "failed";
 
 export type ExistingAccessCode = {
   id: string;
   code: string;
   offerId: OfferId | null;
   parentEmail: string | null;
+  createdAt: string | null;
+  emailDeliveryStatus: AccessCodeEmailDeliveryStatus | null;
+  emailSentAt: string | null;
+  emailProviderId: string | null;
+  emailLastAttemptAt: string | null;
 };
 
-export type CreatedAccessCode = {
-  id: string;
-  code: string;
-  offerId: OfferId | null;
+export type CreatedAccessCode = ExistingAccessCode & {
   alreadyExisted: boolean;
 };
 
@@ -26,10 +29,16 @@ export type CreateAccessCodeForEmailParams = {
   stripePaymentIntentId?: string | null;
   amountTotal?: number | null;
   currency?: string | null;
+  emailDeliveryStatus?: AccessCodeEmailDeliveryStatus | null;
+  emailLastAttemptAt?: string | null;
 };
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const UNIQUE_VIOLATION_CODE = "23505";
+const ACCESS_CODE_SELECT_COLUMNS =
+  "id, code, offer_id, parent_email, created_at, email_delivery_status, email_sent_at, email_provider_id, email_last_attempt_at";
+
+const VALID_EMAIL_DELIVERY_STATUSES = new Set<string>(["pending", "sent", "failed"]);
 
 function normalizeEmail(email?: string | null) {
   const trimmed = email?.trim().toLowerCase();
@@ -43,6 +52,47 @@ function normalizeCurrency(currency?: string | null) {
 
 function normalizeStoredOfferId(value: unknown): OfferId | null {
   return isOfferId(value) ? value : null;
+}
+
+function normalizeStoredString(value: unknown): string | null {
+  return typeof value === "string" && value.trim().length > 0 ? value : null;
+}
+
+export function isAccessCodeEmailDeliveryStatus(
+  value: unknown,
+): value is AccessCodeEmailDeliveryStatus {
+  return typeof value === "string" && VALID_EMAIL_DELIVERY_STATUSES.has(value);
+}
+
+function normalizeStoredEmailDeliveryStatus(
+  value: unknown,
+): AccessCodeEmailDeliveryStatus | null {
+  return isAccessCodeEmailDeliveryStatus(value) ? value : null;
+}
+
+function createSafeAccessCodeError(
+  message: string,
+  sourceError?: { code?: unknown } | null,
+): Error {
+  const error = new Error(message) as Error & { code?: string };
+  if (typeof sourceError?.code === "string" && sourceError.code.trim()) {
+    error.code = sourceError.code.trim();
+  }
+  return error;
+}
+
+function mapAccessCodeRow(row: Record<string, unknown>): ExistingAccessCode {
+  return {
+    id: row.id as string,
+    code: row.code as string,
+    offerId: normalizeStoredOfferId(row.offer_id),
+    parentEmail: normalizeStoredString(row.parent_email),
+    createdAt: normalizeStoredString(row.created_at),
+    emailDeliveryStatus: normalizeStoredEmailDeliveryStatus(row.email_delivery_status),
+    emailSentAt: normalizeStoredString(row.email_sent_at),
+    emailProviderId: normalizeStoredString(row.email_provider_id),
+    emailLastAttemptAt: normalizeStoredString(row.email_last_attempt_at),
+  };
 }
 
 export function generateAccessCodeValue() {
@@ -64,24 +114,19 @@ export async function findAccessCodeByStripeSessionId(
 
   const { data, error } = await supabaseAdmin
     .from("access_codes")
-    .select("id, code, offer_id, parent_email")
+    .select(ACCESS_CODE_SELECT_COLUMNS)
     .eq("stripe_session_id", stripeSessionId)
     .maybeSingle();
 
   if (error) {
-    throw new Error(`Impossible de vérifier l'idempotence Stripe: ${error.message}`);
+    throw createSafeAccessCodeError("Impossible de vérifier l'idempotence Stripe.", error);
   }
 
   if (!data) {
     return null;
   }
 
-  return {
-    id: data.id as string,
-    code: data.code as string,
-    offerId: normalizeStoredOfferId(data.offer_id),
-    parentEmail: typeof data.parent_email === "string" ? data.parent_email : null,
-  };
+  return mapAccessCodeRow(data as Record<string, unknown>);
 }
 
 export async function createAccessCodeForEmail(
@@ -96,6 +141,14 @@ export async function createAccessCodeForEmail(
     throw new Error("Offre d'accès non reconnue.");
   }
 
+  if (
+    params.emailDeliveryStatus !== undefined &&
+    params.emailDeliveryStatus !== null &&
+    !isAccessCodeEmailDeliveryStatus(params.emailDeliveryStatus)
+  ) {
+    throw new Error("Statut de livraison d'e-mail non reconnu.");
+  }
+
   const parentEmail = normalizeEmail(params.parentEmail);
   const stripeSessionId = params.stripeSessionId?.trim() || null;
 
@@ -103,15 +156,23 @@ export async function createAccessCodeForEmail(
     const existingCode = await findAccessCodeByStripeSessionId(stripeSessionId);
     if (existingCode) {
       return {
-        id: existingCode.id,
-        code: existingCode.code,
-        offerId: existingCode.offerId,
+        ...existingCode,
         alreadyExisted: true,
       };
     }
   }
 
   const offerField = params.offerId !== undefined ? { offer_id: params.offerId } : {};
+  const emailDeliveryFields: Record<string, string | null> = {};
+  if (params.emailDeliveryStatus !== undefined) {
+    emailDeliveryFields.email_delivery_status = params.emailDeliveryStatus;
+    if (params.emailDeliveryStatus === "pending") {
+      emailDeliveryFields.email_last_attempt_at =
+        params.emailLastAttemptAt ?? new Date(Date.now()).toISOString();
+    } else if (params.emailLastAttemptAt !== undefined) {
+      emailDeliveryFields.email_last_attempt_at = params.emailLastAttemptAt;
+    }
+  }
 
   for (let attempt = 0; attempt < 8; attempt += 1) {
     const code = generateAccessCodeValue();
@@ -123,19 +184,18 @@ export async function createAccessCodeForEmail(
         status: "unused",
         source: params.source,
         ...offerField,
+        ...emailDeliveryFields,
         stripe_session_id: stripeSessionId,
         stripe_payment_intent_id: params.stripePaymentIntentId?.trim() || null,
         amount_total: params.amountTotal ?? null,
         currency: normalizeCurrency(params.currency),
       })
-      .select("id, code, offer_id")
+      .select(ACCESS_CODE_SELECT_COLUMNS)
       .single();
 
     if (!error && data?.id && data?.code) {
       return {
-        id: data.id as string,
-        code: data.code as string,
-        offerId: normalizeStoredOfferId(data.offer_id),
+        ...mapAccessCodeRow(data as Record<string, unknown>),
         alreadyExisted: false,
       };
     }
@@ -145,9 +205,7 @@ export async function createAccessCodeForEmail(
         const existingCode = await findAccessCodeByStripeSessionId(stripeSessionId);
         if (existingCode) {
           return {
-            id: existingCode.id,
-            code: existingCode.code,
-            offerId: existingCode.offerId,
+            ...existingCode,
             alreadyExisted: true,
           };
         }
@@ -156,8 +214,129 @@ export async function createAccessCodeForEmail(
       continue;
     }
 
-    throw new Error(error?.message || "Impossible de générer le code d'accès.");
+    throw createSafeAccessCodeError("Impossible de générer le code d'accès.", error);
   }
 
   throw new Error("Collision de code répétée. Relancez la génération.");
+}
+
+export async function claimAccessCodeEmailDeliveryAttempt(params: {
+  accessCodeId: string;
+  currentStatus: "pending" | "failed";
+  previousAttemptAt: string | null;
+  attemptedAt?: string;
+}): Promise<boolean> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible de mettre à jour l'envoi.");
+  }
+
+  const attemptedAt = params.attemptedAt ?? new Date(Date.now()).toISOString();
+  let query = supabaseAdmin
+    .from("access_codes")
+    .update({
+      email_delivery_status: "pending",
+      email_last_attempt_at: attemptedAt,
+    })
+    .eq("id", params.accessCodeId)
+    .eq("email_delivery_status", params.currentStatus);
+
+  if (params.currentStatus === "pending") {
+    query =
+      params.previousAttemptAt === null
+        ? query.is("email_last_attempt_at", null)
+        : query.eq("email_last_attempt_at", params.previousAttemptAt);
+  }
+
+  const { data, error } = await query.select("id").maybeSingle();
+  if (error) {
+    throw createSafeAccessCodeError(
+      "Impossible de réserver la tentative d'envoi d'e-mail.",
+      error,
+    );
+  }
+
+  return Boolean(data?.id);
+}
+
+export async function markAccessCodeEmailSent(params: {
+  accessCodeId: string;
+  providerEmailId: string;
+  sentAt?: string;
+}): Promise<void> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible d'enregistrer l'envoi.");
+  }
+
+  const sentAt = params.sentAt ?? new Date(Date.now()).toISOString();
+  const { data, error } = await supabaseAdmin
+    .from("access_codes")
+    .update({
+      email_delivery_status: "sent",
+      email_sent_at: sentAt,
+      email_provider_id: params.providerEmailId,
+    })
+    .eq("id", params.accessCodeId)
+    .is("email_sent_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw createSafeAccessCodeError(
+      "Impossible d'enregistrer la confirmation d'envoi d'e-mail.",
+      error,
+    );
+  }
+
+  if (data?.id) {
+    return;
+  }
+
+  // Si un autre traitement a déjà enregistré la preuve du premier envoi réussi,
+  // on la préserve sans l'écraser.
+  const { data: existing, error: verifyError } = await supabaseAdmin
+    .from("access_codes")
+    .select("email_delivery_status, email_sent_at")
+    .eq("id", params.accessCodeId)
+    .maybeSingle();
+
+  if (verifyError) {
+    throw createSafeAccessCodeError(
+      "Impossible de vérifier la confirmation d'envoi d'e-mail.",
+      verifyError,
+    );
+  }
+
+  if (existing?.email_delivery_status === "sent" && existing?.email_sent_at) {
+    return;
+  }
+
+  throw createSafeAccessCodeError("Impossible d'enregistrer la confirmation d'envoi d'e-mail.");
+}
+
+export async function markAccessCodeEmailFailed(params: {
+  accessCodeId: string;
+  attemptedAt?: string;
+}): Promise<void> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible d'enregistrer l'échec.");
+  }
+
+  const attemptedAt = params.attemptedAt ?? new Date(Date.now()).toISOString();
+  const { error } = await supabaseAdmin
+    .from("access_codes")
+    .update({
+      email_delivery_status: "failed",
+      email_last_attempt_at: attemptedAt,
+    })
+    .eq("id", params.accessCodeId)
+    .eq("email_delivery_status", "pending")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw createSafeAccessCodeError("Impossible d'enregistrer l'échec d'envoi d'e-mail.", error);
+  }
 }
