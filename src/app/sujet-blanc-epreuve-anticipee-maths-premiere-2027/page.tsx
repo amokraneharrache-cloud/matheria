@@ -15,7 +15,7 @@ import { mockPart1Questions, mockPart2Exercises } from "./subjectData";
 const pagePath = "/sujet-blanc-epreuve-anticipee-maths-premiere-2027";
 const title = "Sujet blanc Maths Première 2027 corrigé (épreuve anticipée)";
 const description =
-  "Sujet blanc complet et original au format 2027 (2 h, sans calculatrice) pour la spécialité maths Première : 12 questions à réponses courtes (6 pts) et 3 exercices corrigés (14 pts).";
+  "Sujet blanc complet et original au format 2027 (2 h, sans calculatrice) pour la spécialité maths Première : 12 questions à réponses courtes (6 pts), 3 exercices corrigés (12 pts) et 2 pts de maîtrise de la langue.";
 
 const examDefinition2026Url =
   "https://www.education.gouv.fr/bo/2026/Special4/MENE2622640N";
@@ -23,6 +23,7 @@ const calendar2027Url =
   "https://www.education.gouv.fr/bo/2026/Special2/MENE2622686N";
 const specialtyProgramUrl =
   "https://www.education.gouv.fr/bo/2026/Hebdo14/MENE2602917A";
+const academicLanguageRepereUrl = "https://mathematiques.ac-normandie.fr/EAM2027";
 const languageGridUrl =
   "https://www.education.gouv.fr/sites/default/files/document/annexe-attendus-et-observables-redactionnels-520645.pdf";
 
@@ -63,7 +64,7 @@ const faqItems: FaqItem[] = [
   {
     question: "Comment sont pris en compte les 2 points de maîtrise de la langue ?",
     answer:
-      "Selon la note de service du 11 septembre 2026, 2 points sur les 20 points de l’épreuve évaluent l’orthographe, la syntaxe, la précision du lexique mathématique et l’organisation du raisonnement (annexe officielle). Ils font partie de la note sur 20 et ne s’ajoutent pas en bonus.",
+      "Selon la note de service du 11 septembre 2026, 2 points sur les 20 points de l’épreuve évaluent l’orthographe, la syntaxe, la précision du lexique mathématique et l’organisation du raisonnement (annexe officielle). Ils font partie de la note sur 20 et ne s’ajoutent pas en bonus. La note de service ne précise pas sur quelle partie ils portent ; un repère de l’inspection pédagogique régionale de Normandie (2 décembre 2026) indique qu’ils portent sur la seconde partie, notée sur 14 points dont 2 pour la langue. Ce sujet blanc applique ce repère : 6 points d’automatismes + 12 points de mathématiques + 2 points de langue, comptés une seule fois (barème indicatif SprintMaths).",
   },
   {
     question: "Quels chapitres du programme 2026 de Première spécialité sont mobilisés ici ?",
@@ -86,7 +87,7 @@ const structureRows = [
     key: "ex1",
     cells: [
       "Partie 2 — Exercice 1",
-      "5 points",
+      "4,25 points",
       "Rédaction complète",
       "Probabilités conditionnelles, probabilités totales, indépendance et variable aléatoire réelle",
     ],
@@ -95,7 +96,7 @@ const structureRows = [
     key: "ex2",
     cells: [
       "Partie 2 — Exercice 2",
-      "5 points",
+      "4,25 points",
       "Rédaction complète",
       "Dérivation, fonction exponentielle, second degré, tableau de variations, tangente et approximation linéaire",
     ],
@@ -104,9 +105,18 @@ const structureRows = [
     key: "ex3",
     cells: [
       "Partie 2 — Exercice 3",
-      "4 points",
+      "3,5 points",
       "Rédaction complète",
       "Suite arithmético-géométrique, suite auxiliaire géométrique, sens de variation et algorithme Python de seuil",
+    ],
+  },
+  {
+    key: "langue",
+    cells: [
+      "Partie 2 — Maîtrise de la langue",
+      "2 points (compris dans les 20)",
+      "Évaluée une seule fois sur l’ensemble de la copie de la partie 2",
+      "Orthographe, syntaxe, lexique, organisation du raisonnement (aucun point de langue dans le barème des questions)",
     ],
   },
 ] as const;
@@ -142,7 +152,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
         compactOnMobile
         eyebrow="Sujet blanc n° 1 · Première générale spécialité mathématiques · Format 2027"
         title="Sujet blanc corrigé — Épreuve anticipée de Maths 2027"
-        description="Un sujet complet et original de 2 heures, sans calculatrice, conforme au nouveau format de juin 2027 : 12 questions à réponses courtes sur les automatismes (6 points) puis 3 exercices indépendants (14 points), avec corrigé rédigé replié par défaut."
+        description="Un sujet complet et original de 2 heures, sans calculatrice, conforme au nouveau format de juin 2027 : 12 questions à réponses courtes sur les automatismes (6 points) puis 3 exercices indépendants (14 points pour la seconde partie : 12 points de mathématiques et 2 points de maîtrise de la langue), avec corrigé rédigé replié par défaut."
         secondaryDescription="Conçu par un professeur de mathématiques sur le programme 2026 de Première générale spécialité mathématiques (BO n° 14 du 2 avril 2026) et la note de service du 11 septembre 2026."
         ctas={[]}
       />
@@ -156,11 +166,11 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
         items={[
           { href: "#consignes", label: "Consignes et barème" },
           { href: "#partie-1", label: "Partie 1 : Automatismes (6 pts)" },
-          { href: "#exercice-1", label: "Exercice 1 (5 pts)" },
-          { href: "#exercice-2", label: "Exercice 2 (5 pts)" },
-          { href: "#exercice-3", label: "Exercice 3 (4 pts)" },
+          { href: "#exercice-1", label: "Exercice 1 (4,25 pts)" },
+          { href: "#exercice-2", label: "Exercice 2 (4,25 pts)" },
+          { href: "#exercice-3", label: "Exercice 3 (3,5 pts)" },
           { href: "#corrige", label: "Corrigé détaillé" },
-          { href: "#langue", label: "Maîtrise de la langue" },
+          { href: "#langue", label: "Maîtrise de la langue (2 pts)" },
           { href: "#faq", label: "FAQ" },
         ]}
       />
@@ -171,7 +181,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           <div id="consignes" className="scroll-mt-24 space-y-6 print:space-y-3">
             <div className="print:[&_section]:rounded-xl print:[&_section]:p-3 print:[&_section]:shadow-none print:[&_h2]:mt-1 print:[&_h2]:text-base print:[&_p]:text-xs print:[&_p]:leading-snug print:[&_.mt-4]:mt-1.5 print:[&_.space-y-3]:space-y-1">
               <QuickAnswer
-                title="2 heures · Coefficient 2 · Calculatrice interdite · 6 + 14 = 20 points"
+                title="2 heures · Coefficient 2 · Calculatrice interdite · 6 + 12 + 2 = 20 points"
                 tone="emerald"
               >
                 <p>
@@ -184,6 +194,9 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                   réponses courtes, sans justification demandée), puis rédige intégralement les
                   trois exercices de la partie 2 en phrases complètes. La maîtrise de la langue
                   est prise en compte à hauteur de 2 points sur les 20 points de l’épreuve.
+                  Ici, la partie 2 vaut 14 points : 12 points de mathématiques répartis entre
+                  les trois exercices, plus 2 points de langue notés une seule fois sur
+                  l’ensemble de la copie (barème indicatif SprintMaths).
                 </p>
               </QuickAnswer>
             </div>
@@ -214,8 +227,9 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                 <div>
                   <p className="font-bold text-blue-950 print:text-xs">2 points de maîtrise de la langue</p>
                   <p className="mt-1 text-sm leading-6 text-blue-900 print:mt-0.5 print:text-[11px] print:leading-snug">
-                    Inclus dans les 20 points : orthographe, syntaxe, vocabulaire mathématique
-                    exact et fil conducteur du raisonnement.
+                    Inclus dans les 20 points et notés une seule fois sur la partie 2 :
+                    orthographe, syntaxe, vocabulaire mathématique exact et fil conducteur du
+                    raisonnement.
                   </p>
                 </div>
               </div>
@@ -223,7 +237,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
 
             <div className="print:break-inside-avoid print:[&_div]:rounded-xl print:[&_div]:shadow-none print:[&_table]:text-[11px] print:[&_caption]:px-2.5 print:[&_caption]:py-1.5 print:[&_caption]:text-[11px] print:[&_th]:px-2.5 print:[&_th]:py-1.5 print:[&_td]:px-2.5 print:[&_td]:py-1.5 print:[&_td]:leading-snug">
               <ResourceTable
-                caption="Structure et barème indicatif du sujet blanc n° 1 (20 points)"
+                caption="Structure et barème indicatif du sujet blanc n° 1 (20 points : 6 + 12 + 2)"
                 headers={["Partie", "Barème indicatif", "Format attendu", "Notions mobilisées"]}
                 rows={[...structureRows]}
               />
@@ -276,7 +290,7 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           <div className="space-y-8 print:break-before-page print:space-y-3">
             <div className="print:break-after-avoid">
               <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-800 print:text-[11px]">
-                Énoncé · Seconde partie · 14 points (3 exercices indépendants)
+                Énoncé · Seconde partie · 14 points (12 points d’exercices + 2 points de langue)
               </p>
               <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl print:mt-0.5 print:text-lg">
                 Partie 2 — Exercices avec rédaction complète
@@ -284,8 +298,10 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               <p className="mt-3 max-w-4xl leading-7 text-slate-700 print:mt-1 print:max-w-none print:text-xs print:leading-snug">
                 Les trois exercices sont indépendants. Toute réponse doit être soigneusement
                 justifiée, en phrases complètes, avec les notations et le vocabulaire
-                mathématique attendus. Les 2 points de maîtrise de la langue sont inclus dans
-                la note globale sur 20.
+                mathématique attendus. Les trois exercices totalisent 12 points de
+                mathématiques ; les 2 points de maîtrise de la langue, inclus dans la note
+                globale sur 20, sont attribués une seule fois pour l’ensemble de la copie de
+                cette partie.
               </p>
             </div>
 
@@ -350,6 +366,8 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
             <p className="mt-3 max-w-4xl leading-7 text-slate-700">
               Une fois tes 2 heures terminées (ou exercice par exercice), déplie les corrections
               ci-dessous pour comparer ta copie avec une rédaction complète de niveau examen.
+              Les points indiqués pour chaque question sont des points de mathématiques : les
+              2 points de langue s’ajoutent une seule fois, sans être retirés des questions.
             </p>
             <div className="mt-7">
               <MockExamCorrection />
@@ -398,6 +416,29 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                 </li>
               ))}
             </ul>
+            <div className="mt-6 space-y-3 rounded-xl border border-blue-100 bg-white p-4 text-sm leading-6 text-slate-800 sm:text-base sm:leading-7">
+              <p>
+                <strong>Cadre officiel :</strong> la note de service prévoit 2 points sur 20 pour
+                la maîtrise de la langue, compris dans la note sur 20. Elle ne dit pas sur quelle
+                partie ils portent ; le repère de l’inspection pédagogique régionale de Normandie
+                (2 décembre 2026) indique la seconde partie, « notée sur 14 points dont 2 pour la
+                maîtrise de la langue ».
+              </p>
+              <p>
+                <strong>Barème indicatif SprintMaths :</strong> 6 points d’automatismes + 12
+                points de mathématiques (4,25 + 4,25 + 3,5 pour les trois exercices) + 2 points
+                de langue = 20 points. Les points affichés pour chaque question ne contiennent
+                aucun point de langue ; les 2 points se jugent une seule fois, en relisant toute
+                ta copie de la partie 2 avec les quatre critères ci-dessus. Une erreur de fond
+                coûte des points de mathématiques ; une faute de forme coûte des points de
+                langue, jamais les deux. Aucun point de langue en partie 1.
+              </p>
+              <p>
+                Exemple : 5 sur 6 en partie 1, 9 sur 12 en mathématiques de la partie 2 et 1,25
+                sur 2 en langue donnent 5 + 9 + 1,25 = 15,25 sur 20. Les répartitions par question
+                et par niveau sont des choix d’entraînement, pas un barème ministériel.
+              </p>
+            </div>
           </section>
 
           <div className="print:hidden">
@@ -441,7 +482,13 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                 label:
                   "BO spécial n° 4 du 17 septembre 2026 — définition de l’épreuve anticipée (MENE2622640N)",
                 description:
-                  "Note de service du 11 septembre 2026 : 2 h, coefficient 2, sans calculatrice, 6 points de questions à réponses courtes, 14 points d’exercices, 2 points de maîtrise de la langue sur 20.",
+                  "Note de service du 11 septembre 2026 : 2 h, coefficient 2, sans calculatrice, 6 points de questions à réponses courtes, 14 points pour la seconde partie, 2 points sur 20 pour la maîtrise de la langue (la note ne précise pas leur ventilation).",
+              },
+              {
+                href: academicLanguageRepereUrl,
+                label: "Académie de Normandie (IA-IPR) — repères sur l’épreuve anticipée 2027",
+                description:
+                  "Repère académique du 2 décembre 2026 : réponses courtes sans justification en première partie, maîtrise de la langue évaluée sur la seconde partie (14 points dont 2). Ce n’est pas un texte du BO.",
               },
               {
                 href: languageGridUrl,
@@ -471,8 +518,10 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
             <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 print:h-4 print:w-4" aria-hidden="true" />
             Ce sujet blanc est une création originale SprintMaths conçue par un professeur de
             mathématiques pour l’entraînement au format 2027. Le découpage des points par
-            question est un barème indicatif d’auto-évaluation et ne constitue pas un barème
-            ministériel.
+            question (6 + 12 + 2 = 20, dont 2 points de langue comptés une seule fois sur la
+            partie 2) est un barème indicatif d’auto-évaluation et ne constitue pas un barème
+            ministériel ; seul le cadre de la note de service (6 points, 14 points, 2 points de
+            langue sur 20) est officiel.
           </p>
         </div>
       </section>

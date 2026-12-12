@@ -223,7 +223,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
     id: "sb1-ex1",
     number: 1,
     title: "Probabilités conditionnelles, indépendance et variable aléatoire",
-    points: "5 points",
+    points: "4,25 points",
     chapters: "Probabilités conditionnelles · Formule des probabilités totales · Indépendance · Variable aléatoire réelle",
     context: [
       "Un atelier fabrique des capteurs thermiques sur deux lignes de production : la ligne A assure 60 % de la production journalière et la ligne B assure les 40 % restants.",
@@ -234,7 +234,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex1-q1",
         label: "Question 1",
-        points: "1 pt",
+        points: "0,75 pt",
         statement: "Représenter la situation par un arbre pondéré complet.",
         redaction: [
           "L’évènement contraire Ā correspond à « le capteur provient de la ligne B » et D̄ à « le capteur ne présente pas de défaut ».",
@@ -271,7 +271,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex1-q3",
         label: "Question 3",
-        points: "1 pt",
+        points: "0,75 pt",
         statement: "Un capteur prélevé au hasard présente un défaut. Calculer la probabilité exacte (sous forme de fraction irréductible) qu’il provienne de la ligne A. Les évènements A et D sont-ils indépendants ? Justifier.",
         redaction: [
           "On cherche la probabilité de A sachant D. Comme P(D) = 0,07 ≠ 0, elle est égale au quotient P(A ∩ D) / P(D) = 0,03 / 0,07 = 3/7.",
@@ -288,7 +288,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex1-q4",
         label: "Question 4",
-        points: "2 pts",
+        points: "1,75 pt",
         statement: "Chaque capteur sans défaut rapporte un bénéfice net de 10 €. Un capteur défectueux issu de la ligne A est réparé, ce qui engendre une perte nette de 20 € (résultat égal à −20 €). Un capteur défectueux issu de la ligne B est mis au rebut, ce qui engendre une perte nette de 30 € (résultat égal à −30 €). On note X la variable aléatoire égale au résultat financier (en euros) associé à un capteur choisi au hasard. a) Déterminer la loi de probabilité de X. b) Calculer l’espérance E(X) et interpréter ce résultat.",
         redaction: [
           "a) La variable aléatoire X prend trois valeurs : −30 (évènement Ā ∩ D), −20 (évènement A ∩ D) et 10 (évènement D̄).",
@@ -314,7 +314,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
     id: "sb1-ex2",
     number: 2,
     title: "Étude de fonction : dérivation, exponentielle, second degré et tangente",
-    points: "5 points",
+    points: "4,25 points",
     chapters: "Fonction exponentielle · Dérivation d’un produit · Second degré · Variations · Tangente et approximation linéaire",
     context: [
       "On considère la fonction f définie sur l’intervalle [−2 ; 4] par :",
@@ -325,7 +325,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex2-q1",
         label: "Question 1",
-        points: "1 pt",
+        points: "0,75 pt",
         statement: "Justifier que f est dérivable sur [−2 ; 4] et montrer que, pour tout x ∈ [−2 ; 4], f′(x) = (x² − 2x − 3)eˣ.",
         redaction: [
           "La fonction f est le produit de la fonction polynôme u(x) = x² − 4x + 1 et de la fonction exponentielle v(x) = eˣ, toutes deux dérivables sur ℝ donc sur [−2 ; 4]. Par produit, f est dérivable sur [−2 ; 4].",
@@ -343,7 +343,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex2-q2",
         label: "Question 2",
-        points: "1,5 pt",
+        points: "1,25 pt",
         statement: "Étudier le signe de f′(x) sur [−2 ; 4], puis dresser le tableau de variations complet de f sur [−2 ; 4] (donner les valeurs exactes des extremums et des bornes).",
         redaction: [
           "Pour tout réel x, on sait que eˣ > 0. Le signe de f′(x) sur [−2 ; 4] est donc identique à celui du polynôme du second degré P(x) = x² − 2x − 3.",
@@ -391,7 +391,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex2-q4",
         label: "Question 4",
-        points: "1,5 pt",
+        points: "1,25 pt",
         statement: "Résoudre dans [−2 ; 4] l’équation f(x) = 0 (donner les valeurs exactes simplifiées), puis en déduire le signe de f(x) sur [−2 ; 4].",
         redaction: [
           "Comme eˣ > 0 pour tout réel x, un produit s’annule si et seulement si l’autre facteur est nul : f(x) = 0 ⇔ x² − 4x + 1 = 0.",
@@ -414,7 +414,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
     id: "sb1-ex3",
     number: 3,
     title: "Suites numériques et algorithme Python",
-    points: "4 points",
+    points: "3,5 points",
     chapters: "Suites arithmético-géométriques · Suite géométrique · Sens de variation · Conjecture de limite · Algorithme de seuil en Python",
     context: [
       "Au 1er janvier 2027, une bibliothèque municipale dispose d’un fonds de 4 000 ouvrages.",
@@ -425,7 +425,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex3-q1",
         label: "Question 1",
-        points: "0,75 pt",
+        points: "0,5 pt",
         statement: "Expliquer pourquoi le modèle conduit au coefficient 0,75 dans la relation uₙ₊₁ = 0,75 uₙ + 1 500, puis calculer u₁ et u₂.",
         redaction: [
           "Retirer 25 % du stock revient à diminuer de 25 %, donc à multiplier par le coefficient multiplicateur 1 − 25/100 = 0,75. L’achat de 1 500 nouveaux ouvrages ajoute ensuite 1 500, d’où uₙ₊₁ = 0,75 uₙ + 1 500.",
@@ -443,7 +443,7 @@ export const mockPart2Exercises: readonly MockExercise[] = [
       {
         id: "sb1-ex3-q2",
         label: "Question 2",
-        points: "1,25 pt",
+        points: "1 pt",
         statement: "On définit la suite (vₙ) pour tout entier naturel n par vₙ = uₙ − 6 000. a) Calculer v₀ et montrer que la suite (vₙ) est géométrique de raison q = 0,75. b) Exprimer vₙ, puis uₙ, en fonction de n.",
         redaction: [
           "a) On a v₀ = u₀ − 6 000 = 4 000 − 6 000 = −2 000.",
