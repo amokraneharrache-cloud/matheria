@@ -41,6 +41,8 @@ CREATE TABLE access_codes (
   code text NOT NULL UNIQUE,
   parent_email text,
   source text NOT NULL DEFAULT 'manual',
+  -- NULL pour les codes créés sans offre explicite.
+  offer_id text,
   stripe_session_id text,
   stripe_payment_intent_id text,
   amount_total integer,
@@ -48,6 +50,8 @@ CREATE TABLE access_codes (
   status text NOT NULL DEFAULT 'unused',
   used_at timestamptz,
   beta_access_id uuid REFERENCES beta_access(id) ON DELETE SET NULL,
+  CONSTRAINT access_codes_offer_id_check
+    CHECK (offer_id IN ('pack_revision_express_bac_2027', 'pack_premiere_maths_2027')),
   CONSTRAINT access_codes_status_check CHECK (status IN ('unused', 'used', 'revoked')),
   CONSTRAINT access_codes_code_not_empty CHECK (length(btrim(code)) > 0)
 );
