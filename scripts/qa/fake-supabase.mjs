@@ -4,6 +4,11 @@
 import { store } from "./store.mjs";
 
 const UNIQUE_VIOLATION = "23505";
+const CHECK_VIOLATION = "23514";
+const VALID_OFFER_IDS = new Set([
+  "pack_revision_express_bac_2027",
+  "pack_premiere_maths_2027",
+]);
 
 class Query {
   constructor(table, clientMode) {
@@ -72,6 +77,9 @@ class Query {
       if (s.selectError) {
         return { data: null, error: s.selectError };
       }
+      if (this.table === "access_codes" && s.accessCodesSelectError) {
+        return { data: null, error: s.accessCodesSelectError };
+      }
       const found = this._rows().filter((r) => this._match(r));
       // Sans .single()/.maybeSingle(), Supabase renvoie un tableau de lignes.
       if (kind === null) {
@@ -128,7 +136,19 @@ class Query {
         s.leads.push(leadRow);
         return { data: { id: leadRow.id }, error: null };
       }
-      const row = { ...this._insertRow };
+      if (s.accessCodesInsertError) {
+        return { data: null, error: s.accessCodesInsertError };
+      }
+      const row = {
+        offer_id: null,
+        ...this._insertRow,
+      };
+      if (row.offer_id !== null && !VALID_OFFER_IDS.has(row.offer_id)) {
+        return {
+          data: null,
+          error: { code: CHECK_VIOLATION, message: "access_codes_offer_id_check violation" },
+        };
+      }
       if (s.accessCodes.some((r) => r.code === row.code)) {
         return { data: null, error: { code: UNIQUE_VIOLATION, message: "duplicate code" } };
       }
@@ -140,7 +160,7 @@ class Query {
       }
       row.id = "ac_" + ++s.idSeq;
       s.accessCodes.push(row);
-      return { data: { id: row.id, code: row.code }, error: null };
+      return { data: { id: row.id, code: row.code, offer_id: row.offer_id }, error: null };
     }
     return { data: null, error: null };
   }

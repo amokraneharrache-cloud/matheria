@@ -1,11 +1,12 @@
 // J122 D01 : purchase serveur GA4 (Measurement Protocol) depuis le webhook Stripe.
-// Fakes uniquement : fetch simulé, Supabase/Resend en mémoire, aucun réseau ni secret réel.
+// Fakes uniquement : fetch simulé, Stripe/Supabase/Resend en mémoire, aucun réseau ni secret réel.
 import test from "node:test";
 import assert from "node:assert/strict";
 import Stripe from "stripe";
 import { store } from "./store.mjs";
 
 const { POST } = await import("@/app/api/stripe/webhook/route");
+const { stripe } = await import("@/lib/stripe");
 const {
   buildServerPurchasePayload,
   getServerPurchaseSkipReason,
@@ -16,31 +17,58 @@ const {
 const WEBHOOK_SECRET = "whsec_qa_dummy_secret";
 const FAKE_API_SECRET = "qa_fake_mp_secret_DoNotLog";
 const EMAIL = "qa+parent@sprintmaths.test";
-const stripe = new Stripe("sk_test_dummy");
+const TERMINALE_LIVE = {
+  paymentLinkId: "plink_1Ul7jGJEQ8e94pSZpbnFfhQI",
+  priceId: "price_1Ul7hMJEQ8e94pSZWKaP9YSo",
+  productId: "prod_UPl8z5rVXSZCUM",
+};
+const TERMINALE_TEST = {
+  paymentLinkId: "plink_QaMpTerminale",
+  priceId: "price_QaMpTerminale",
+  productId: "prod_QaMpTerminale",
+};
+const stripeSigner = new Stripe("sk_test_dummy");
 let seq = 0;
 
-function liveEvent({ livemode = true, sessionId, amount = 3900, currency = "eur" } = {}) {
+function liveEvent({
+  livemode = true,
+  sessionId,
+  amount = 1900,
+  currency = "eur",
+  identity = TERMINALE_LIVE,
+} = {}) {
   seq += 1;
   const id = sessionId ?? `cs_live_J122mp${seq}`;
-  return {
-    id: `evt_${id}`,
-    type: "checkout.session.completed",
+  const session = {
+    id,
+    object: "checkout.session",
     livemode,
-    created: Math.floor(Date.now() / 1000),
-    data: {
-      object: {
-        id,
-        object: "checkout.session",
-        livemode,
-        payment_status: "paid",
-        customer: "cus_PrivateCustomer42",
-        customer_details: { email: EMAIL, name: "Parent Prive" },
-        customer_email: null,
-        payment_intent: "pi_live_Private42",
-        amount_total: amount,
-        currency,
-      },
+    mode: "payment",
+    status: "complete",
+    payment_status: "paid",
+    customer: "cus_PrivateCustomer42",
+    customer_details: { email: EMAIL, name: "Parent Prive" },
+    customer_email: null,
+    payment_intent: "pi_live_Private42",
+    amount_total: amount,
+    currency,
+    payment_link: identity.paymentLinkId,
+    line_items: {
+      has_more: false,
+      data: [{ quantity: 1, price: { id: identity.priceId, product: identity.productId } }],
     },
+  };
+  const payloadSession = { ...session };
+  delete payloadSession.line_items;
+  return {
+    event: {
+      id: `evt_${id}`,
+      type: "checkout.session.completed",
+      livemode,
+      created: Math.floor(Date.now() / 1000),
+      data: { object: payloadSession },
+    },
+    session,
   };
 }
 
@@ -50,18 +78,24 @@ function signed(eventObj) {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      "stripe-signature": stripe.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET }),
+      "stripe-signature": stripeSigner.webhooks.generateTestHeaderString({ payload, secret: WEBHOOK_SECRET }),
     },
     body: payload,
   });
 }
 
 // null = variable absente (une valeur par défaut ne s'appliquerait pas à undefined explicite sinon).
-function setEnv({ secret = FAKE_API_SECRET, vercelEnv = "production" } = {}) {
+function setEnv({
+  secret = FAKE_API_SECRET,
+  vercelEnv = "production",
+  stripeSecretKey = "sk_live_qa_dummy",
+} = {}) {
   if (secret === null) delete process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET;
   else process.env.GA4_MEASUREMENT_PROTOCOL_API_SECRET = secret;
   if (vercelEnv === null) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = vercelEnv;
+  if (stripeSecretKey === null) delete process.env.STRIPE_SECRET_KEY;
+  else process.env.STRIPE_SECRET_KEY = stripeSecretKey;
 }
 
 function captureLogs(t) {
@@ -72,15 +106,17 @@ function captureLogs(t) {
   return lines;
 }
 
-async function runWebhook(t, eventObj, fetchImpl = async () => new Response(null, { status: 204 })) {
+async function runWebhook(t, fixture, fetchImpl = async () => new Response(null, { status: 204 })) {
+  const retrieveMock = t.mock.method(stripe.checkout.sessions, "retrieve", async () => fixture.session);
   const fetchMock = t.mock.method(globalThis, "fetch", fetchImpl);
   const emailsBefore = store().emails.length;
   const codesBefore = store().accessCodes.length;
-  const response = await POST(signed(eventObj));
+  const response = await POST(signed(fixture.event));
   return {
     response,
     body: await response.json(),
     fetchMock,
+    retrieveMock,
     newEmails: store().emails.length - emailsBefore,
     newCodes: store().accessCodes.length - codesBefore,
   };
@@ -107,30 +143,57 @@ test("secret vide ou espaces -> aucun appel", async (t) => {
   assert.equal(r.fetchMock.mock.callCount(), 0);
 });
 
-test("mode test Stripe (livemode false) -> aucun appel", async (t) => {
-  setEnv();
-  const r = await runWebhook(t, liveEvent({ livemode: false, sessionId: "cs_test_J122mpTestMode" }));
-  assert.equal(r.response.status, 200);
-  assert.equal(r.newEmails, 1);
-  assert.equal(r.fetchMock.mock.callCount(), 0);
+test("mode test Stripe (livemode false) -> ignoré en production, et sans appel GA4 en preview", async (t) => {
+  setEnv({ vercelEnv: "production" });
+  const rProd = await runWebhook(
+    t,
+    liveEvent({ livemode: false, sessionId: "cs_test_J122mpTestModeProd", identity: TERMINALE_TEST }),
+  );
+  assert.equal(rProd.response.status, 200);
+  assert.deepEqual(rProd.body, { received: true, ignored: true, reason: "wrong_mode" });
+  assert.equal(rProd.newCodes, 0);
+  assert.equal(rProd.newEmails, 0);
+  assert.equal(rProd.fetchMock.mock.callCount(), 0);
+  rProd.fetchMock.mock.restore();
+  rProd.retrieveMock.mock.restore();
+
+  process.env.STRIPE_TEST_TERMINALE_PAYMENT_LINK_ID = TERMINALE_TEST.paymentLinkId;
+  process.env.STRIPE_TEST_TERMINALE_PRICE_ID = TERMINALE_TEST.priceId;
+  process.env.STRIPE_TEST_TERMINALE_PRODUCT_ID = TERMINALE_TEST.productId;
+  try {
+    setEnv({ vercelEnv: "preview", stripeSecretKey: "sk_test_dummy" });
+    const rPreview = await runWebhook(
+      t,
+      liveEvent({ livemode: false, sessionId: "cs_test_J122mpTestModePreview", identity: TERMINALE_TEST }),
+    );
+    assert.equal(rPreview.response.status, 200);
+    assert.equal(rPreview.newCodes, 1);
+    assert.equal(rPreview.newEmails, 1);
+    assert.equal(rPreview.fetchMock.mock.callCount(), 0);
+  } finally {
+    delete process.env.STRIPE_TEST_TERMINALE_PAYMENT_LINK_ID;
+    delete process.env.STRIPE_TEST_TERMINALE_PRICE_ID;
+    delete process.env.STRIPE_TEST_TERMINALE_PRODUCT_ID;
+  }
 });
 
 test("hors production (preview, développement, VERCEL_ENV absent) -> aucun appel", async (t) => {
   for (const vercelEnv of ["preview", "development", null]) {
-    setEnv({ vercelEnv });
+    setEnv({ vercelEnv, stripeSecretKey: "sk_live_qa_dummy" });
     const r = await runWebhook(t, liveEvent());
     assert.equal(r.response.status, 200);
     assert.equal(r.newEmails, 1);
     assert.equal(r.fetchMock.mock.callCount(), 0, `VERCEL_ENV=${vercelEnv}`);
     r.fetchMock.mock.restore();
+    r.retrieveMock.mock.restore();
   }
 });
 
 test("nominal -> un seul appel, URL/paramètres attendus, valeur et devise justes, aucune PII", async (t) => {
   setEnv();
   const logs = captureLogs(t);
-  const ev = liveEvent({ sessionId: "cs_live_J122mpNominal" });
-  const r = await runWebhook(t, ev);
+  const fx = liveEvent({ sessionId: "cs_live_J122mpNominal", amount: 1900 });
+  const r = await runWebhook(t, fx);
   assert.equal(r.response.status, 200);
   assert.deepEqual(r.body, { received: true, accessCodeCreated: true, duplicate: false, emailSent: true });
   assert.equal(r.newEmails, 1);
@@ -146,20 +209,20 @@ test("nominal -> un seul appel, URL/paramètres attendus, valeur et devise juste
 
   const body = JSON.parse(init.body);
   assert.match(body.client_id, /^\d+\.\d+$/);
-  assert.equal(body.client_id, pseudonymousClientId(ev.data.object.id));
-  assert.ok(!body.client_id.includes(ev.data.object.id));
+  assert.equal(body.client_id, pseudonymousClientId(fx.event.data.object.id));
+  assert.ok(!body.client_id.includes(fx.event.data.object.id));
   assert.deepEqual(body.consent, { ad_user_data: "DENIED", ad_personalization: "DENIED" });
-  assert.equal(body.timestamp_micros, ev.created * 1_000_000);
+  assert.equal(body.timestamp_micros, fx.event.created * 1_000_000);
   assert.equal(body.events.length, 1);
   const { name, params } = body.events[0];
   assert.equal(name, "purchase");
   assert.equal(params.transaction_id, "cs_live_J122mpNominal");
-  assert.equal(params.value, 39);
+  assert.equal(params.value, 19);
   assert.equal(params.currency, "EUR");
   assert.deepEqual(params.items, [{
     item_id: "pack_revision_express_bac_2027",
     item_name: "Pack Révision Express Bac Maths 2027",
-    price: 39,
+    price: 19,
     quantity: 1,
   }]);
 
@@ -175,29 +238,34 @@ test("nominal -> un seul appel, URL/paramètres attendus, valeur et devise juste
 
 test("rejeu du même évènement -> aucun second appel ni second email", async (t) => {
   setEnv();
-  const ev = liveEvent({ sessionId: "cs_live_J122mpReplay" });
-  const first = await runWebhook(t, ev);
+  const fx = liveEvent({ sessionId: "cs_live_J122mpReplay" });
+  const first = await runWebhook(t, fx);
   assert.equal(first.fetchMock.mock.callCount(), 1);
   first.fetchMock.mock.restore();
-  const replay = await runWebhook(t, ev);
+  first.retrieveMock.mock.restore();
+  const replay = await runWebhook(t, fx);
   assert.equal(replay.response.status, 200);
   assert.deepEqual(replay.body, { received: true, duplicate: true });
   assert.equal(replay.fetchMock.mock.callCount(), 0);
+  assert.equal(replay.retrieveMock.mock.callCount(), 0);
   assert.equal(replay.newEmails, 0);
   assert.equal(replay.newCodes, 0);
 });
 
 test("rejeu avec RESEND_ACCESS_CODE_ON_DUPLICATE=true -> email renvoyé mais aucun appel GA4", async (t) => {
   setEnv();
-  const ev = liveEvent({ sessionId: "cs_live_J122mpResend" });
-  (await runWebhook(t, ev)).fetchMock.mock.restore();
+  const fx = liveEvent({ sessionId: "cs_live_J122mpResend" });
+  const first = await runWebhook(t, fx);
+  first.fetchMock.mock.restore();
+  first.retrieveMock.mock.restore();
   process.env.RESEND_ACCESS_CODE_ON_DUPLICATE = "true";
   try {
-    const replay = await runWebhook(t, ev);
+    const replay = await runWebhook(t, fx);
     assert.equal(replay.response.status, 200);
     assert.equal(replay.body.duplicate, true);
     assert.equal(replay.newEmails, 1);
     assert.equal(replay.fetchMock.mock.callCount(), 0);
+    assert.equal(replay.retrieveMock.mock.callCount(), 0);
   } finally {
     delete process.env.RESEND_ACCESS_CODE_ON_DUPLICATE;
   }
@@ -243,22 +311,32 @@ test("délai dépassé -> abandon borné (≤ 3 s), webhook 200 et email envoyé
   t.diagnostic(`journal: délai dépassé -> webhook rendu en ${elapsed} ms`);
 });
 
-test("unitaire : motifs d'inertie et garde-fous de valeur", () => {
+test("unitaire : motifs d'inertie, garde-fous de valeur et libellés d'offre Terminale/Première", () => {
   const env = { GA4_MEASUREMENT_PROTOCOL_API_SECRET: "x", VERCEL_ENV: "production" };
   const ev = { livemode: true, created: 1 };
-  const s = { id: "cs_live_abc", amount_total: 3900, currency: "eur", payment_status: "paid" };
+  const s = { id: "cs_live_abc", amount_total: 1900, currency: "eur", payment_status: "paid" };
   assert.equal(getServerPurchaseSkipReason(ev, s, env), null);
   assert.equal(getServerPurchaseSkipReason(ev, s, { ...env, GA4_MEASUREMENT_PROTOCOL_API_SECRET: undefined }), "no_api_secret");
   assert.equal(getServerPurchaseSkipReason(ev, s, { ...env, VERCEL_ENV: "preview" }), "not_production");
   assert.equal(getServerPurchaseSkipReason({ ...ev, livemode: false }, s, env), "stripe_test_mode");
   assert.equal(getServerPurchaseSkipReason(ev, { ...s, id: "cs_test_abc" }, env), "invalid_transaction_id");
   assert.equal(getServerPurchaseSkipReason(ev, { ...s, payment_status: "unpaid" }, env), "not_paid");
-  for (const amount_total of [0, -1, null, 39.5]) {
+  for (const amount_total of [0, -1, null, 19.5]) {
     assert.equal(getServerPurchaseSkipReason(ev, { ...s, amount_total }, env), "invalid_amount");
   }
   assert.equal(getServerPurchaseSkipReason(ev, { ...s, currency: "usd" }, env), "unsupported_currency");
   // Remise Stripe : la valeur suit amount_total, pas le prix catalogue.
-  assert.equal(buildServerPurchasePayload(ev, { ...s, amount_total: 2900 }).events[0].params.value, 29);
+  assert.equal(buildServerPurchasePayload(ev, { ...s, amount_total: 1500 }).events[0].params.value, 15);
+  // Libellé Pack Première quand offerId est passé.
+  assert.deepEqual(
+    buildServerPurchasePayload(ev, s, Date.now(), "pack_premiere_maths_2027").events[0].params.items,
+    [{
+      item_id: "pack_premiere_maths_2027",
+      item_name: "Pack Première spécialité maths 2027",
+      price: 19,
+      quantity: 1,
+    }],
+  );
   // Évènement de plus de 71 h : pas d'horodatage rétroactif refusé par GA4.
   const old = buildServerPurchasePayload({ livemode: true, created: 1_000 }, s, 1_000_000 * 1000);
   assert.equal(old.timestamp_micros, undefined);
@@ -269,7 +347,8 @@ test("unitaire : motifs d'inertie et garde-fous de valeur", () => {
 test("unitaire : sendServerPurchaseToGa4 ne lève jamais, même si le fetch lève de façon synchrone", async () => {
   const result = await sendServerPurchaseToGa4({
     event: { livemode: true, created: Math.floor(Date.now() / 1000) },
-    session: { id: "cs_live_sync", amount_total: 3900, currency: "eur", payment_status: "paid" },
+    session: { id: "cs_live_sync", amount_total: 1900, currency: "eur", payment_status: "paid" },
+    offerId: "pack_premiere_maths_2027",
     env: { GA4_MEASUREMENT_PROTOCOL_API_SECRET: "x", VERCEL_ENV: "production" },
     fetchImpl: () => { throw new Error("sync"); },
   });

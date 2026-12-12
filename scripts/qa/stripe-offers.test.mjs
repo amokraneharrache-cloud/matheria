@@ -8,7 +8,12 @@ import {
   PACK_REVISION_EXPRESS_PRICE,
 } from "@/lib/offers";
 import { OFFERS } from "@/lib/serverOffers";
-import { resolveOfferFromStripeSession } from "@/lib/stripeOffers";
+import {
+  getStripeOfferMode,
+  getStripeTestOfferIdentities,
+  isStripeProductionEnv,
+  resolveOfferFromStripeSession,
+} from "@/lib/stripeOffers";
 
 const PREMIERE = "pack_premiere_maths_2027";
 const live = { mode: "live" };
@@ -167,4 +172,47 @@ test("une seule unité sur une liste de lignes complète est acceptée", () => {
   ]) {
     assertRejected(checkout(terminaleLive, { line_items }), live, "invalid_line_items");
   }
+});
+
+test("la configuration serveur verrouille la production en live et charge le catalogue de test hors prod", () => {
+  const fullTestEnv = {
+    VERCEL_ENV: "preview",
+    STRIPE_SECRET_KEY: "sk_test_dummy",
+    STRIPE_TEST_TERMINALE_PAYMENT_LINK_ID: terminaleTest.paymentLinkId,
+    STRIPE_TEST_TERMINALE_PRICE_ID: terminaleTest.priceId,
+    STRIPE_TEST_TERMINALE_PRODUCT_ID: terminaleTest.productId,
+    STRIPE_TEST_PREMIERE_PAYMENT_LINK_ID: premiereTest.paymentLinkId,
+    STRIPE_TEST_PREMIERE_PRICE_ID: premiereTest.priceId,
+    STRIPE_TEST_PREMIERE_PRODUCT_ID: premiereTest.productId,
+  };
+
+  assert.equal(isStripeProductionEnv({ VERCEL_ENV: "production", NODE_ENV: "development" }), true);
+  assert.equal(isStripeProductionEnv({ NODE_ENV: "production" }), true);
+  assert.equal(isStripeProductionEnv({ VERCEL_ENV: "preview", NODE_ENV: "production" }), false);
+
+  // En production, même avec une clé ou des variables de test, le mode reste strictement live.
+  assert.deepEqual(
+    getStripeOfferMode({ ...fullTestEnv, VERCEL_ENV: "production" }),
+    { mode: "live" },
+  );
+  assert.deepEqual(
+    getStripeTestOfferIdentities({ ...fullTestEnv, VERCEL_ENV: "production" }),
+    [],
+  );
+
+  // Hors production avec clé test : charge les identités complètes uniquement.
+  assert.deepEqual(getStripeOfferMode(fullTestEnv), {
+    mode: "test",
+    testIdentities: [terminaleTest, premiereTest],
+  });
+  assert.deepEqual(
+    getStripeOfferMode({ ...fullTestEnv, STRIPE_TEST_PREMIERE_PRODUCT_ID: "   " }),
+    { mode: "test", testIdentities: [terminaleTest] },
+  );
+
+  // Hors production avec clé live : bascule sur le catalogue live.
+  assert.deepEqual(
+    getStripeOfferMode({ ...fullTestEnv, STRIPE_SECRET_KEY: "sk_live_dummy" }),
+    { mode: "live" },
+  );
 });
