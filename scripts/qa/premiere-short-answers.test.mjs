@@ -26,6 +26,7 @@ const accepted = [
   ["calcul-01", " 11 / 12 "], ["calcul-04", "0.125"], ["calcul-04", "0,1250"], ["calcul-04", "1/8"],
   ["calcul-05", "27"], ["calcul-07", "8,0"],
   ["calcul-08", "1,8 × 10⁴"], ["calcul-08", "1,8*10^4"], ["calcul-08", "1,8 x 10^4"], ["calcul-08", "1.8.10^4"],
+  ["calcul-08", "1,8 × 10^{4}"], ["calcul-08", "1,8 × 10^(4)"],
   ["calcul-09", "24 images/s"], ["calcul-09", "24 images par seconde"],
   ["algebre-01", "x² + 6x + 9"], ["algebre-01", "6x + x² + 9"], ["algebre-01", "9+6x+x^2"], ["algebre-01", "x^2+6*x+9"],
   ["algebre-02", "(2x-3)(2x+3)"], ["algebre-02", "(2x+3)*(2x-3)"], ["algebre-02", "(3-2x)(-2x-3)"],
@@ -81,8 +82,10 @@ for (const [id, text] of formatOnly) {
 
 // 4. Vrais faux positifs et saisies tronquées : refusés.
 const rejected = [
-  ["calcul-01", "4/10"], ["calcul-01", "11/"], ["calcul-01", "3/4+1/6"], ["calcul-05", "(3^2*3^4)/3^3"], ["calcul-05", "3^3"],
-  ["calcul-04", "1/2^3"], ["calcul-04", "0,12"], ["calcul-08", "1,8 × 10^5"], ["calcul-08", "1,8 × 10"],
+  ["calcul-01", "4/10"], ["calcul-01", "11/"], ["calcul-01", "3/4+1/6"], ["calcul-05", "(3^2*3^4)/3^3"], ["calcul-05", "3^3"], ["calcul-05", "2700 %"],
+  ["calcul-04", "1/2^3"], ["calcul-04", "0,12"], ["calcul-04", "12,5 %"], ["calcul-08", "1,8 × 10^5"], ["calcul-08", "1,8 × 10"],
+  ["calcul-08", "1,8 × 10^{4"], ["calcul-08", "1,8 × 10^4}"], ["calcul-08", "1,8 × 10^(4"], ["calcul-08", "1,8 × 10^4)"], ["calcul-08", "1,8 × 10^{4)"],
+  ["calcul-09", "2400 %"],
   ["algebre-01", "x^2+6x+8"], ["algebre-01", "x^2+9"], ["algebre-01", "x^2+6x+9=0"], ["algebre-01", "x²+6x+"],
   ["algebre-02", "(2x-3)(2x-3)"], ["algebre-02", "(2x-3)(2x+3"], ["algebre-02", "(2x-3)(2x+3))"],
   ["algebre-03", "y = 6"], ["algebre-03", "{6"], ["algebre-03", "6}"], ["algebre-03", "x=7"],
@@ -91,15 +94,20 @@ const rejected = [
   ["algebre-07", "x>2"], ["algebre-07", "x<=2"], ["algebre-07", "[2;+inf]"], ["algebre-07", "[2;"],
   ["algebre-08", "a = E*c - b"], ["algebre-08", "a = E*c"], ["algebre-08", "b = E*c + a"], ["algebre-08", "a = E/c + b"],
   ["algebre-09", "3/2"], ["algebre-09", "±3/4"], ["algebre-09", "3/2 ; 3/2"], ["algebre-09", "-3/2 ; 3/2 ; 1"],
-  ["algebre-10", "50 W"], ["algebre-10", "e = 50 j j"],
+  ["algebre-10", "50 W"], ["algebre-10", "e = 50 j j"], ["algebre-10", "5000 %"],
   ["proportions-03", "4 %"], ["proportions-03", "baisse de -4 %"], ["proportions-03", "hausse de 4 %"],
   ["proportions-07", "-15 %"], ["proportions-08", "-25 %"], ["proportions-09", "+20 %"],
-  ["proportions-04", "150"], ["proportions-06", "6 %"],
+  ["proportions-04", "150"], ["proportions-04", "12000 %"], ["proportions-06", "6 %"], ["proportions-06", "600 %"], ["proportions-10", "3000 %"],
   ["fonctions-01", "m"], ["fonctions-02", "2"], ["fonctions-04", "y = 2x + 7"], ["fonctions-04", "y = -2x"], ["fonctions-04", "y = -2x + 7 = 0"],
   ["fonctions-06", "2"], ["fonctions-06", "-2 ; 2 ; 0"], ["fonctions-08", "x>3"], ["fonctions-08", "x<=3"],
-  ["geometrie-01", "10 m"], ["geometrie-02", "18 cm"], ["geometrie-03", "BC = 6"],
+  ["geometrie-01", "10 m"], ["geometrie-01", "1000 %"], ["geometrie-02", "18 cm"], ["geometrie-02", "1800 %"], ["geometrie-03", "BC = 6"], ["geometrie-03", "600 %"], ["geometrie-03", "600 % cm"],
   ["statistiques-01", "7"], ["probabilites-03", "20"], ["probabilites-03", "0,02"], ["probabilites-02", "4/1"],
   ["probabilites-04", "6/10 %"], ["probabilites-05", "0,3"], ["probabilites-05", "0,32 ou 0,5"],
+  // Saisies hors limites : débordement arithmétique et longueur excessive (doivent rendre « wrong » sans bloquer).
+  ["algebre-01", "(999999999999x + 999999999999)^8"],
+  ["calcul-08", "999999999999 × 10^12"],
+  ["calcul-01", "1".repeat(200)],
+  ["algebre-01", `${"x+".repeat(80)}x`],
 ];
 for (const [id, text] of rejected) assert.notEqual(verdict(id, text), "correct", `${id} ne doit pas accepter « ${text} »`);
 

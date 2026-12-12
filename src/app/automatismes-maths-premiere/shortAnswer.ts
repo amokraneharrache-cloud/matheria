@@ -22,23 +22,38 @@ const CORRECT: AnswerVerdict = { status: "correct" };
 const WRONG: AnswerVerdict = { status: "wrong" };
 const format = (note: string): AnswerVerdict => ({ status: "format", note });
 
+const MAX_INPUT_LENGTH = 120;
+
 /* ───────────────────────── Rationnels exacts ───────────────────────── */
 
 type Q = { n: number; d: number };
 
 function gcd(a: number, b: number): number {
+  if (!Number.isSafeInteger(a) || !Number.isSafeInteger(b)) {
+    throw new Error("entier hors limites");
+  }
   let x = a < 0 ? -a : a;
   let y = b < 0 ? -b : b;
   while (y !== 0) [x, y] = [y, x % y];
   return x;
 }
 function q(n: number, d: number = 1): Q {
+  if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d)) {
+    throw new Error("entier hors limites");
+  }
   if (d === 0) throw new Error("division par zéro");
   const sign = d < 0 ? -1 : 1;
   const g = gcd(n, d) || 1;
   return { n: (sign * n) / g, d: (sign * d) / g };
 }
-const qAdd = (a: Q, b: Q) => q(a.n * b.d + b.n * a.d, a.d * b.d);
+const qAdd = (a: Q, b: Q) => {
+  const left = a.n * b.d;
+  const right = b.n * a.d;
+  if (!Number.isSafeInteger(left) || !Number.isSafeInteger(right)) {
+    throw new Error("entier hors limites");
+  }
+  return q(left + right, a.d * b.d);
+};
 const qMul = (a: Q, b: Q) => q(a.n * b.n, a.d * b.d);
 const qNeg = (a: Q) => q(-a.n, a.d);
 const qInv = (a: Q) => q(a.d, a.n);
@@ -47,6 +62,9 @@ const qZero = (a: Q) => a.n === 0;
 const qCmp = (a: Q, b: Q) => {
   const l = a.n * b.d;
   const r = b.n * a.d;
+  if (!Number.isSafeInteger(l) || !Number.isSafeInteger(r)) {
+    throw new Error("entier hors limites");
+  }
   return l < r ? -1 : l > r ? 1 : 0;
 };
 
@@ -476,6 +494,8 @@ type Spec =
       units?: readonly string[];
       /** Accolades {6} / S = {6} acceptées. */
       braces?: boolean;
+      /** Écriture en pourcentage équivalent acceptée (ex. probabilités). */
+      allowPercent?: boolean;
     }
   | { kind: "percent"; value: string; signedWords?: boolean }
   | { kind: "science"; mantissa: string; exponent: number }
@@ -548,11 +568,11 @@ const SPECS: Record<string, Spec> = {
   "statistiques-02": N("12", { lhs: ["m", "moyenne"] }),
   "statistiques-03": N("4", { lhs: ["me", "médiane", "mediane"] }),
   "statistiques-04": N("9"),
-  "probabilites-01": N("0,73"),
-  "probabilites-02": N("1/4"),
-  "probabilites-03": N("0,2"),
-  "probabilites-04": N("3/5"),
-  "probabilites-05": N("0,32"),
+  "probabilites-01": N("0,73", { allowPercent: true }),
+  "probabilites-02": N("1/4", { allowPercent: true }),
+  "probabilites-03": N("0,2", { allowPercent: true }),
+  "probabilites-04": N("3/5", { allowPercent: true }),
+  "probabilites-05": N("0,32", { allowPercent: true }),
 };
 
 /* ───────────────────────── Évaluation ───────────────────────── */
@@ -592,6 +612,7 @@ function checkNumber(input: string, spec: Extract<Spec, { kind: "number" }>): An
   if (text === null) return WRONG;
   const parsed = parseNumber(text);
   if (!parsed) return WRONG;
+  if (parsed.percent && !spec.allowPercent) return WRONG;
   let value = parsed.value;
   if (parsed.percent) value = qMul(value, q(1, 100));
   if (!qEq(value, expectedQ(spec.value))) return WRONG;
@@ -646,11 +667,11 @@ function checkPercent(input: string, spec: Extract<Spec, { kind: "percent" }>): 
 
 function checkScience(input: string, spec: Extract<Spec, { kind: "science" }>): AnswerVerdict {
   const text = squash(normalizeInput(input)).replace(/\s/g, "");
-  const m = /^([+-]?\d+(?:[.,]\d+)?)(?:\*|x|\.)10\^(?:\{?(-?\d+)\}?|\((-?\d+)\))$/.exec(text);
+  const m = /^([+-]?\d+(?:[.,]\d+)?)(?:\*|x|\.)10\^(?:(-?\d+)|\{(-?\d+)\}|\((-?\d+)\))$/.exec(text);
   const expectedM = decimalToQ(spec.mantissa);
   if (m) {
     const mantissa = parseNumber(m[1]);
-    const exp = Number(m[2] ?? m[3]);
+    const exp = Number(m[2] ?? m[3] ?? m[4]);
     if (!mantissa) return WRONG;
     if (Math.abs(exp) > 12) return WRONG;
     const ten = (e: number) => (e >= 0 ? q(10 ** e) : q(1, 10 ** -e));
@@ -729,7 +750,7 @@ function checkInterval(input: string, spec: Extract<Spec, { kind: "interval" }>)
 }
 
 export function checkShortAnswer(userInput: string, question: AutomationQuestion): AnswerVerdict {
-  if (!userInput.trim()) return WRONG;
+  if (!userInput || userInput.length > MAX_INPUT_LENGTH || !userInput.trim()) return WRONG;
   const spec = SPECS[question.id];
   if (!spec) throw new Error(`Question sans spécification de correction : ${question.id}`);
   try {

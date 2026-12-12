@@ -125,14 +125,14 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
         ]}
       />
 
-      <header className="hidden px-4 pt-6 print:block">
-        <p className="text-sm font-bold uppercase tracking-wide text-black">
+      <header className="hidden px-4 pt-6 print:block print:border-b print:border-slate-300 print:px-0 print:pt-0 print:pb-2.5">
+        <p className="text-sm font-bold uppercase tracking-wide text-black print:text-xs">
           Sujet blanc n° 1 · Première générale spécialité mathématiques · Format 2027
         </p>
-        <h1 className="mt-1 text-2xl font-bold text-black">
+        <h1 className="mt-1 text-2xl font-bold text-black print:mt-0.5 print:text-xl">
           Épreuve anticipée de mathématiques — sujet blanc SprintMaths
         </h1>
-        <p className="mt-1 text-sm text-black">
+        <p className="mt-1 text-sm text-black print:mt-0.5 print:text-xs">
           Durée : 2 heures · Calculatrice interdite · 20 points · sprintmaths.com
         </p>
       </header>
@@ -166,52 +166,54 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
       />
       </div>
 
-      <section className="px-4 py-14">
-        <div className="mx-auto max-w-6xl space-y-16">
-          <div id="consignes" className="scroll-mt-24 space-y-6">
-            <QuickAnswer
-              title="2 heures · Coefficient 2 · Calculatrice interdite · 6 + 14 = 20 points"
-              tone="emerald"
-            >
-              <p>
-                <strong>Profil :</strong> Première générale — enseignement de spécialité
-                mathématiques (préparation à l’épreuve du{" "}
-                <strong>lundi 21 juin 2027, 8 h – 10 h</strong>).
-              </p>
-              <p className="text-base">
-                <strong>Consignes d’examen :</strong> traite d’abord la partie 1 (questions à
-                réponses courtes, sans justification demandée), puis rédige intégralement les
-                trois exercices de la partie 2 en phrases complètes. La maîtrise de la langue
-                est prise en compte à hauteur de 2 points sur les 20 points de l’épreuve.
-              </p>
-            </QuickAnswer>
+      <section className="px-4 py-14 print:px-0 print:py-3">
+        <div className="mx-auto max-w-6xl space-y-16 print:space-y-3">
+          <div id="consignes" className="scroll-mt-24 space-y-6 print:space-y-3">
+            <div className="print:[&_section]:rounded-xl print:[&_section]:p-3 print:[&_section]:shadow-none print:[&_h2]:mt-1 print:[&_h2]:text-base print:[&_p]:text-xs print:[&_p]:leading-snug print:[&_.mt-4]:mt-1.5 print:[&_.space-y-3]:space-y-1">
+              <QuickAnswer
+                title="2 heures · Coefficient 2 · Calculatrice interdite · 6 + 14 = 20 points"
+                tone="emerald"
+              >
+                <p>
+                  <strong>Profil :</strong> Première générale — enseignement de spécialité
+                  mathématiques (préparation à l’épreuve du{" "}
+                  <strong>lundi 21 juin 2027, 8 h – 10 h</strong>).
+                </p>
+                <p className="text-base print:text-xs">
+                  <strong>Consignes d’examen :</strong> traite d’abord la partie 1 (questions à
+                  réponses courtes, sans justification demandée), puis rédige intégralement les
+                  trois exercices de la partie 2 en phrases complètes. La maîtrise de la langue
+                  est prise en compte à hauteur de 2 points sur les 20 points de l’épreuve.
+                </p>
+              </QuickAnswer>
+            </div>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" aria-hidden="true" />
+            <div className="grid gap-4 sm:grid-cols-3 print:grid-cols-3 print:gap-2">
+              <div className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm print:gap-2 print:rounded-xl print:p-2.5 print:shadow-none">
+                <Clock className="mt-0.5 h-5 w-5 shrink-0 text-blue-800 print:h-4 print:w-4" aria-hidden="true" />
                 <div>
-                  <p className="font-bold text-slate-950">Durée : 2 heures</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                  <p className="font-bold text-slate-950 print:text-xs">Durée : 2 heures</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-600 print:mt-0.5 print:text-[11px] print:leading-snug">
                     Repère conseillé SprintMaths : environ 25 min sur la partie 1 et 1 h 35 sur
                     la partie 2 (la note de service ne fixe pas de découpage horaire).
                   </p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm">
-                <Ban className="mt-0.5 h-5 w-5 shrink-0 text-red-700" aria-hidden="true" />
+              <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 shadow-sm print:gap-2 print:rounded-xl print:p-2.5 print:shadow-none">
+                <Ban className="mt-0.5 h-5 w-5 shrink-0 text-red-700 print:h-4 print:w-4" aria-hidden="true" />
                 <div>
-                  <p className="font-bold text-red-950">Calculatrice interdite</p>
-                  <p className="mt-1 text-sm leading-6 text-red-900">
+                  <p className="font-bold text-red-950 print:text-xs">Calculatrice interdite</p>
+                  <p className="mt-1 text-sm leading-6 text-red-900 print:mt-0.5 print:text-[11px] print:leading-snug">
                     Tous les calculs sont conçus pour être menés mentalement ou posés sur la
                     copie, en valeurs exactes simplifiées.
                   </p>
                 </div>
               </div>
-              <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm">
-                <PenLine className="mt-0.5 h-5 w-5 shrink-0 text-blue-800" aria-hidden="true" />
+              <div className="flex items-start gap-3 rounded-2xl border border-blue-200 bg-blue-50 p-4 shadow-sm print:gap-2 print:rounded-xl print:p-2.5 print:shadow-none">
+                <PenLine className="mt-0.5 h-5 w-5 shrink-0 text-blue-800 print:h-4 print:w-4" aria-hidden="true" />
                 <div>
-                  <p className="font-bold text-blue-950">2 points de maîtrise de la langue</p>
-                  <p className="mt-1 text-sm leading-6 text-blue-900">
+                  <p className="font-bold text-blue-950 print:text-xs">2 points de maîtrise de la langue</p>
+                  <p className="mt-1 text-sm leading-6 text-blue-900 print:mt-0.5 print:text-[11px] print:leading-snug">
                     Inclus dans les 20 points : orthographe, syntaxe, vocabulaire mathématique
                     exact et fil conducteur du raisonnement.
                   </p>
@@ -219,11 +221,13 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               </div>
             </div>
 
-            <ResourceTable
-              caption="Structure et barème indicatif du sujet blanc n° 1 (20 points)"
-              headers={["Partie", "Barème indicatif", "Format attendu", "Notions mobilisées"]}
-              rows={[...structureRows]}
-            />
+            <div className="print:break-inside-avoid print:[&_div]:rounded-xl print:[&_div]:shadow-none print:[&_table]:text-[11px] print:[&_caption]:px-2.5 print:[&_caption]:py-1.5 print:[&_caption]:text-[11px] print:[&_th]:px-2.5 print:[&_th]:py-1.5 print:[&_td]:px-2.5 print:[&_td]:py-1.5 print:[&_td]:leading-snug">
+              <ResourceTable
+                caption="Structure et barème indicatif du sujet blanc n° 1 (20 points)"
+                headers={["Partie", "Barème indicatif", "Format attendu", "Notions mobilisées"]}
+                rows={[...structureRows]}
+              />
+            </div>
 
             <div className="space-y-2 print:hidden">
               <PrintButton label="Imprimer le sujet blanc" />
@@ -237,30 +241,30 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           {/* ÉNONCÉ — PARTIE 1 */}
           <section
             id="partie-1"
-            className="scroll-mt-24 rounded-3xl border-2 border-violet-200 bg-white p-5 shadow-sm sm:p-8"
+            className="scroll-mt-24 rounded-3xl border-2 border-violet-200 bg-white p-5 shadow-sm sm:p-8 print:break-before-page print:rounded-xl print:border print:border-slate-300 print:p-3.5 print:shadow-none"
           >
-            <p className="text-sm font-bold uppercase tracking-[0.16em] text-violet-800">
+            <p className="text-sm font-bold uppercase tracking-[0.16em] text-violet-800 print:text-[11px]">
               Énoncé · Première partie · 6 points (12 questions × 0,5 pt)
             </p>
-            <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
+            <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl print:mt-1 print:text-lg">
               Partie 1 — Automatismes (questions à réponses courtes)
             </h2>
-            <p className="mt-3 max-w-3xl leading-7 text-slate-700">
+            <p className="mt-3 max-w-3xl leading-7 text-slate-700 print:mt-1 print:max-w-none print:text-xs print:leading-snug">
               Pour chacune des 12 questions ci-dessous, écrire directement la réponse exacte et
               simplifiée sur ta feuille. Aucune justification n’est demandée pour cette première
               partie. Usage de la calculatrice interdit.
             </p>
 
-            <ol className="mt-6 grid gap-4 md:grid-cols-2">
+            <ol className="mt-6 grid gap-4 md:grid-cols-2 print:mt-3 print:grid-cols-2 print:gap-2">
               {mockPart1Questions.map((question) => (
                 <li
                   key={question.id}
-                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 print:break-inside-avoid"
+                  className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 print:break-inside-avoid print:rounded-lg print:border-slate-300 print:bg-white print:p-2.5"
                 >
-                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-violet-800">
+                  <p className="text-xs font-bold uppercase tracking-[0.12em] text-violet-800 print:text-[10px]">
                     Question {question.number} · {question.points}
                   </p>
-                  <p className="mt-2 text-base leading-7 text-slate-900 break-words">
+                  <p className="mt-2 text-base leading-7 text-slate-900 break-words print:mt-1 print:text-xs print:leading-snug">
                     {question.statement}
                   </p>
                 </li>
@@ -269,15 +273,15 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           </section>
 
           {/* ÉNONCÉ — PARTIE 2 */}
-          <div className="space-y-8">
-            <div>
-              <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-800">
+          <div className="space-y-8 print:break-before-page print:space-y-3">
+            <div className="print:break-after-avoid">
+              <p className="text-sm font-bold uppercase tracking-[0.16em] text-blue-800 print:text-[11px]">
                 Énoncé · Seconde partie · 14 points (3 exercices indépendants)
               </p>
-              <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-bold text-slate-950 sm:text-3xl print:mt-0.5 print:text-lg">
                 Partie 2 — Exercices avec rédaction complète
               </h2>
-              <p className="mt-3 max-w-4xl leading-7 text-slate-700">
+              <p className="mt-3 max-w-4xl leading-7 text-slate-700 print:mt-1 print:max-w-none print:text-xs print:leading-snug">
                 Les trois exercices sont indépendants. Toute réponse doit être soigneusement
                 justifiée, en phrases complètes, avec les notations et le vocabulaire
                 mathématique attendus. Les 2 points de maîtrise de la langue sont inclus dans
@@ -289,21 +293,23 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
               <section
                 key={exercise.id}
                 id={`exercice-${exercise.number}`}
-                className="scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:break-before-page print:shadow-none"
+                className={`scroll-mt-24 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 print:rounded-xl print:border-slate-300 print:p-3.5 print:shadow-none ${
+                  exercise.number > 1 ? "print:break-before-page" : ""
+                }`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold uppercase tracking-[0.14em] text-blue-800">
+                  <p className="text-sm font-bold uppercase tracking-[0.14em] text-blue-800 print:text-[11px]">
                     Exercice {exercise.number} · {exercise.points}
                   </p>
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900">
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-900 print:px-2 print:py-0.5 print:text-[10px]">
                     Sans calculatrice
                   </span>
                 </div>
-                <h3 className="mt-2 text-xl font-bold text-slate-950 sm:text-2xl">
+                <h3 className="mt-2 text-xl font-bold text-slate-950 sm:text-2xl print:mt-1 print:text-base">
                   {exercise.title}
                 </h3>
 
-                <div className="mt-4 space-y-3 rounded-2xl bg-slate-50 p-4 leading-7 text-slate-800 sm:p-5">
+                <div className="mt-4 space-y-3 rounded-2xl bg-slate-50 p-4 leading-7 text-slate-800 sm:p-5 print:mt-2 print:space-y-1.5 print:rounded-lg print:p-2.5 print:text-xs print:leading-snug">
                   {exercise.context.map((paragraph) => (
                     <p key={paragraph} className="break-words">
                       {paragraph}
@@ -311,20 +317,20 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                   ))}
                 </div>
 
-                <ol className="mt-6 space-y-5">
+                <ol className="mt-6 space-y-5 print:mt-2.5 print:space-y-2">
                   {exercise.questions.map((question) => (
                     <li
                       key={question.id}
-                      className="rounded-2xl border border-slate-200 p-4 sm:p-5 print:break-inside-avoid"
+                      className="rounded-2xl border border-slate-200 p-4 sm:p-5 print:break-inside-avoid print:rounded-lg print:border-slate-300 print:p-2.5"
                     >
-                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600">
+                      <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-600 print:text-[10px]">
                         {question.label} ({question.points})
                       </p>
-                      <p className="mt-2 leading-7 text-slate-900 break-words">
+                      <p className="mt-2 leading-7 text-slate-900 break-words print:mt-1 print:text-xs print:leading-snug">
                         {question.statement}
                       </p>
                       {question.codeBlock ? (
-                        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100 sm:text-sm print:overflow-visible print:whitespace-pre-wrap print:border print:border-slate-500 print:bg-white print:text-black print:break-inside-avoid">
+                        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 font-mono text-xs leading-6 text-slate-100 sm:text-sm print:mt-2 print:overflow-visible print:whitespace-pre-wrap print:rounded-lg print:border print:border-slate-500 print:bg-white print:p-2.5 print:text-[11px] print:leading-snug print:text-black print:break-inside-avoid">
                           <code>{question.codeBlock}</code>
                         </pre>
                       ) : null}
@@ -461,8 +467,8 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
           />
           </div>
 
-          <p className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <p className="flex items-start gap-3 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-950 print:break-inside-avoid print:gap-2 print:rounded-lg print:border print:border-slate-300 print:bg-white print:p-2.5 print:text-[11px] print:leading-snug print:text-slate-800">
+            <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 print:h-4 print:w-4" aria-hidden="true" />
             Ce sujet blanc est une création originale SprintMaths conçue par un professeur de
             mathématiques pour l’entraînement au format 2027. Le découpage des points par
             question est un barème indicatif d’auto-évaluation et ne constitue pas un barème
