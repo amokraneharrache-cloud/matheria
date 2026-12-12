@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useRef, useState, type FormEvent } from "react";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
+import { useTrackingImpression } from "@/components/tracking/useTrackingImpression";
 import {
   PREMIERE_WAITLIST,
   PREMIERE_WAITLIST_CONSENT_LABEL,
@@ -36,28 +37,13 @@ export function PremiereWaitlist({ sourcePage }: { sourcePage: PremiereWaitlistS
   const eventParams = waitlistEventParams(sourcePage);
   const saleOpen = isPremiereSaleOpen();
 
-  useEffect(() => {
-    const heading = headingRef.current;
+  const reportView = useCallback(
     // Vente ouverte : l’encart d’achat remplace le formulaire, rien à mesurer ici.
-    if (!heading || saleOpen) return;
+    () => (saleOpen ? true : trackEvent("lead_magnet_view", waitlistEventParams(sourcePage))),
+    [sourcePage, saleOpen],
+  );
 
-    const trackView = () => {
-      trackEvent("lead_magnet_view", waitlistEventParams(sourcePage));
-    };
-
-    if (!("IntersectionObserver" in window)) {
-      trackView();
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        observer.disconnect();
-        trackView();
-      }
-    });
-    observer.observe(heading);
-    return () => observer.disconnect();
-  }, [sourcePage, saleOpen]);
+  useTrackingImpression(headingRef, reportView, 0.1);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

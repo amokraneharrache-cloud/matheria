@@ -37,9 +37,8 @@ export default function PolitiqueConfidentialitePage() {
   return (
     <LegalPageLayout
       title="Politique de confidentialité"
-      updatedAt="10 décembre 2026"
       description="Cette politique décrit les données personnelles susceptibles d’être collectées par SprintMaths, leurs finalités, les prestataires utilisés et les droits des utilisateurs."
-      updatedAt="11 décembre 2026"
+      updatedAt="12 décembre 2026"
     >
       <LegalSection title="Responsable du traitement">
         <p>
