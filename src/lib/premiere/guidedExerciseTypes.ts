@@ -8,13 +8,19 @@ export type MathSegment =
   | { readonly kind: "strong"; readonly text: string }
   | { readonly kind: "em"; readonly text: string }
   | { readonly kind: "sup"; readonly base: string; readonly exp: string }
-  | { readonly kind: "sub"; readonly base: string; readonly sub: string }
+  | {
+      readonly kind: "sub";
+      readonly base: string;
+      readonly sub: string | MathInline;
+    }
   | {
       readonly kind: "frac";
       readonly num: MathInline;
       readonly den: MathInline;
     }
   | { readonly kind: "vec"; readonly label: string }
+  | { readonly kind: "overline"; readonly text: string }
+  | { readonly kind: "hat"; readonly text: string }
   | { readonly kind: "sqrt"; readonly content: MathInline };
 
 export type MathInline = readonly MathSegment[];

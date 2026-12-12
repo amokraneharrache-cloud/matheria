@@ -12,9 +12,9 @@ export default function AppLayout({
   children: React.ReactNode
 }) {
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 print:min-h-0 print:bg-white">
       {/* Top navigation simple pour l'app élève */}
-      <nav className="bg-white shadow-sm border-b border-slate-200">
+      <nav className="bg-white shadow-sm border-b border-slate-200 print:hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             <div className="flex-shrink-0 flex items-center">
@@ -27,7 +27,7 @@ export default function AppLayout({
         </div>
       </nav>
       
-      <main className="max-w-md mx-auto p-4 sm:p-6 lg:p-8 mt-4">
+      <main className="max-w-md mx-auto p-4 sm:p-6 lg:p-8 mt-4 print:max-w-none print:p-0 print:mt-0">
         {children}
       </main>
     </div>

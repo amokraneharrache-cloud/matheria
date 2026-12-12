@@ -35,7 +35,13 @@ function renderSegment(segment: MathSegment, key: number): React.ReactNode {
       return (
         <span key={key} className="whitespace-nowrap">
           {segment.base}
-          <sub className="text-[0.72em] leading-none">{segment.sub}</sub>
+          <sub className="text-[0.72em] leading-none">
+            {typeof segment.sub === "string" ? (
+              segment.sub
+            ) : (
+              <MathInlineText content={segment.sub} />
+            )}
+          </sub>
         </span>
       );
     case "frac":
@@ -69,6 +75,38 @@ function renderSegment(segment: MathSegment, key: number): React.ReactNode {
             →
           </span>
           <span className="leading-tight">{segment.label}</span>
+        </span>
+      );
+    case "overline":
+      return (
+        <span
+          key={key}
+          className="inline-block border-t border-current leading-none pt-[1px]"
+        >
+          {segment.text}
+        </span>
+      );
+    case "hat":
+      return (
+        <span
+          key={key}
+          className="inline-flex flex-col items-center leading-none align-baseline mx-0.5"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 6"
+            className="h-1.5 w-full -mb-0.5 text-current"
+            fill="none"
+          >
+            <path
+              d="M1.5 5L12 1L22.5 5"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <span className="leading-tight">{segment.text}</span>
         </span>
       );
     case "sqrt":

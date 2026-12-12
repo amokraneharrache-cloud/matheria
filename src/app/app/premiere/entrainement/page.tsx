@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, ChevronRight, PenLine } from "lucide-react";
+import { BookOpen, ChevronRight, FileText, PenLine } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MathInlineText } from "@/components/premiere/MathContent";
 import { getPremiereGuidedExerciseSummaries } from "@/lib/premiere/guidedExercises.server";
@@ -103,6 +103,39 @@ export default function PremiereGuidedTrainingIndexPage() {
             </CardContent>
           </Card>
         ))}
+      </section>
+
+      <section aria-label="Sujet blanc complet" className="space-y-3">
+        <Card className="border-blue-200 bg-white overflow-hidden transition-colors hover:border-blue-400">
+          <CardHeader className="p-4 sm:p-5 pb-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 font-semibold text-blue-900">
+                Sujet blanc n° 2 · Format 2027
+              </span>
+              <span className="text-slate-500 font-medium">
+                2 h · Sans calculatrice · 20 pts
+              </span>
+            </div>
+            <CardTitle className="text-base sm:text-lg leading-snug text-slate-900 pt-1">
+              Sujet blanc n° 2 — Épreuve anticipée complète
+            </CardTitle>
+            <p className="text-sm leading-5 text-slate-600 pt-0.5">
+              12 questions à réponses courtes (6 pts), 3 exercices indépendants (12 pts)
+              et 2 points de maîtrise de la langue, avec impression A4 de l’énoncé seul
+              et corrigé complet replié.
+            </p>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-5 pt-0">
+            <Link
+              href="/app/premiere/entrainement/sujet-blanc-2"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#1e3a8a] bg-white px-4 py-2.5 text-sm font-semibold text-[#1e3a8a] hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3a8a]"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              Ouvrir le sujet blanc n° 2
+              <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </CardContent>
+        </Card>
       </section>
     </div>
   );
