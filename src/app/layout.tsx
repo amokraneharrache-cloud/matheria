@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { GoogleTagManager } from "@/components/tracking/GoogleTagManager";
 import { UtmCapture } from "@/components/tracking/UtmCapture";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo";
 import { absoluteUrl, siteUrl, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_TITLE } from "@/lib/site";
@@ -57,7 +56,6 @@ export default function RootLayout({
         <JsonLd data={[websiteJsonLd(), organizationJsonLd()]} />
         {children}
         <UtmCapture />
-        <GoogleTagManager />
       </body>
     </html>
   );
