@@ -6,7 +6,7 @@ import { absoluteUrl, legalRoutes, publicSeoRoutes } from "@/lib/site";
 export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-06-14T00:00:00.000Z");
   const routeLastModified = new Map<string, Date>([
-    ["/", new Date("2026-12-12T00:00:00.000Z")],
+    ["/", new Date("2026-12-13T00:00:00.000Z")],
     ["/bac-maths-2027", new Date("2026-12-13T00:00:00.000Z")],
     ["/formules-bac-maths-terminale", new Date("2026-11-09T09:12:56.523Z")],
     ["/diagnostic", new Date("2026-08-30T00:00:00.000Z")],
@@ -42,7 +42,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/sujet-bac-maths-2024-corrige", new Date("2026-08-15T00:00:00.000Z")],
     ["/sujet-bac-maths-2025-corrige", new Date("2026-08-15T00:00:00.000Z")],
     ["/sujet-bac-maths-2026-corrige", new Date("2026-08-15T00:00:00.000Z")],
-    ["/sujet-epreuve-anticipee-maths-2026-corrige", new Date("2026-08-15T00:00:00.000Z")],
+    ["/sujet-epreuve-anticipee-maths-2026-corrige", new Date("2026-12-13T00:00:00.000Z")],
     [
       "/sujet-blanc-epreuve-anticipee-maths-premiere-2027",
       new Date("2026-12-13T00:00:00.000Z"),
@@ -50,9 +50,11 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/epreuve-anticipee-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/pack-epreuve-anticipee-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/maitrise-langue-epreuve-anticipee-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
-    ["/sujets-zero-maths-premiere", new Date("2026-08-13T00:00:00.000Z")],
+    ["/sujets-zero-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/automatismes-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
-    ["/formules-maths-premiere-specialite", new Date("2026-08-14T00:00:00.000Z")],
+    ["/formules-maths-premiere-specialite", new Date("2026-12-13T00:00:00.000Z")],
+    ["/bac-premiere-maths", new Date("2026-12-13T00:00:00.000Z")],
+    ["/programme-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/quiz-maths-premiere-specialite", new Date("2026-12-13T00:00:00.000Z")],
     [
       "/exercices-epreuve-anticipee-maths-premiere",

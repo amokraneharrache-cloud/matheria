@@ -15,21 +15,37 @@ import {
   PACK_REVISION_EXPRESS_PRICE,
   REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
+import {
+  isPremiereSaleOpen,
+  PACK_PREMIERE_EXAM_DATE_LABEL,
+  PACK_PREMIERE_OFFER_ID,
+  PACK_PREMIERE_PATH,
+  PACK_PREMIERE_PAYMENT_LINK,
+  PACK_PREMIERE_PRICE,
+} from "@/lib/premiereOffer";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
+import { PackFooterLinks } from "@/components/marketing/PackFooterLinks";
+
+const premiereSaleOpen = isPremiereSaleOpen();
+
+const homeDescription = premiereSaleOpen
+  ? `Réviser les maths du brevet au bac : mini-test gratuit de 10 questions, méthodes et exercices par chapitre, et deux packs d’entraînement en option : Pack Première (épreuve anticipée, ${PACK_PREMIERE_PRICE} €) et Pack Terminale (${PACK_REVISION_EXPRESS_PRICE} €).`
+  : "Réviser les maths du brevet au bac : mini-test gratuit de 10 questions, méthodes et exercices par chapitre, pack d'entraînement Terminale en option.";
+const homeOgDescription = premiereSaleOpen
+  ? `Mini-test gratuit, méthodes, exercices ciblés et programme par chapitre pour préparer le brevet, le bac de Première et le bac Terminale, avec deux packs d’entraînement en option : Première spécialité (épreuve anticipée) et Terminale spécialité, ${PACK_PREMIERE_PRICE} € et ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique.`
+  : "Mini-test gratuit, méthodes, exercices ciblés et programme par chapitre pour préparer le brevet, le bac de Première et le bac Terminale, avec un pack d'entraînement Terminale en option.";
 
 export const metadata: Metadata = {
   title: {
     absolute: "SprintMaths | Réviser le brevet et le bac de maths",
   },
-  description:
-    "Réviser les maths du brevet au bac : mini-test gratuit de 10 questions, méthodes et exercices par chapitre, pack d'entraînement Terminale en option.",
+  description: homeDescription,
   alternates: {
     canonical: absoluteUrl("/"),
   },
   openGraph: {
     title: "SprintMaths | Réviser le brevet et le bac de maths",
-    description:
-      "Mini-test gratuit, méthodes, exercices ciblés et programme par chapitre pour préparer le brevet, le bac de Première et le bac Terminale, avec un pack d'entraînement Terminale en option.",
+    description: homeOgDescription,
     url: absoluteUrl("/"),
     siteName: SITE_NAME,
     locale: "fr_FR",
@@ -48,6 +64,19 @@ export default function Home() {
     payment_provider: "stripe",
   };
 
+  const premiereCheckoutParams = {
+    source_page: "/",
+    offer: PACK_PREMIERE_OFFER_ID,
+    level: "premiere",
+    price: PACK_PREMIERE_PRICE,
+    currency: "EUR",
+    payment_provider: "stripe",
+  };
+  const premiereLinkClassName =
+    "flex min-h-14 w-full items-center justify-center rounded-full bg-indigo-800 px-4 py-2 text-center text-lg font-semibold text-white shadow-md transition-colors hover:bg-indigo-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-800";
+  const premiereSecondaryClassName =
+    "flex min-h-11 w-full items-center justify-center rounded-full border border-indigo-300 bg-white px-4 py-2 text-center text-sm font-bold text-indigo-950 transition-colors hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-800";
+
   const pricingCheckout = {
     href: stripePaymentLink,
     target: "_blank",
@@ -56,6 +85,7 @@ export default function Home() {
     eventName: "click_bac2027_stripe" as const,
   };
   const pricingCheckoutLabel = `Accéder au pack à ${PACK_REVISION_EXPRESS_PRICE} €`;
+  const premiereCheckoutLabel = `Accéder au pack à ${PACK_PREMIERE_PRICE} €`;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -101,6 +131,26 @@ export default function Home() {
             <p className="mx-auto max-w-2xl text-lg text-slate-600 sm:text-xl">
               Révisez le prochain contrôle et le Bac Maths 2027 avec des séances guidées de 15 minutes.
             </p>
+            {premiereSaleOpen && (
+              <p className="mx-auto mt-3 max-w-2xl text-base text-slate-700">
+                Élève de Première ?{" "}
+                <TrackedLink
+                  href={PACK_PREMIERE_PATH}
+                  eventName="click_pack_premiere_offer"
+                  eventParams={{
+                    source_page: "/",
+                    offer: PACK_PREMIERE_OFFER_ID,
+                    level: "premiere",
+                    destination_page: PACK_PREMIERE_PATH,
+                    cta_location: "home_hero_pack_premiere",
+                  }}
+                  className="font-semibold text-indigo-900 underline underline-offset-4 hover:text-indigo-700"
+                >
+                  Le Pack Première prépare l’épreuve anticipée du {PACK_PREMIERE_EXAM_DATE_LABEL}
+                </TrackedLink>
+                .
+              </p>
+            )}
           </div>
         </section>
 
@@ -116,11 +166,11 @@ export default function Home() {
             <div className="mb-8">
               <h2 className="text-3xl font-bold text-slate-900">Révisions par objectif</h2>
               <p className="mt-3 text-slate-600 text-lg">
-                Choisissez le parcours adapté à l’examen préparé : Brevet, bac
-                de Première ou Terminale spécialité maths.
+                Choisissez le parcours adapté à l’examen préparé : Brevet, épreuve
+                anticipée de Première ou bac de Terminale spécialité maths.
               </p>
             </div>
-            <div className="mb-8 grid gap-5 md:grid-cols-2">
+            <div className="mb-8 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               <Card className="border-emerald-200 bg-emerald-50/50">
                 <CardContent className="p-6">
                   <h3 className="text-xl font-bold text-slate-900">Gratuit, sans compte</h3>
@@ -141,7 +191,51 @@ export default function Home() {
                     d’entraînement, exercices guidés étape par étape, sujets
                     type bac dans le Mode Bac, plans de révision et suivi de
                     progression, pour {PACK_REVISION_EXPRESS_PRICE} € en
-                    paiement unique. Il ne couvre ni le Brevet ni la Première.
+                    paiement unique. Il ne couvre pas le Brevet.
+                  </p>
+                  <p className="mt-3">
+                    <TrackedLink
+                      href="/bac-maths-2027"
+                      eventName="click_bac2027_offer"
+                      eventParams={{
+                        source_page: "/",
+                        offer: PACK_REVISION_EXPRESS_OFFER_ID,
+                        level: "terminale",
+                        destination_page: "/bac-maths-2027",
+                        cta_location: "home_objectif_pack_terminale",
+                      }}
+                      className="font-semibold text-blue-900 underline underline-offset-4 hover:text-blue-700"
+                    >
+                      Voir le Pack Terminale
+                    </TrackedLink>
+                  </p>
+                </CardContent>
+              </Card>
+              <Card className="border-indigo-200 bg-indigo-50/50">
+                <CardContent className="p-6">
+                  <h3 className="text-xl font-bold text-slate-900">Pack Première, facultatif</h3>
+                  <p className="mt-2 text-slate-700">
+                    {premiereSaleOpen
+                      ? `Réservé à la Première générale spécialité maths : 6 exercices guidés pas à pas et 2 sujets blancs complets inédits au format 2027, pour l’épreuve anticipée du ${PACK_PREMIERE_EXAM_DATE_LABEL}, pour ${PACK_PREMIERE_PRICE} € en paiement unique.`
+                      : `Réservé à la Première générale spécialité maths, pour l’épreuve anticipée du ${PACK_PREMIERE_EXAM_DATE_LABEL} : ouverture imminente.`}{" "}
+                    Les 50 automatismes et le sujet blanc n° 1 restent gratuits.
+                    Il ne couvre pas le Brevet, qui n’a pas de pack payant.
+                  </p>
+                  <p className="mt-3">
+                    <TrackedLink
+                      href={PACK_PREMIERE_PATH}
+                      eventName="click_pack_premiere_offer"
+                      eventParams={{
+                        source_page: "/",
+                        offer: PACK_PREMIERE_OFFER_ID,
+                        level: "premiere",
+                        destination_page: PACK_PREMIERE_PATH,
+                        cta_location: "home_objectif_pack_premiere",
+                      }}
+                      className="font-semibold text-indigo-900 underline underline-offset-4 hover:text-indigo-700"
+                    >
+                      Voir le Pack Première
+                    </TrackedLink>
                   </p>
                 </CardContent>
               </Card>
@@ -188,7 +282,7 @@ export default function Home() {
                   href: "/bac-premiere-maths",
                   icon: BookOpen,
                   title: "Bac Première",
-                  text: "Automatismes, fonctions, second degré, dérivation, probabilités et sessions ciblées.",
+                  text: "Automatismes, fonctions, second degré, dérivation, probabilités et sessions ciblées, avec le Pack Première pour l’épreuve anticipée.",
                 },
                 {
                   href: "/brevet-maths",
@@ -338,8 +432,9 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Pricing Section */}
+        {/* Pricing Section : les deux packs côte à côte (empilés sur mobile, Terminale d’abord) */}
         <section id="pricing" className="relative scroll-mt-20 bg-slate-50 px-4 pb-20">
+          <div className="mx-auto grid max-w-5xl items-stretch gap-6 md:grid-cols-2">
           <OfferViewTracker
             sourcePage="/"
             offer={PACK_REVISION_EXPRESS_OFFER_ID}
@@ -347,9 +442,10 @@ export default function Home() {
             currency="EUR"
             ctaLocation="home_pricing"
           />
-          <Card className="mx-auto max-w-md border-2 border-blue-900 shadow-xl">
+          <Card className="h-full border-2 border-blue-900 shadow-xl">
             <CardContent className="space-y-3 p-4 text-center sm:p-8">
               <h2 className="text-2xl font-bold leading-tight text-slate-900">{PACK_REVISION_EXPRESS_LABEL}</h2>
+              <p className="text-sm font-semibold text-blue-900">Terminale spécialité maths · Bac 2027</p>
               <p className="text-5xl font-extrabold text-slate-900">{PACK_REVISION_EXPRESS_PRICE} €</p>
               <p className="text-sm font-medium text-slate-600">Paiement unique, sans abonnement.</p>
               <p className="text-sm font-bold text-emerald-900">
@@ -422,6 +518,88 @@ export default function Home() {
               )}
             </CardContent>
           </Card>
+
+          <Card className="relative h-full border-2 border-indigo-800 shadow-xl">
+            <OfferViewTracker
+              sourcePage="/"
+              offer={PACK_PREMIERE_OFFER_ID}
+              price={PACK_PREMIERE_PRICE}
+              currency="EUR"
+              ctaLocation="home_pricing_premiere"
+            />
+            <CardContent className="space-y-3 p-4 text-center sm:p-8">
+              <h2 className="text-2xl font-bold leading-tight text-slate-900">Pack Première spécialité</h2>
+              <p className="text-sm font-semibold text-indigo-900">
+                Épreuve anticipée de maths · {PACK_PREMIERE_EXAM_DATE_LABEL}
+              </p>
+              <p className="text-5xl font-extrabold text-slate-900">{PACK_PREMIERE_PRICE} €</p>
+              <p className="text-sm font-medium text-slate-600">Paiement unique, sans abonnement.</p>
+              <p className="text-sm font-bold text-emerald-900">
+                Remboursement intégral sans condition sous {REFUND_WINDOW_DAYS} jours.
+              </p>
+              <p className="text-sm text-slate-600">
+                Accès jusqu&apos;à la fin de l&apos;épreuve anticipée ({PACK_PREMIERE_EXAM_DATE_LABEL}).
+              </p>
+              {premiereSaleOpen && (
+                <>
+                  <TrackedLink
+                    href={PACK_PREMIERE_PAYMENT_LINK}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    eventName="click_pack_premiere_stripe"
+                    eventParams={{
+                      ...premiereCheckoutParams,
+                      destination_page: "stripe_checkout",
+                      cta_location: "home_pricing_premiere",
+                    }}
+                    className={premiereLinkClassName}
+                  >
+                    {premiereCheckoutLabel}
+                  </TrackedLink>
+                  <p className="text-xs font-medium text-slate-500">
+                    Paiement sécurisé par Stripe. Paiement unique, sans abonnement.
+                  </p>
+                </>
+              )}
+              <TrackedLink
+                href={PACK_PREMIERE_PATH}
+                eventName="click_pack_premiere_offer"
+                eventParams={{
+                  source_page: "/",
+                  offer: PACK_PREMIERE_OFFER_ID,
+                  level: "premiere",
+                  destination_page: PACK_PREMIERE_PATH,
+                  cta_location: "home_pricing_premiere_detail",
+                }}
+                className={premiereSaleOpen ? premiereSecondaryClassName : premiereLinkClassName}
+              >
+                {premiereSaleOpen ? "Voir le détail du Pack Première" : "Voir le Pack Première (ouverture imminente)"}
+              </TrackedLink>
+
+              <GuaranteeNote offer="premiere" sourcePage="/" variant="compact" />
+
+              <div className="space-y-4 border-t border-slate-200 pt-4">
+                <p className="text-slate-600">
+                  Conçu par un professeur de mathématiques pour la Première générale spécialité maths. Aucune garantie de note ; le Brevet n&apos;a pas de pack payant.
+                </p>
+                <ul className="space-y-4 text-left">
+                  <li className="flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                    <span>6 exercices guidés pas à pas (30 étapes), avec 2 indices progressifs par étape</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                    <span>2 sujets blancs complets et inédits (n° 2 et n° 3) au format 2027, avec corrigés et barème sur 20</span>
+                  </li>
+                  <li className="flex items-center gap-3">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />
+                    <span>Les 50 automatismes et le sujet blanc n° 1 restent gratuits, sans compte : à essayer avant d&apos;acheter</span>
+                  </li>
+                </ul>
+              </div>
+            </CardContent>
+          </Card>
+          </div>
         </section>
 
         <section id="transparence" className="px-4 py-12 bg-slate-50">
@@ -464,7 +642,8 @@ export default function Home() {
             <div className="space-y-6">
               {[
                 { q: "Mon enfant est très en difficulté, est-ce adapté ?", a: "SprintMaths est conçu par un professeur de mathématiques pour installer une méthode d'entraînement autonome. Le mini-test gratuit de 10 questions (sans carte bancaire) donne un premier repère sur cinq domaines et propose des ressources gratuites pour les points à consolider. L'outil complète le cours du lycée sans remplacer l'accompagnement individualisé d'un professeur." },
-                { q: "Dois-je payer un abonnement tous les mois ?", a: `Non. Le Pack Révision Express Bac Maths 2027 coûte ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement. Le remboursement intégral est possible sans condition, sur simple demande dans les ${REFUND_WINDOW_DAYS} jours suivant l'achat.` },
+                { q: "Dois-je payer un abonnement tous les mois ?", a: `Non. Le Pack Révision Express Bac Maths 2027 (Terminale) coûte ${PACK_REVISION_EXPRESS_PRICE} € en paiement unique, sans abonnement.${premiereSaleOpen ? ` Le Pack Première (épreuve anticipée) coûte ${PACK_PREMIERE_PRICE} € en paiement unique, lui aussi sans abonnement.` : ""} Le remboursement intégral est possible sans condition, sur simple demande dans les ${REFUND_WINDOW_DAYS} jours suivant l'achat.` },
+                { q: "Quel pack choisir : Première ou Terminale ?", a: premiereSaleOpen ? "Le Pack Première prépare l'épreuve anticipée de mathématiques de la Première générale spécialité maths. Le Pack Terminale prépare le bac de Terminale spécialité maths. Le Brevet n'a pas de pack payant : le mini-test et les ressources gratuites restent accessibles sans compte." : "Le Pack Terminale prépare le bac de Terminale spécialité maths. Le Brevet et la Première n'ont pas encore de pack payant : le mini-test et les ressources gratuites restent accessibles sans compte." },
                 { q: "Sur quels supports ça fonctionne ?", a: "SprintMaths est une application web accessible directement depuis le navigateur de n'importe quel smartphone, tablette ou ordinateur." }
               ].map((faq) => (
                 <Card key={faq.q} className="border border-slate-200">
@@ -508,6 +687,10 @@ export default function Home() {
             <span className="font-bold text-white">SprintMaths</span>
           </div>
           <p className="mb-4">© {new Date().getFullYear()} SprintMaths. Tous droits réservés.</p>
+          <PackFooterLinks
+            className="mb-3 gap-4 sm:gap-6"
+            linkClassName="font-semibold hover:text-white transition-colors"
+          />
           <LegalFooterLinks
             className="gap-4 sm:gap-6"
             linkClassName="hover:text-white transition-colors"

@@ -15,6 +15,7 @@ import {
   QuickAnswer,
   StaticFaq,
 } from "@/components/marketing/J42SeoBlocks";
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { PrintButton } from "@/components/marketing/PrintButton";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -602,6 +603,7 @@ export default function FormulesMathsPremiereSpecialitePage() {
           secondaryDescription="Le périmètre suit le programme officiel publié au BO du 2 avril 2026. Le logarithme et les formules trigonométriques d’addition, non exigés en Première, ne sont pas ajoutés."
           ctas={[]}
         />
+        <PremiereWaitlist sourcePage={pagePath} />
         <ResourceToc
           label="Sommaire de la fiche de formules de Première"
           items={[

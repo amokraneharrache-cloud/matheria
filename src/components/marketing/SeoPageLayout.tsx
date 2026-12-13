@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ReactNode } from "react";
 import { LegalFooterLinks } from "@/components/legal/LegalFooterLinks";
+import { PackFooterLinks } from "@/components/marketing/PackFooterLinks";
 import { UrgencyBanner } from "@/components/marketing/UrgencyBanner";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 
@@ -68,8 +69,12 @@ export function SeoPageLayout({
           <p className="mt-4">
             Révisions de maths pour le brevet, le bac de Première et le bac Terminale.
           </p>
-          <LegalFooterLinks
+          <PackFooterLinks
             className="mt-5 gap-4 sm:gap-6"
+            linkClassName="font-semibold hover:text-white transition-colors"
+          />
+          <LegalFooterLinks
+            className="mt-3 gap-4 sm:gap-6"
             linkClassName="hover:text-white transition-colors"
           />
         </div>

@@ -9,6 +9,7 @@ import {
   type CorrectedExercise,
 } from "@/components/marketing/J41SeoBlocks";
 import { OfficialSources, QuickAnswer, StaticFaq } from "@/components/marketing/J42SeoBlocks";
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, faqJsonLd, type FaqItem } from "@/lib/seo";
@@ -147,6 +148,8 @@ export default function SujetsZeroMathsPremierePage() {
         secondaryDescription="Les sujets ne sont pas recopiés ici et aucun PDF n’est réhébergé. Les corrigés proposés sont pédagogiques et originaux : ils ne sont pas des corrigés officiels d’Éduscol."
         ctas={[]}
       />
+
+      <PremiereWaitlist sourcePage={pagePath} />
 
       <ResourceToc
         label="Sommaire des sujets zéro de maths Première"

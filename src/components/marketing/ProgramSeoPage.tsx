@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, Flag, Target } from "lucide-react";
 import { getProgram, ProgramGoal } from "@/data/programs";
 import { InternalLinks } from "@/components/marketing/InternalLinks";
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { SeoCta } from "@/components/marketing/SeoCta";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
@@ -175,6 +176,8 @@ export function ProgramSeoPage({ goal, h1, intro }: ProgramSeoPageProps) {
           </div>
         </div>
       </section>
+
+      {goal === "bac-premiere" && <PremiereWaitlist sourcePage="/programme-maths-premiere" />}
 
       <section className="px-4 py-14">
         <div className="mx-auto max-w-5xl space-y-10">

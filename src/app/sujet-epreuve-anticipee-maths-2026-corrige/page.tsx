@@ -5,6 +5,7 @@ import { ChapterHero, ChapterInternalLinks } from "@/components/marketing/Chapte
 import { ResourceTable, ResourceToc } from "@/components/marketing/J41SeoBlocks";
 import { OfficialSources, QuickAnswer, StaticFaq } from "@/components/marketing/J42SeoBlocks";
 import { OfficialExamCorrection, OfficialPdfLink } from "@/components/marketing/OfficialExamCorrection";
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd, faqJsonLd, type FaqItem } from "@/lib/seo";
@@ -57,6 +58,8 @@ export default function SujetEpreuveAnticipeeMaths2026CorrigePage() {
         secondaryDescription="Cette page ne mélange pas le sujet sans spécialité, les sujets de voie technologique ni les sujets zéro. Correction proposée par SprintMaths à partir du sujet officiel, sans statut de corrigé ministériel."
         ctas={[]}
       />
+
+      <PremiereWaitlist sourcePage={pagePath} />
 
       <ResourceToc label="Sommaire du sujet anticipé 2026" items={[
         { href: "#repere", label: "Repères officiels" }, { href: "#analyse", label: "Analyse du sujet" }, { href: "#qcm", label: "8 QCM corrigés" }, { href: "#exercices", label: "3 exercices corrigés" }, { href: "#lecons", label: "Leçons utiles" }, { href: "#faq", label: "FAQ" },

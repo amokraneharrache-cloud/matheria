@@ -12,6 +12,11 @@ export const premiereWaitlistLocations = {
   "/pack-epreuve-anticipee-maths-premiere": "pack_premiere_page_liste",
   "/sujet-blanc-epreuve-anticipee-maths-premiere-2027": "sujet_blanc_premiere_2027_liste",
   "/maitrise-langue-epreuve-anticipee-maths-premiere": "maitrise_langue_premiere_liste",
+  "/bac-premiere-maths": "bac_premiere_maths_liste",
+  "/programme-maths-premiere": "programme_premiere_liste",
+  "/formules-maths-premiere-specialite": "formules_premiere_liste",
+  "/sujet-epreuve-anticipee-maths-2026-corrige": "sujet_anticipee_2026_liste",
+  "/sujets-zero-maths-premiere": "sujets_zero_premiere_liste",
 } as const;
 
 export type PremiereWaitlistSource = keyof typeof premiereWaitlistLocations;

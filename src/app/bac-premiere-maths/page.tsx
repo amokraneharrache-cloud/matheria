@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BarChart3, CalendarDays, CheckCircle2, FunctionSquare, Percent, Sigma } from "lucide-react";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { InternalLinks } from "@/components/marketing/InternalLinks";
+import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { SeoCta } from "@/components/marketing/SeoCta";
 import { SeoFaq } from "@/components/marketing/SeoFaq";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
@@ -108,6 +109,8 @@ export default function BacPremiereMathsPage() {
           </div>
         </div>
       </section>
+
+      <PremiereWaitlist sourcePage={pagePath} />
 
       <section className="px-4 py-14">
         <div className="mx-auto max-w-6xl space-y-14">

@@ -11,6 +11,7 @@ import { REFUND_WINDOW_DAYS } from "@/lib/offers";
 import {
   isPremiereSaleOpen,
   PACK_PREMIERE_LABEL,
+  PACK_PREMIERE_OFFER_ID,
   PACK_PREMIERE_PATH,
   PACK_PREMIERE_PAYMENT_LINK,
   PACK_PREMIERE_PRICE,
@@ -169,7 +170,7 @@ test("pack-premiere: partage parent adapté à la page, Terminale inchangé", ()
   assert.equal(buildShareParentMessage().includes(PACK_PREMIERE_LABEL), false);
 });
 
-test("pack-premiere: route dans le sitemap et la liste d’alerte, lien depuis les 4 pages Première", async () => {
+test("pack-premiere: route dans le sitemap et la liste d’alerte, lien depuis les pages Première", async () => {
   assert.ok(publicSeoRoutes.includes(PACK_PREMIERE_PATH));
   assert.ok(Object.hasOwn(premiereWaitlistLocations, PACK_PREMIERE_PATH));
 
@@ -198,6 +199,56 @@ test("pack-premiere: PremiereWaitlist devient un encart d’achat quand la vente
   // L’API de la liste d’alerte reste appelée par le formulaire (mode fermé) : compatibilité conservée.
   assert.ok(waitlistSrc.includes('"/api/leads/planning"'));
   assert.ok(waitlistSrc.includes("leadMagnet: PREMIERE_WAITLIST"));
+});
+
+test("pack-premiere: identifiant d’offre unique, partagé entre affichage public et serveur", async () => {
+  assert.equal(PACK_PREMIERE_OFFER_ID, "pack_premiere_maths_2027");
+  const serverSrc = await readFile("src/lib/serverOffers.ts", "utf8");
+  assert.ok(serverSrc.includes("PACK_PREMIERE_OFFER_ID,") && serverSrc.includes('from "@/lib/premiereOffer"'));
+  assert.equal(/const PACK_PREMIERE_OFFER_ID\b/.test(serverSrc), false, "pas de second point de vérité");
+  const nav = await readFile("src/lib/accessNavigation.ts", "utf8");
+  assert.ok(nav.includes(`"${PACK_PREMIERE_OFFER_ID}"`));
+  for (const file of ["src/lib/premiereOffer.ts", "src/lib/serverOffers.ts", "src/app/page.tsx"]) {
+    assert.equal((await readFile(file, "utf8")).includes("pack_premiere_epreuve_anticipee_2027"), false, file);
+  }
+});
+
+test("pack-premiere: les 5 pages Première restantes portent l’encart et sont dans la liste et le sitemap", async () => {
+  const pages = [
+    "/bac-premiere-maths",
+    "/programme-maths-premiere",
+    "/formules-maths-premiere-specialite",
+    "/sujet-epreuve-anticipee-maths-2026-corrige",
+    "/sujets-zero-maths-premiere",
+  ];
+  const sitemapSrc = await readFile("src/app/sitemap.ts", "utf8");
+  for (const route of pages) {
+    assert.ok(Object.hasOwn(premiereWaitlistLocations, route), `${route} dans premiereWaitlistLocations`);
+    assert.ok(publicSeoRoutes.includes(route), `${route} dans le sitemap`);
+    assert.ok(sitemapSrc.includes(`["${route}", new Date("2026-12-13T00:00:00.000Z")]`), `${route} lastmod 13/12`);
+    const file = route === "/programme-maths-premiere"
+      ? "src/components/marketing/ProgramSeoPage.tsx"
+      : `src/app${route}/page.tsx`;
+    const src = await readFile(file, "utf8");
+    assert.ok(src.includes("<PremiereWaitlist sourcePage="), `${route} doit porter PremiereWaitlist`);
+  }
+  assert.ok(sitemapSrc.includes('["/", new Date("2026-12-13T00:00:00.000Z")]'));
+});
+
+test("accueil: les deux packs sont exposés avec leurs liens Stripe séparés et gardés", async () => {
+  const home = await readFile("src/app/page.tsx", "utf8");
+  assert.equal(home.includes("buy.stripe.com"), false, "aucun lien de paiement en dur");
+  assert.ok(home.includes("PACK_REVISION_EXPRESS_PAYMENT_LINK"));
+  assert.ok(home.includes("href={PACK_PREMIERE_PAYMENT_LINK}"));
+  assert.ok(home.includes("{premiereSaleOpen && ("), "le bouton Stripe Première est derrière isPremiereSaleOpen()");
+  assert.ok(home.includes("isPremiereSaleOpen()"));
+  assert.ok(home.includes("PACK_PREMIERE_PATH"));
+  assert.equal(home.includes("ni la Première"), false, "plus de phrase niant un pack Première");
+  assert.equal(/\b19 ?€/.test(home), false, "aucun prix en dur");
+  assert.equal(/39\s?€/.test(home), false);
+  const footer = await readFile("src/components/marketing/PackFooterLinks.tsx", "utf8");
+  assert.ok(footer.includes("PACK_PREMIERE_PATH"));
+  assert.ok((await readFile("src/components/marketing/SeoPageLayout.tsx", "utf8")).includes("<PackFooterLinks"));
 });
 
 const baseUrl = process.env.PACK_PREMIERE_BASE_URL;
