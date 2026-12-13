@@ -5,10 +5,16 @@ import {
   PACK_REVISION_EXPRESS_PRICE,
   REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
+import {
+  isPremiereSaleOpen,
+  PACK_PREMIERE_EXAM_DATE_LABEL,
+  PACK_PREMIERE_LABEL,
+  PACK_PREMIERE_PRICE,
+} from "@/lib/premiereOffer";
 import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
 
 const pagePath = "/remboursement";
-const description = `Remboursement intégral sans condition sur simple demande pendant ${REFUND_WINDOW_DAYS} jours suivant l’achat du Pack Révision Express SprintMaths.`;
+const description = `Remboursement intégral sans condition sur simple demande pendant ${REFUND_WINDOW_DAYS} jours suivant l’achat d’un pack numérique SprintMaths (Terminale ou Première).`;
 
 export const metadata: Metadata = {
   title: "Politique de remboursement",
@@ -30,25 +36,29 @@ export const metadata: Metadata = {
 };
 
 export default function RemboursementPage() {
+  const premiereOpen = isPremiereSaleOpen();
+  const premiereExamDate = PACK_PREMIERE_EXAM_DATE_LABEL.replace(/^lundi /, "");
   return (
     <LegalPageLayout
       title="Politique de remboursement"
-      description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat du Pack Révision Express SprintMaths."
-      updatedAt="11 décembre 2026"
+      description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat d’un pack numérique SprintMaths (Terminale ou Première)."
+      updatedAt="13 décembre 2026"
     >
       <LegalSection
         title={`Remboursement sans condition pendant ${REFUND_WINDOW_DAYS} jours`}
       >
         <p>
-          Le remboursement intégral du {PACK_REVISION_EXPRESS_LABEL}, sans
-          condition et sans motif, est possible pendant {REFUND_WINDOW_DAYS}{" "}
+          Le remboursement intégral de chaque pack ({PACK_REVISION_EXPRESS_LABEL}{" "}
+          et {PACK_PREMIERE_LABEL}), sans condition et sans motif, est possible pendant {REFUND_WINDOW_DAYS}{" "}
           jours suivant l’achat, sur simple demande adressée à {CONTACT_EMAIL}.
           Ce délai correspond au droit légal de rétractation prévu par le Code
           de la consommation.
         </p>
         <p>
           Pour nous aider à retrouver le paiement, vous pouvez indiquer
-          l’adresse e-mail utilisée lors de l’achat. Le remboursement est
+          l’adresse e-mail utilisée lors de l’achat et, si vous avez acheté les
+          deux packs, le pack ou le code concerné : chaque pack se rembourse
+          séparément. Le remboursement est
           effectué par le même moyen de paiement que celui utilisé pour l’achat,
           au plus tard {REFUND_WINDOW_DAYS} jours après réception de votre
           demande. L’usage normal du service pendant ce délai n’exclut pas le
@@ -56,9 +66,19 @@ export default function RemboursementPage() {
           remboursement.
         </p>
         <p>
-          Le prix public du pack est de {PACK_REVISION_EXPRESS_PRICE} € TTC, en
-          paiement unique. L’accès est valable jusqu’à la fin des épreuves du
-          baccalauréat 2027.
+          Le prix public du {PACK_REVISION_EXPRESS_LABEL} est de{" "}
+          {PACK_REVISION_EXPRESS_PRICE} € TTC, en paiement unique ; son accès
+          est valable jusqu’à la fin des épreuves du baccalauréat 2027. Le prix
+          public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} € TTC, en
+          paiement unique ; son accès est valable jusqu’à la fin de l’épreuve
+          anticipée de mathématiques du {premiereExamDate}.
+        </p>
+        <p>
+          Cette politique s’applique à chaque pack dès son ouverture à la vente
+          sur le site.{" "}
+          {premiereOpen
+            ? `Le ${PACK_PREMIERE_LABEL} est disponible à la vente.`
+            : `Le ${PACK_PREMIERE_LABEL} est en ouverture prochaine : il ne peut pas encore être acheté.`}
         </p>
       </LegalSection>
 

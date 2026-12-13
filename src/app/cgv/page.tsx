@@ -6,6 +6,12 @@ import {
   REFUND_WINDOW_DAYS,
 } from "@/lib/offers";
 import {
+  isPremiereSaleOpen,
+  PACK_PREMIERE_EXAM_DATE_LABEL,
+  PACK_PREMIERE_LABEL,
+  PACK_PREMIERE_PRICE,
+} from "@/lib/premiereOffer";
+import {
   absoluteUrl,
   CONTACT_EMAIL,
   LEGAL_ENTITY_ADDRESS,
@@ -20,7 +26,7 @@ const pagePath = "/cgv";
 export const metadata: Metadata = {
   title: "Conditions générales de vente",
   description:
-    `Conditions générales de vente du Pack Révision Express SprintMaths : prix, paiement, accès, droit de rétractation de ${REFUND_WINDOW_DAYS} jours et remboursement.`,
+    `Conditions générales de vente des packs numériques SprintMaths (Terminale et Première) : prix, paiement, accès, droit de rétractation de ${REFUND_WINDOW_DAYS} jours et remboursement.`,
   alternates: {
     canonical: absoluteUrl(pagePath),
   },
@@ -28,7 +34,7 @@ export const metadata: Metadata = {
     images: [{ url: "/opengraph-image.png", width: 1200, height: 630, alt: "SprintMaths — Exercices corrigés et méthodes de maths, avec une courbe stylisée sur fond bleu." }],
     title: `Conditions générales de vente | ${SITE_NAME}`,
     description:
-      "Conditions applicables à l’achat du Pack Révision Express SprintMaths.",
+      "Conditions applicables à l’achat des packs numériques SprintMaths.",
     url: absoluteUrl(pagePath),
     type: "website",
   },
@@ -39,11 +45,13 @@ export const metadata: Metadata = {
 };
 
 export default function CgvPage() {
+  const premiereOpen = isPremiereSaleOpen();
+  const premiereExamDate = PACK_PREMIERE_EXAM_DATE_LABEL.replace(/^lundi /, "");
   return (
     <LegalPageLayout
       title="Conditions générales de vente"
-      description="Ces conditions générales de vente encadrent l’achat du Pack Révision Express SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="11 décembre 2026"
+      description="Ces conditions générales de vente encadrent l’achat des packs numériques SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
+      updatedAt="13 décembre 2026"
     >
       <LegalSection title="Vendeur">
         <p>
@@ -63,27 +71,49 @@ export default function CgvPage() {
         </p>
       </LegalSection>
 
-      <LegalSection title="Produit vendu">
+      <LegalSection title="Produits vendus">
         <p>
-          Le produit vendu est le {PACK_REVISION_EXPRESS_LABEL}. Il donne accès
-          à une web app de révision en mathématiques comprenant notamment des
-          exercices, corrections, méthodes, plans de révision et outils de suivi
-          selon le périmètre disponible au moment de l’achat.
+          SprintMaths propose deux offres numériques, vendues séparément :
+        </p>
+        <ul className="list-disc space-y-1 pl-5">
+          <li>
+            le {PACK_REVISION_EXPRESS_LABEL} (Terminale spécialité
+            mathématiques) ;
+          </li>
+          <li>
+            le {PACK_PREMIERE_LABEL} (Première générale, spécialité
+            mathématiques).
+          </li>
+        </ul>
+        <p>
+          Chaque pack donne accès à une web app de révision en mathématiques
+          comprenant notamment des exercices, corrections, méthodes et outils de
+          suivi, selon le périmètre disponible au moment de l’achat et décrit
+          sur la page de présentation du pack.
         </p>
         <p>
-          Le service est fourni sous forme numérique. Il n’y a pas de livraison
-          physique.
+          Les présentes conditions s’appliquent à chaque pack dès son
+          ouverture à la vente sur le site.{" "}
+          {premiereOpen
+            ? `Le ${PACK_PREMIERE_LABEL} est disponible à la vente.`
+            : `Le ${PACK_PREMIERE_LABEL} est en ouverture prochaine : il ne peut pas encore être acheté, et aucun paiement n’est possible tant que sa page de vente n’affiche pas de bouton de paiement.`}
+        </p>
+        <p>
+          Les services sont fournis sous forme numérique. Il n’y a pas de
+          livraison physique.
         </p>
       </LegalSection>
 
       <LegalSection title="Prix et paiement">
         <p>
           Le prix public du {PACK_REVISION_EXPRESS_LABEL} est de{" "}
-          {PACK_REVISION_EXPRESS_PRICE} € TTC, en paiement unique.
+          {PACK_REVISION_EXPRESS_PRICE} € TTC, en paiement unique. Le prix
+          public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} € TTC, en
+          paiement unique.
         </p>
         <p>
           Le prix applicable est celui affiché au moment de la commande. Aucun
-          abonnement ni prélèvement récurrent n&apos;est associé à cet achat.
+          abonnement ni prélèvement récurrent n&apos;est associé à ces achats.
         </p>
         <p>
           Le paiement est effectué via Stripe, prestataire de paiement sécurisé.
@@ -98,7 +128,14 @@ export default function CgvPage() {
         </p>
         <p>
           L’accès au {PACK_REVISION_EXPRESS_LABEL} est valable jusqu’à la fin
-          des épreuves du baccalauréat 2027.
+          des épreuves du baccalauréat 2027. L’accès au {PACK_PREMIERE_LABEL}{" "}
+          est valable jusqu’à la fin de l’épreuve anticipée de mathématiques du{" "}
+          {premiereExamDate}.
+        </p>
+        <p>
+          Chaque code d’accès ouvre uniquement le pack acheté : il n’y a pas
+          d’accès croisé entre le pack Terminale et le pack Première. Un
+          acheteur qui acquiert les deux packs reçoit deux codes distincts.
         </p>
         <p>
           Le code est envoyé automatiquement par email après confirmation du
@@ -121,8 +158,8 @@ export default function CgvPage() {
 
       <LegalSection title="Absence d’abonnement">
         <p>
-          Le Pack Révision Express SprintMaths est vendu en paiement unique. Il ne
-          s’agit pas d’un abonnement et aucun prélèvement récurrent n’est prévu.
+          Chaque pack SprintMaths est vendu en paiement unique. Il ne s’agit pas
+          d’un abonnement et aucun prélèvement récurrent n’est prévu.
         </p>
       </LegalSection>
 
@@ -155,12 +192,13 @@ export default function CgvPage() {
 
       <LegalSection title="Remboursement">
         <p>
-          Le remboursement intégral du {PACK_REVISION_EXPRESS_LABEL}, sans
-          condition et sans motif, est possible pendant {REFUND_WINDOW_DAYS}{" "}
+          Le remboursement intégral de chaque pack ({PACK_REVISION_EXPRESS_LABEL}{" "}
+          et {PACK_PREMIERE_LABEL}), sans condition et sans motif, est possible pendant {REFUND_WINDOW_DAYS}{" "}
           jours suivant l’achat, sur simple demande adressée à {CONTACT_EMAIL}.
           Ce délai correspond au droit légal de rétractation décrit ci-dessus.
           Pour nous aider à retrouver le paiement, vous pouvez indiquer
-          l’adresse e-mail utilisée lors de l’achat. L’usage normal du service
+          l’adresse e-mail utilisée lors de l’achat et, si vous avez acheté les
+          deux packs, le pack ou le code concerné. L’usage normal du service
           pendant ce délai n’exclut pas le remboursement.
         </p>
         <p>
