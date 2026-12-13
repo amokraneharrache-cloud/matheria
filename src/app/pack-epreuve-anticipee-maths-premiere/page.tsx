@@ -73,7 +73,7 @@ const contents = [
   {
     icon: FileText,
     title: "Sujet blanc n° 2 complet et inédit, au format 2027",
-    text: "Un sujet de 2 heures sans calculatrice, imprimable sur 5 pages A4, sans corrigé. Barème de 20 points : 6 (réponses courtes) + 12 (exercices) + 2 (maîtrise de la langue). Une grille d’auto-évaluation permet de noter les 2 points de langue.",
+    text: "Un sujet de 2 heures sans calculatrice : énoncé imprimable sur 5 pages A4 sans les réponses, et corrigé détaillé replié à l’écran après l’épreuve. Barème de 20 points : 6 (réponses courtes) + 12 (exercices) + 2 (maîtrise de la langue) avec grille d’auto-évaluation.",
   },
   {
     icon: Unlock,
@@ -105,7 +105,7 @@ function buildFaq(open: boolean): FaqItem[] {
     {
       question: "Que contient exactement le pack ?",
       answer:
-        "Six exercices guidés rédigés pas à pas (30 étapes au total, avec 2 indices progressifs par étape et une rédaction modèle), un sujet blanc n° 2 complet et inédit au format 2027 imprimable sur 5 pages A4 sans corrigé, avec son barème de 20 points et une grille d’auto-évaluation des 2 points de maîtrise de la langue, et l’accès à l’espace dédié jusqu’à la fin de l’épreuve.",
+        "Six exercices guidés rédigés pas à pas (30 étapes au total, avec 2 indices progressifs par étape et une rédaction modèle), un sujet blanc n° 2 complet et inédit au format 2027 (énoncé imprimable sur 5 pages A4 sans les réponses, corrigé détaillé replié à l’écran, barème de 20 points et grille d’auto-évaluation des 2 points de maîtrise de la langue), et l’accès à l’espace dédié jusqu’à la fin de l’épreuve.",
     },
     {
       question: "Qu’est-ce qui reste gratuit ?",
