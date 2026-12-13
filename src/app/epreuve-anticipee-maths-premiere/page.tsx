@@ -459,6 +459,10 @@ export default function EpreuveAnticipeeMathsPremierePage() {
               },
               { href: "/sujets-zero-maths-premiere", label: "Sujets zéro officiels analysés" },
               { href: "/automatismes-maths-premiere", label: "50 automatismes corrigés" },
+              {
+                href: "/automatismes-maths-premiere-technologique",
+                label: "Première technologique : 12 réponses courtes corrigées",
+              },
               { href: "/programme-maths-premiere", label: "Programme de maths Première" },
               { href: "/bac-premiere-maths", label: "Ressources de révision Première" },
             ]}

@@ -52,6 +52,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/maitrise-langue-epreuve-anticipee-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/sujets-zero-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/automatismes-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
+    ["/automatismes-maths-premiere-technologique", new Date("2026-12-13T00:00:00.000Z")],
     ["/formules-maths-premiere-specialite", new Date("2026-12-13T00:00:00.000Z")],
     ["/bac-premiere-maths", new Date("2026-12-13T00:00:00.000Z")],
     ["/programme-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],

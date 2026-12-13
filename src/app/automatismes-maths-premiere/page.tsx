@@ -300,6 +300,10 @@ export default function AutomatismesMathsPremierePage() {
                   href: "/programme-maths-premiere",
                   label: "Voir le programme Première",
                 },
+                {
+                  href: "/automatismes-maths-premiere-technologique",
+                  label: "Tu es en Première technologique ? 12 réponses courtes corrigées",
+                },
               ]}
             />
           </div>

@@ -72,6 +72,7 @@ export const publicSeoRoutes = [
   "/epreuve-anticipee-maths-premiere",
   "/sujets-zero-maths-premiere",
   "/automatismes-maths-premiere",
+  "/automatismes-maths-premiere-technologique",
   "/formules-maths-premiere-specialite",
   "/quiz-maths-premiere-specialite",
   "/exercices-epreuve-anticipee-maths-premiere",

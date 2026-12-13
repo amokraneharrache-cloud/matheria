@@ -484,7 +484,7 @@ function parseSolutionSet(raw: string): Interval | null {
 
 type NumberForm = "any" | "irreducible" | "irreducibleOrDecimal" | "integer";
 
-type Spec =
+export type ShortAnswerSpec =
   | {
       kind: "number";
       value: string;
@@ -512,13 +512,13 @@ type Spec =
     }
   | { kind: "interval"; value: string };
 
-const N = (value: string, extra: Partial<Extract<Spec, { kind: "number" }>> = {}): Spec => ({
+export const N = (value: string, extra: Partial<Extract<ShortAnswerSpec, { kind: "number" }>> = {}): ShortAnswerSpec => ({
   kind: "number",
   value,
   ...extra,
 });
 
-const SPECS: Record<string, Spec> = {
+const SPECS: Record<string, ShortAnswerSpec> = {
   "calcul-01": N("11/12", { form: "irreducible" }),
   "calcul-02": N("7/12", { form: "irreducible" }),
   "calcul-03": N("1/14", { form: "irreducible" }),
@@ -607,7 +607,7 @@ function stripWrappers(
   return text;
 }
 
-function checkNumber(input: string, spec: Extract<Spec, { kind: "number" }>): AnswerVerdict {
+function checkNumber(input: string, spec: Extract<ShortAnswerSpec, { kind: "number" }>): AnswerVerdict {
   const text = stripWrappers(input, spec);
   if (text === null) return WRONG;
   const parsed = parseNumber(text);
@@ -642,7 +642,7 @@ function checkNumber(input: string, spec: Extract<Spec, { kind: "number" }>): An
   }
 }
 
-function checkPercent(input: string, spec: Extract<Spec, { kind: "percent" }>): AnswerVerdict {
+function checkPercent(input: string, spec: Extract<ShortAnswerSpec, { kind: "percent" }>): AnswerVerdict {
   let text = squash(normalizeInput(input));
   let negate = false;
   if (spec.signedWords) {
@@ -665,7 +665,7 @@ function checkPercent(input: string, spec: Extract<Spec, { kind: "percent" }>): 
   return WRONG;
 }
 
-function checkScience(input: string, spec: Extract<Spec, { kind: "science" }>): AnswerVerdict {
+function checkScience(input: string, spec: Extract<ShortAnswerSpec, { kind: "science" }>): AnswerVerdict {
   const text = squash(normalizeInput(input)).replace(/\s/g, "");
   const m = /^([+-]?\d+(?:[.,]\d+)?)(?:\*|x|\.)10\^(?:(-?\d+)|\{(-?\d+)\}|\((-?\d+)\))$/.exec(text);
   const expectedM = decimalToQ(spec.mantissa);
@@ -692,7 +692,7 @@ function checkScience(input: string, spec: Extract<Spec, { kind: "science" }>): 
   return WRONG;
 }
 
-function checkPair(input: string, spec: Extract<Spec, { kind: "pair" }>): AnswerVerdict {
+function checkPair(input: string, spec: Extract<ShortAnswerSpec, { kind: "pair" }>): AnswerVerdict {
   let text = normalizeInput(input).replace(/^s\s*=\s*/, "");
   if (text.startsWith("{") || text.endsWith("}")) {
     if (!(text.startsWith("{") && text.endsWith("}"))) return WRONG;
@@ -721,7 +721,7 @@ function checkPair(input: string, spec: Extract<Spec, { kind: "pair" }>): Answer
   return qEq(typed[0], wanted[0]) && qEq(typed[1], wanted[1]) ? CORRECT : WRONG;
 }
 
-function checkPoly(input: string, spec: Extract<Spec, { kind: "poly" }>): AnswerVerdict {
+function checkPoly(input: string, spec: Extract<ShortAnswerSpec, { kind: "poly" }>): AnswerVerdict {
   const allowed = new Set(spec.vars.split(""));
   let text = squash(normalizeInput(input));
   const eqCount = text.split("=").length - 1;
@@ -743,16 +743,21 @@ function checkPoly(input: string, spec: Extract<Spec, { kind: "poly" }>): Answer
   return CORRECT;
 }
 
-function checkInterval(input: string, spec: Extract<Spec, { kind: "interval" }>): AnswerVerdict {
+function checkInterval(input: string, spec: Extract<ShortAnswerSpec, { kind: "interval" }>): AnswerVerdict {
   const typed = parseSolutionSet(input);
   const expected = parseSolutionSet(spec.value);
   return typed && expected && intervalEq(typed, expected) ? CORRECT : WRONG;
 }
 
 export function checkShortAnswer(userInput: string, question: AutomationQuestion): AnswerVerdict {
-  if (!userInput || userInput.length > MAX_INPUT_LENGTH || !userInput.trim()) return WRONG;
   const spec = SPECS[question.id];
   if (!spec) throw new Error(`Question sans spécification de correction : ${question.id}`);
+  return checkShortAnswerAgainst(userInput, spec);
+}
+
+/** Même correction, pour une banque de questions qui porte sa propre spécification. */
+export function checkShortAnswerAgainst(userInput: string, spec: ShortAnswerSpec): AnswerVerdict {
+  if (!userInput || userInput.length > MAX_INPUT_LENGTH || !userInput.trim()) return WRONG;
   try {
     switch (spec.kind) {
       case "number":
