@@ -178,7 +178,7 @@ function ProbabilityTreeDiagram({
           const childYs = leafY[i] ?? [y1 - 24, y1 + 24];
 
           return (
-            <g key={`${branch.firstLabel}-${branch.firstSub}`}>
+            <g key={`${branch.firstLabel}-${branch.firstSub}-${i}`}>
               {/* Branche niveau 1 */}
               <line
                 x1="18"
