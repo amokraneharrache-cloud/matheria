@@ -11,12 +11,10 @@ import {
   Share2,
 } from "lucide-react";
 import {
-  PACK_REVISION_EXPRESS_OFFER_ID,
-  PACK_REVISION_EXPRESS_PRICE,
-} from "@/lib/offers";
-import {
   buildShareParentLinks,
+  getShareParentOfferConfig,
   type ShareParentChannel,
+  type ShareParentOffer,
 } from "@/lib/shareParent";
 import { trackEvent } from "@/lib/tracking";
 import { cn } from "@/lib/utils";
@@ -26,6 +24,8 @@ type ShareWithParentProps = {
   ctaLocation: string;
   className?: string;
   align?: "left" | "center";
+  /** Pack partagé ; « terminale » (Pack Révision Express) par défaut. */
+  offer?: ShareParentOffer;
 };
 
 type CopyStatus = "idle" | "copied" | "fallback";
@@ -62,6 +62,7 @@ export function ShareWithParent({
   ctaLocation,
   className,
   align = "left",
+  offer = "terminale",
 }: ShareWithParentProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
@@ -69,7 +70,8 @@ export function ShareWithParent({
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const resetTimerRef = useRef<number | null>(null);
 
-  const { message, whatsappHref, smsHref, emailHref } = buildShareParentLinks();
+  const { message, whatsappHref, smsHref, emailHref } = buildShareParentLinks(offer);
+  const offerConfig = getShareParentOfferConfig(offer);
 
   useEffect(() => {
     return () => {
@@ -84,8 +86,8 @@ export function ShareWithParent({
       source_page: sourcePage,
       cta_location: ctaLocation,
       intent: channel,
-      offer: PACK_REVISION_EXPRESS_OFFER_ID,
-      level: "terminale",
+      offer: offerConfig.offerId,
+      level: offerConfig.level,
     });
   }
 
@@ -167,7 +169,7 @@ export function ShareWithParent({
           className="mt-2.5 rounded-xl border border-slate-200 bg-white p-3 text-left shadow-sm"
         >
           <p className="text-xs font-medium leading-5 text-slate-600">
-            Partager le résumé de l’offre ({PACK_REVISION_EXPRESS_PRICE} €, paiement unique) :
+            Partager le résumé de l’offre ({offerConfig.price} €, paiement unique) :
           </p>
 
           <div className="mt-2.5 grid grid-cols-1 gap-2 min-[340px]:grid-cols-2 sm:flex sm:flex-wrap">
