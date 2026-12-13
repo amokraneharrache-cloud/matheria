@@ -176,7 +176,10 @@ describe("cookie de session : création et vérification", () => {
     const other = Buffer.from(
       JSON.stringify({ v: 1, sub, aid: randomUUID(), iat: NOW, exp: NOW + 1000 }),
     ).toString("base64url");
-    const flipped = signature.slice(0, -1) + (signature.endsWith("A") ? "B" : "A");
+    // Altère un caractère au milieu (jamais le dernier : les 2 derniers bits du 43e
+// caractère base64url sont du remplissage et ne changent pas les octets décodés).
+const mid = Math.floor(signature.length / 2);
+    const flipped = signature.slice(0, mid) + (signature[mid] === "A" ? "B" : "A") + signature.slice(mid + 1);
     const cases = {
       payload_swapped: `${version}.${other}.${signature}`,
       signature_flipped: `${version}.${payload}.${flipped}`,
