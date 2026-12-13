@@ -33,3 +33,24 @@ Ce harness valide la **logique** du webhook, pas l'intégration réelle
 (Stripe mode test + projet Supabase de test + Resend). Pour ce niveau, suivre la
 section 5 de [`docs/qa-funnel-bac-2027.md`](../../docs/qa-funnel-bac-2027.md)
 avec des clés **mode test** et un **projet Supabase de test confirmé**.
+
+## Droits payants : `paid-access-guards.test.mjs`
+
+```bash
+npm run test:access
+```
+
+Suite hors ligne (89 tests) du cookie de session `sm_access_session`
+(`src/lib/appSession.ts`), de la garde serveur (`src/lib/paidAccess.ts`), des
+redirections sûres (`src/lib/accessNavigation.ts`) et de `activateBetaAccess` /
+`restoreBetaAccess` / `savePracticeSession` (`src/actions/beta.ts`), avec et sans
+la RPC `activate_access_code`.
+
+- Le fichier de test enregistre lui-même des hooks supplémentaires
+  (`hooks-access.mjs`) : `fake-access-supabase.mjs` (tables `access_codes`,
+  `beta_access`, `practice_sessions`, port JS de la RPC) et
+  `fake-next-runtime.mjs` (`next/headers`, `next/navigation`, `react.cache`).
+  `register.mjs`, `hooks.mjs` et `fake-supabase.mjs` ne sont pas modifiés.
+- Limite : la RPC est un port JS de la migration SQL. Sa syntaxe PL/pgSQL a été
+  analysée par le parseur PostgreSQL, mais elle n'a pas été exécutée sur une vraie
+  base : voir le rapport du lot avant d'appliquer la migration en production.
