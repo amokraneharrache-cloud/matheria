@@ -11,7 +11,7 @@
     "test:planning": "node --import ./scripts/qa/register.mjs ./scripts/qa/planning-lead.test.mjs",
     "test:diagnostic": "node --import ./scripts/qa/register.mjs ./scripts/qa/diagnostic-lead.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/diagnostic-2.test.mjs",
     "test:health": "node --import ./scripts/qa/register.mjs ./scripts/qa/health.test.mjs",
-    "test": "npm run test:webhook && npm run test:planning && npm run test:diagnostic && npm run test:health && npm run test:email && npm run test:annales && npm run test:tracking && npm run test:premiere && npm run test:share-parent && npm run test:premiere-offer && npm run test:legal-packs && npm run test:stripe-offers && npm run test:access && npm run test:guided-exercises && npm run test:sujet-blanc-2",
+    "test": "npm run test:webhook && npm run test:planning && npm run test:diagnostic && npm run test:health && npm run test:email && npm run test:annales && npm run test:tracking && npm run test:premiere && npm run test:share-parent && npm run test:premiere-offer && npm run test:legal-packs && npm run test:stripe-offers && npm run test:access && npm run test:guided-exercises && npm run test:sujet-blanc-2 && npm run test:sujet-blanc-3",
     "qa:prod": "node scripts/qa/prod-smoke.mjs",
     "test:email": "node --import ./scripts/qa/register.mjs ./scripts/qa/email-sequence.test.mjs",
     "test:annales": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON ./scripts/qa/annales-coverage.test.mjs && node ./scripts/qa/annales-math-review.test.mjs",
@@ -22,6 +22,7 @@
     "test:access": "node --import ./scripts/qa/register.mjs ./scripts/qa/paid-access-guards.test.mjs",
     "test:guided-exercises": "node --import ./scripts/qa/register.mjs ./scripts/qa/premiere-guided-exercises.test.mjs",
     "test:sujet-blanc-2": "node --import ./scripts/qa/register.mjs ./scripts/qa/premiere-sujet-blanc-2.test.mjs",
+    "test:sujet-blanc-3": "node --import ./scripts/qa/register.mjs ./scripts/qa/premiere-sujet-blanc-3.test.mjs",
     "test:stripe-offers": "node --import ./scripts/qa/register.mjs --test ./scripts/qa/stripe-offers.test.mjs",
     "test:tracking": "node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-tracking.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-server-mp.test.mjs"
   },

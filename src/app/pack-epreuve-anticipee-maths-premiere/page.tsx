@@ -36,10 +36,10 @@ const epreuvePath = "/epreuve-anticipee-maths-premiere";
 
 const saleOpen = isPremiereSaleOpen();
 
-const title = `${PACK_PREMIERE_LABEL} : exercices guidés et sujet blanc`;
+const title = `${PACK_PREMIERE_LABEL} : exercices guidés et sujets blancs`;
 const description = saleOpen
-  ? `Conçu par un professeur de mathématiques : 6 exercices guidés pas à pas et un sujet blanc complet au format 2027 pour l’épreuve anticipée de maths du 21 juin 2027. ${PACK_PREMIERE_PRICE} € en une fois, sans abonnement.`
-  : `Conçu par un professeur de mathématiques : 6 exercices guidés pas à pas et un sujet blanc complet au format 2027 pour l’épreuve anticipée de maths du 21 juin 2027. Ouverture imminente, ${PACK_PREMIERE_PRICE} € en une fois, sans abonnement.`;
+  ? `Conçu par un professeur de mathématiques : 6 exercices guidés pas à pas (30 étapes) et 2 sujets blancs complets inédits (n° 2 et n° 3) au format 2027 pour l’épreuve anticipée de maths du 21 juin 2027. ${PACK_PREMIERE_PRICE} € en une fois, sans abonnement.`
+  : `Conçu par un professeur de mathématiques : 6 exercices guidés pas à pas (30 étapes) et 2 sujets blancs complets inédits (n° 2 et n° 3) au format 2027 pour l’épreuve anticipée de maths du 21 juin 2027. Ouverture imminente, ${PACK_PREMIERE_PRICE} € en une fois, sans abonnement.`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -72,8 +72,8 @@ const contents = [
   },
   {
     icon: FileText,
-    title: "Sujet blanc n° 2 complet et inédit, au format 2027",
-    text: "Un sujet de 2 heures sans calculatrice : énoncé imprimable sur 5 pages A4 sans les réponses, et corrigé détaillé replié à l’écran après l’épreuve. Barème de 20 points : 6 (réponses courtes) + 12 (exercices) + 2 (maîtrise de la langue) avec grille d’auto-évaluation.",
+    title: "2 sujets blancs complets et inédits (n° 2 et n° 3), au format 2027",
+    text: "Deux sujets de 2 heures sans calculatrice : chaque énoncé est imprimable sur environ 5 pages A4 sans les réponses, avec son corrigé détaillé replié à l’écran après l’épreuve. Sujet blanc n° 2 : produit scalaire et cercle, variable aléatoire, dérivation d’une fonction rationnelle. Sujet blanc n° 3 : trigonométrie, suites avec Python, exponentielle. Barème de 20 points pour chacun : 6 (réponses courtes) + 12 (exercices) + 2 (maîtrise de la langue) avec grille d’auto-évaluation.",
   },
   {
     icon: Unlock,
@@ -105,12 +105,12 @@ function buildFaq(open: boolean): FaqItem[] {
     {
       question: "Que contient exactement le pack ?",
       answer:
-        "Six exercices guidés rédigés pas à pas (30 étapes au total, avec 2 indices progressifs par étape et une rédaction modèle), un sujet blanc n° 2 complet et inédit au format 2027 (énoncé imprimable sur 5 pages A4 sans les réponses, corrigé détaillé replié à l’écran, barème de 20 points et grille d’auto-évaluation des 2 points de maîtrise de la langue), et l’accès à l’espace dédié jusqu’à la fin de l’épreuve.",
+        "Six exercices guidés rédigés pas à pas (30 étapes au total, avec 2 indices progressifs par étape et une rédaction modèle), 2 sujets blancs complets et inédits (n° 2 et n° 3) au format 2027 (énoncés imprimables sur environ 5 pages A4 sans les réponses, corrigés détaillés repliés à l’écran, barème de 20 points et grille d’auto-évaluation des 2 points de maîtrise de la langue), et l’accès à l’espace dédié jusqu’à la fin de l’épreuve.",
     },
     {
       question: "Qu’est-ce qui reste gratuit ?",
       answer:
-        "Les 50 automatismes au format 2027 et le sujet blanc n° 1 corrigé restent gratuits, sans compte et sans carte bancaire. Le pack ajoute des exercices guidés rédigés et un deuxième sujet blanc.",
+        "Les 50 automatismes au format 2027 et le sujet blanc n° 1 corrigé restent gratuits, sans compte et sans carte bancaire. Le pack ajoute des exercices guidés rédigés et deux sujets blancs inédits (n° 2 et n° 3).",
     },
     {
       question: "Quel format d’épreuve prépare-t-il ?",
@@ -128,7 +128,7 @@ function buildFaq(open: boolean): FaqItem[] {
     {
       question: "Les sujets sont-ils officiels ?",
       answer:
-        "Non. Les exercices et le sujet blanc sont des créations originales de SprintMaths, conçues par un professeur de mathématiques pour s’entraîner au format 2027. Ils ne prédisent pas les thèmes du sujet officiel.",
+        "Non. Les exercices et les sujets blancs sont des créations originales de SprintMaths, conçues par un professeur de mathématiques pour s’entraîner au format 2027. Ils ne prédisent pas les thèmes du sujet officiel.",
     },
   ];
 }
@@ -181,7 +181,7 @@ export default function PackEpreuveAnticipeeMathsPremierePage() {
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-700">
             Pour préparer l’épreuve anticipée de mathématiques du {PACK_PREMIERE_EXAM_DATE_LABEL} :
-            des exercices guidés rédigés pas à pas et un sujet blanc complet au format 2027, à faire
+            des exercices guidés rédigés pas à pas et deux sujets blancs complets au format 2027, à faire
             sans calculatrice et à ton rythme.
           </p>
 

@@ -573,19 +573,19 @@ export function ContentBlocks({
             return (
               <div
                 key={index}
-                className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 overflow-hidden"
+                className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 overflow-hidden print:break-inside-avoid print:rounded-md print:border-slate-500 print:bg-white print:text-black"
               >
                 {block.label ? (
-                  <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-300">
+                  <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-300 print:border-slate-400 print:bg-white print:text-black">
                     <span>{block.label}</span>
                     {block.language ? (
-                      <span className="font-mono lowercase text-slate-400">
+                      <span className="font-mono lowercase text-slate-400 print:text-black">
                         {block.language}
                       </span>
                     ) : null}
                   </div>
                 ) : null}
-                <pre className="overflow-x-auto p-3 text-xs leading-5 font-mono text-slate-100">
+                <pre className="overflow-x-auto p-3 text-xs leading-5 font-mono text-slate-100 print:p-2 print:text-[11px] print:leading-4 print:text-black">
                   <code className="block whitespace-pre">{block.code}</code>
                 </pre>
               </div>

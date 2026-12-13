@@ -13,10 +13,11 @@ const pageSrc = readFileSync(
   "utf8",
 );
 const clientSrc = readFileSync(
-  resolve(
-    root,
-    "src/app/app/premiere/entrainement/sujet-blanc-2/PremiereMockExamClient.tsx",
-  ),
+  resolve(root, "src/components/premiere/PremiereMockExamClient.tsx"),
+  "utf8",
+);
+const viewSrc = readFileSync(
+  resolve(root, "src/components/premiere/PremiereMockExamView.tsx"),
   "utf8",
 );
 const indexPageSrc = readFileSync(
@@ -59,7 +60,8 @@ assert.ok(
   "Les métadonnées Première doivent rester génériques et noindex.",
 );
 assert.ok(
-  /\{\s*localPreview\s*\?\s*\(\s*<span[^>]*>\s*Recette locale/.test(pageSrc),
+  /\{\s*localPreview\s*\?\s*\(\s*<span[^>]*>\s*Recette locale/.test(viewSrc) &&
+    pageSrc.includes("localPreview={localPreview}"),
   'Le badge « Recette locale » ne doit apparaître qu\'en aperçu local.',
 );
 assert.ok(

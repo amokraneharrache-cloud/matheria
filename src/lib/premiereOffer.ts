@@ -31,7 +31,7 @@ export function premiereProductJsonLd() {
     "@type": "Product",
     name: PACK_PREMIERE_LABEL,
     description:
-      "Six exercices guidés pas à pas et un sujet blanc complet au format 2027 pour préparer l’épreuve anticipée de mathématiques de Première générale spécialité mathématiques.",
+      "Six exercices guidés pas à pas et deux sujets blancs complets inédits (n° 2 et n° 3) au format 2027 pour préparer l’épreuve anticipée de mathématiques de Première générale spécialité mathématiques.",
     brand: { "@type": "Brand", name: SITE_NAME },
     offers: {
       "@type": "Offer",

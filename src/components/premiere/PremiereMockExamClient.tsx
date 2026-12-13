@@ -239,7 +239,7 @@ export function PremiereMockExamClient({ exam }: { exam: PremiereMockExam }) {
           <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">
-                Répartition des 20 points du sujet blanc n° 2
+                Répartition des 20 points du sujet blanc n° {exam.number}
               </caption>
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100 text-slate-900">

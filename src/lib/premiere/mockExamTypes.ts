@@ -12,7 +12,11 @@ export type MockExamPart1Question = {
 export type MockExamPart2Question = {
   readonly number: number;
   readonly pointsLabel: string;
+  /** Blocs affichés au-dessus de la question (titre de partie, mise en situation). */
+  readonly statementLead?: readonly ContentBlock[];
   readonly statement: MathInline;
+  /** Blocs affichés sous l'énoncé (code, sous-questions…), imprimés avec l'énoncé. */
+  readonly statementBlocks?: readonly ContentBlock[];
   readonly solution: readonly ContentBlock[];
   readonly bareme: MathInline;
   readonly altMethod?: MathInline;

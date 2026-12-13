@@ -140,7 +140,7 @@ export function PremiereWaitlist({ sourcePage }: { sourcePage: PremiereWaitlistS
             >
               Voir ce que contiendra le Pack Première
             </TrackedLink>{" "}
-            (exercices guidés, sujet blanc n° 2, prix prévu).
+            (exercices guidés, sujets blancs n° 2 et n° 3, prix prévu).
           </p>
         )}
 
