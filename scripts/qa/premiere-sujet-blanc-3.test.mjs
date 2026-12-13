@@ -366,8 +366,8 @@ for (const required of [
   assert.ok(offerSrc.includes(required), `page de vente : mention absente : ${required}`);
 }
 assert.ok(
-  /PACK_PREMIERE_PUBLIC_ACTIVE(:\s*boolean)?\s*=\s*false/.test(flagSrc),
-  "PACK_PREMIERE_PUBLIC_ACTIVE reste à false",
+  /PACK_PREMIERE_PUBLIC_ACTIVE(:\s*boolean)?\s*=\s*true/.test(flagSrc),
+  "PACK_PREMIERE_PUBLIC_ACTIVE est à true (vente ouverte le 13/12/2026, d192)",
 );
 
 console.log("OK premiere-sujet-blanc-3.test.mjs");

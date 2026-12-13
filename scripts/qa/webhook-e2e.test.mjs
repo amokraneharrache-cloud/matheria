@@ -23,6 +23,11 @@ const TERMINALE_HISTORICAL = {
   priceId: "price_1TQvc9JEQ8e94pSZi0z12dEU",
   productId: "prod_UPl8z5rVXSZCUM",
 };
+const PREMIERE_LIVE = {
+  paymentLinkId: "plink_1Um7DnJEQ8e94pSZieVpfgdd",
+  priceId: "price_1Um7CJJEQ8e94pSZb3Hrk5Eh",
+  productId: "prod_Vnid94KT4TzPfb",
+};
 const TERMINALE_TEST = {
   paymentLinkId: "plink_QaWebhookTerminale",
   priceId: "price_QaWebhookTerminale",
@@ -248,15 +253,15 @@ test("2. deux achats légitimes à 19 € (Terminale et Première) par le même 
   });
 });
 
-test("3. Première sans configuration live et produit inconnu (même à 19 € avec metadata) -> 200 ignoré, 0 code, 0 email", async (t) => {
+test("3. identités live Première inconnues ou d’une autre activité (même à 19 € avec metadata) -> 200 ignoré, 0 code, 0 email", async (t) => {
   resetStore();
   await withEnv({ VERCEL_ENV: "production", STRIPE_SECRET_KEY: "sk_live_qa_dummy" }, async () => {
     const unconfiguredPremiereLive = checkoutSession({
-      sessionId: "cs_live_PremiereNonConfig",
+      sessionId: "cs_live_PremiereInconnue",
       identity: {
-        paymentLinkId: "plink_PremiereFutureLive",
-        priceId: "price_PremiereFutureLive",
-        productId: "prod_PremiereFutureLive",
+        paymentLinkId: "plink_PremiereInconnueLive",
+        priceId: "price_PremiereInconnueLive",
+        productId: "prod_PremiereInconnueLive",
       },
       amount: 1900,
       livemode: true,
@@ -284,6 +289,70 @@ test("3. Première sans configuration live et produit inconnu (même à 19 € a
       const body = await res.json();
       assert.equal(res.status, 200);
       assert.deepEqual(body, { received: true, ignored: true, reason: "unrecognized_offer" });
+    }
+    assert.equal(store().accessCodes.length, 0);
+    assert.equal(store().emails.length, 0);
+  });
+});
+
+test("3b. achat Première LIVE à 19 € (lien Live distinct de Terminale) -> code Première + email Première ; contradictions live -> 500", async (t) => {
+  resetStore();
+  await withEnv({ VERCEL_ENV: "production", STRIPE_SECRET_KEY: "sk_live_qa_dummy" }, async () => {
+    const parentEmail = "qa+livepremiere@sprintmaths.test";
+    const premiereLive = checkoutSession({
+      sessionId: "cs_live_Premiere19",
+      identity: PREMIERE_LIVE,
+      email: parentEmail,
+      amount: 1900,
+      livemode: true,
+    });
+    const terminaleLive = checkoutSession({
+      sessionId: "cs_live_Terminale19bis",
+      identity: TERMINALE_LIVE,
+      email: parentEmail,
+      amount: 1900,
+      livemode: true,
+    });
+    const byId = new Map([
+      [premiereLive.id, premiereLive],
+      [terminaleLive.id, terminaleLive],
+    ]);
+    t.mock.method(stripe.checkout.sessions, "retrieve", async (id) => byId.get(id));
+
+    const rPrem = await POST(makeRequest(checkoutEvent(premiereLive)));
+    const rTerm = await POST(makeRequest(checkoutEvent(terminaleLive)));
+    assert.equal(rPrem.status, 200);
+    assert.equal(rTerm.status, 200);
+    assert.equal(store().accessCodes.length, 2);
+    const premRow = store().accessCodes.find((r) => r.stripe_session_id === premiereLive.id);
+    const termRow = store().accessCodes.find((r) => r.stripe_session_id === terminaleLive.id);
+    assert.equal(premRow.offer_id, PREMIERE);
+    assert.equal(termRow.offer_id, TERMINALE);
+    assert.notEqual(premRow.code, termRow.code);
+    assert.equal(premRow.email_delivery_status, "sent");
+    assert.equal(store().emails.length, 2);
+    const premMail = store().emails.find((m) => m.text.includes(premRow.code));
+    assert.ok(premMail.text.includes(PREMIERE_LABEL) && premMail.html.includes(PREMIERE_LABEL));
+    assert.equal(premMail.text.includes(TERMINALE_LABEL), false);
+
+    // Contradictions entre identités live : aucune attribution, 500 offer_mismatch.
+    resetStore();
+    const mixes = {
+      cs_live_LienPremierePrixTerminale: { ...PREMIERE_LIVE, priceId: TERMINALE_LIVE.priceId },
+      cs_live_LienTerminalePrixPremiere: { ...TERMINALE_LIVE, priceId: PREMIERE_LIVE.priceId },
+      cs_live_ProduitCroise: { ...PREMIERE_LIVE, productId: TERMINALE_LIVE.productId },
+    };
+    const mixedSessions = new Map(
+      Object.entries(mixes).map(([sessionId, identity]) => [
+        sessionId,
+        checkoutSession({ sessionId, identity, amount: 1900, livemode: true }),
+      ]),
+    );
+    t.mock.method(stripe.checkout.sessions, "retrieve", async (id) => mixedSessions.get(id));
+    for (const session of mixedSessions.values()) {
+      const res = await POST(makeRequest(checkoutEvent(session)));
+      assert.equal(res.status, 500, session.id);
+      assert.equal((await res.json()).reason, "offer_mismatch", session.id);
     }
     assert.equal(store().accessCodes.length, 0);
     assert.equal(store().emails.length, 0);

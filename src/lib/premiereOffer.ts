@@ -10,12 +10,15 @@ export const PACK_PREMIERE_PATH = "/pack-epreuve-anticipee-maths-premiere";
 export const PACK_PREMIERE_OFFER_ID = "pack_premiere_epreuve_anticipee_2027";
 export const PACK_PREMIERE_EXAM_DATE_LABEL = "lundi 21 juin 2027";
 
-// Ouverture des ventes : renseigner le lien de paiement Stripe Live ET
-// passer PACK_PREMIERE_PUBLIC_ACTIVE à true, dans un seul commit. Tant que
-// l’un des deux manque, la page reste en mode « liste d’alerte » : aucun
-// bouton de paiement, aucun JSON-LD Product.
-export const PACK_PREMIERE_PUBLIC_ACTIVE: boolean = false;
-export const PACK_PREMIERE_PAYMENT_LINK: string = "";
+// Ouverture des ventes (décision d192 du 13/12/2026) : lien de paiement Stripe
+// Live à 19,00 € (`plink_1Um7DnJEQ8e94pSZieVpfgdd`, produit
+// `prod_Vnid94KT4TzPfb`, prix `price_1Um7CJJEQ8e94pSZb3Hrk5Eh`) ET drapeau
+// actif, dans un même commit. Pour refermer la vente, repasser le drapeau à
+// false : la page revient en mode « liste d’alerte » (aucun bouton de paiement,
+// aucun JSON-LD Product). `serverOffers.ts` lit ces deux valeurs : un seul
+// point de vérité.
+export const PACK_PREMIERE_PUBLIC_ACTIVE: boolean = true;
+export const PACK_PREMIERE_PAYMENT_LINK: string = "https://buy.stripe.com/28E7sMd1EbtD4182vf6J202";
 
 export function isPremiereSaleOpen(): boolean {
   return (

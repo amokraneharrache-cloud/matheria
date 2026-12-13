@@ -9,7 +9,7 @@ import {
   premiereWaitlistLocations,
   type PremiereWaitlistSource,
 } from "@/lib/premiereWaitlist";
-import { PACK_PREMIERE_PATH } from "@/lib/premiereOffer";
+import { isPremiereSaleOpen, PACK_PREMIERE_PATH, PACK_PREMIERE_PRICE } from "@/lib/premiereOffer";
 import { trackEvent } from "@/lib/tracking";
 import { getStoredUtmEventParams } from "@/lib/utm";
 
@@ -34,10 +34,12 @@ export function PremiereWaitlist({ sourcePage }: { sourcePage: PremiereWaitlistS
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
   const eventParams = waitlistEventParams(sourcePage);
+  const saleOpen = isPremiereSaleOpen();
 
   useEffect(() => {
     const heading = headingRef.current;
-    if (!heading) return;
+    // Vente ouverte : l’encart d’achat remplace le formulaire, rien à mesurer ici.
+    if (!heading || saleOpen) return;
 
     const trackView = () => {
       trackEvent("lead_magnet_view", waitlistEventParams(sourcePage));
@@ -55,7 +57,7 @@ export function PremiereWaitlist({ sourcePage }: { sourcePage: PremiereWaitlistS
     });
     observer.observe(heading);
     return () => observer.disconnect();
-  }, [sourcePage]);
+  }, [sourcePage, saleOpen]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -103,6 +105,49 @@ export function PremiereWaitlist({ sourcePage }: { sourcePage: PremiereWaitlistS
     } finally {
       isSubmitting.current = false;
     }
+  }
+
+  if (saleOpen) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 pb-6 print:hidden">
+        <section
+          aria-labelledby="premiere-waitlist-title"
+          className="rounded-2xl border border-indigo-200 bg-indigo-50 p-4 sm:p-6"
+        >
+          <h2 id="premiere-waitlist-title" ref={headingRef} className="text-xl font-bold text-slate-950">
+            Le Pack Première 2027 est ouvert — {PACK_PREMIERE_PRICE} € en une fois
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-slate-700">
+            6 exercices guidés pas à pas et 2 sujets blancs complets inédits (n° 2 et n° 3) au format 2027,
+            sans abonnement.
+          </p>
+          <p className="mt-1 text-sm leading-6 text-slate-700">
+            Les 50 automatismes et le sujet blanc n° 1 restent gratuits, sans compte. Tu peux aussi{" "}
+            <TrackedLink
+              href={memoHref}
+              eventName="click_lead_magnet_premiere"
+              eventParams={{ ...eventParams, destination_page: memoHref, link_type: "memo" }}
+              className={textLinkClass}
+            >
+              ouvrir le mémo imprimable des automatismes
+            </TrackedLink>
+            .
+          </p>
+          {sourcePage !== PACK_PREMIERE_PATH && (
+            <div className="mt-3">
+              <TrackedLink
+                href={PACK_PREMIERE_PATH}
+                eventName="click_lead_magnet_premiere"
+                eventParams={{ ...eventParams, destination_page: PACK_PREMIERE_PATH, link_type: "pack_page" }}
+                className={`inline-flex min-h-11 items-center justify-center rounded-full bg-indigo-800 px-5 py-2 text-center text-sm font-bold text-white hover:bg-indigo-900 ${focusClass}`}
+              >
+                Voir le Pack Première — {PACK_PREMIERE_PRICE} €
+              </TrackedLink>
+            </div>
+          )}
+        </section>
+      </div>
+    );
   }
 
   return (

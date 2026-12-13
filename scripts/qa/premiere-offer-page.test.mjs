@@ -1,5 +1,6 @@
-// Page de vente du Pack Première : tant que la vente n’est pas ouverte, aucun
-// lien Stripe actif, aucun JSON-LD Product, aucun prix en dur.
+// Page de vente du Pack Première : vente ouverte le 13/12/2026 (d192), lien Stripe
+// Live à 19 € et JSON-LD Product émis uniquement via la garde isPremiereSaleOpen(),
+// aucun prix ni durée en dur, aucun « 39 € ».
 // Lancer : npm run test:premiere-offer
 // Contrôle HTML optionnel d’un serveur déjà lancé :
 //   PACK_PREMIERE_BASE_URL=http://localhost:3000 npm run test:premiere-offer
@@ -26,17 +27,21 @@ import { publicSeoRoutes } from "@/lib/site";
 
 const PAGE = "src/app/pack-epreuve-anticipee-maths-premiere/page.tsx";
 
-test("pack-premiere: constantes publiques et vente fermée par défaut", () => {
+const LIVE_LINK = "https://buy.stripe.com/28E7sMd1EbtD4182vf6J202";
+const TERMINALE_LINK = "https://buy.stripe.com/7sY28s7Hk1T30OW5Hr6J201";
+
+test("pack-premiere: constantes publiques et vente ouverte (lien Live Première)", () => {
   assert.equal(PACK_PREMIERE_PRICE, 19);
   assert.equal(PACK_PREMIERE_LABEL, "Pack Première — Épreuve anticipée Maths 2027");
   assert.equal(PACK_PREMIERE_PATH, "/pack-epreuve-anticipee-maths-premiere");
   assert.equal(REFUND_WINDOW_DAYS, 14);
-  assert.equal(PACK_PREMIERE_PUBLIC_ACTIVE, false);
-  assert.equal(PACK_PREMIERE_PAYMENT_LINK, "");
-  assert.equal(isPremiereSaleOpen(), false);
+  assert.equal(PACK_PREMIERE_PUBLIC_ACTIVE, true);
+  assert.equal(PACK_PREMIERE_PAYMENT_LINK, LIVE_LINK);
+  assert.notEqual(PACK_PREMIERE_PAYMENT_LINK, TERMINALE_LINK);
+  assert.equal(isPremiereSaleOpen(), true);
 });
 
-test("pack-premiere: la page n’émet aucun lien Stripe ni Product tant que la vente est fermée", async () => {
+test("pack-premiere: lien Stripe et Product ne vivent que derrière la garde « vente ouverte »", async () => {
   const src = await readFile(PAGE, "utf8");
 
   // Aucun lien de paiement en dur : seul PACK_PREMIERE_PAYMENT_LINK peut l’alimenter.
@@ -48,6 +53,35 @@ test("pack-premiere: la page n’émet aucun lien Stripe ni Product tant que la 
   assert.ok(src.includes("isPremiereSaleOpen()"));
   assert.ok(src.includes("...(saleOpen ? [premiereProductJsonLd()] : [])"), "le Product JSON-LD doit être conditionnel");
   assert.ok(src.includes("{saleOpen ? ("), "le bouton de paiement doit être conditionnel");
+  assert.ok(src.includes("href={PACK_PREMIERE_PAYMENT_LINK}"), "le bouton d’achat pointe sur la constante");
+  assert.ok(src.includes("{!saleOpen && ("), "la liste d’alerte n’est affichée que vente fermée");
+
+  // Le lien Live n’existe qu’une fois dans le code source, dans premiereOffer.ts.
+  const offerSrc = await readFile("src/lib/premiereOffer.ts", "utf8");
+  assert.ok(offerSrc.includes(`"${LIVE_LINK}"`));
+  assert.equal(offerSrc.includes(TERMINALE_LINK), false, "jamais le lien Terminale dans premiereOffer.ts");
+});
+
+test("pack-premiere: serverOffers lit le lien et l’ouverture dans premiereOffer.ts et garde 4 identifiants Live cohérents", async () => {
+  const serverSrc = await readFile("src/lib/serverOffers.ts", "utf8");
+  assert.ok(serverSrc.includes('from "@/lib/premiereOffer"'));
+  assert.ok(serverSrc.includes("paymentLinkUrl: PACK_PREMIERE_PAYMENT_LINK"));
+  assert.ok(serverSrc.includes("publicActive: isPremiereSaleOpen()"));
+  assert.equal(serverSrc.includes("buy.stripe.com"), false, "aucun second lien en dur côté serveur");
+  for (const id of [
+    "plink_1Um7DnJEQ8e94pSZieVpfgdd",
+    "price_1Um7CJJEQ8e94pSZb3Hrk5Eh",
+    "prod_Vnid94KT4TzPfb",
+    // Terminale : inchangés.
+    "plink_1Ul7jGJEQ8e94pSZpbnFfhQI",
+    "price_1Ul7hMJEQ8e94pSZWKaP9YSo",
+    "prod_UPl8z5rVXSZCUM",
+    "plink_1TQw1TJEQ8e94pSZr5s4uIsH",
+    "price_1TQvc9JEQ8e94pSZi0z12dEU",
+  ]) {
+    assert.equal(serverSrc.split(id).length - 1, 1, `${id} apparaît une fois`);
+  }
+  assert.ok(serverSrc.includes('TERMINALE_STRIPE_PRODUCT_ID = "prod_UPl8z5rVXSZCUM"'));
 });
 
 test("pack-premiere: la page utilise les constantes, sans prix ni durée en dur", async () => {
@@ -70,10 +104,11 @@ test("pack-premiere: la page utilise les constantes, sans prix ni durée en dur"
   assert.ok(src.includes("PACK_PREMIERE_PRICE"));
   assert.ok(src.includes("REFUND_WINDOW_DAYS"));
   assert.ok(src.includes('from "@/lib/offers"'));
-  assert.ok(src.includes("Ouverture imminente"));
+  assert.ok(src.includes("Ouverture imminente"), "mode fermé conservé pour une refermeture éventuelle");
   assert.ok(src.includes("<PremiereWaitlist"));
   assert.ok(src.includes(`href={automatismesPath}`) && src.includes(`href={sujetBlancPath}`));
   assert.ok(src.includes('offer="premiere"') && src.includes("<ShareWithParent"));
+  assert.ok(/<GuaranteeNote[^>]*offer="premiere"/s.test(src), "GuaranteeNote offer=\"premiere\" présent");
   assert.ok(src.includes("/automatismes-maths-premiere"));
   assert.ok(src.includes("/sujet-blanc-epreuve-anticipee-maths-premiere-2027"));
 });
@@ -120,7 +155,8 @@ test("pack-premiere: partage parent adapté à la page, Terminale inchangé", ()
   assert.ok(message.includes(getShareParentOfferUrl("premiere")));
   assert.ok(message.includes(`${PACK_PREMIERE_PRICE} €`));
   assert.ok(message.includes(`${REFUND_WINDOW_DAYS} jours`));
-  assert.ok(message.includes("Prix prévu"), "vente fermée : le prix est annoncé comme prévu");
+  assert.equal(message.includes("Prix prévu"), false, "vente ouverte : le prix n’est plus « prévu »");
+  assert.ok(message.includes(`Prix : ${PACK_PREMIERE_PRICE} €`));
   assert.equal(message.includes("39 €"), false);
 
   const links = buildShareParentLinks("premiere");
@@ -154,15 +190,30 @@ test("pack-premiere: route dans le sitemap et la liste d’alerte, lien depuis l
   }
 });
 
+test("pack-premiere: PremiereWaitlist devient un encart d’achat quand la vente est ouverte", async () => {
+  const waitlistSrc = await readFile("src/components/marketing/PremiereWaitlist.tsx", "utf8");
+  assert.ok(waitlistSrc.includes("isPremiereSaleOpen()"));
+  assert.ok(waitlistSrc.includes("Le Pack Première 2027 est ouvert"));
+  assert.ok(waitlistSrc.includes("PACK_PREMIERE_PRICE"));
+  // L’API de la liste d’alerte reste appelée par le formulaire (mode fermé) : compatibilité conservée.
+  assert.ok(waitlistSrc.includes('"/api/leads/planning"'));
+  assert.ok(waitlistSrc.includes("leadMagnet: PREMIERE_WAITLIST"));
+});
+
 const baseUrl = process.env.PACK_PREMIERE_BASE_URL;
-test("pack-premiere: HTML servi sans lien Stripe ni Product (si PACK_PREMIERE_BASE_URL)", { skip: !baseUrl }, async () => {
+test("pack-premiere: HTML servi avec lien Live, Product à 19 € et sans 39 € (si PACK_PREMIERE_BASE_URL)", { skip: !baseUrl }, async () => {
   const response = await fetch(`${baseUrl}${PACK_PREMIERE_PATH}`);
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.equal(html.includes("buy.stripe.com"), false);
-  assert.equal(/"@type":"Product"/.test(html), false);
+  assert.ok(html.includes(LIVE_LINK));
+  assert.equal(html.includes(TERMINALE_LINK), false, "jamais le lien Terminale sur la page Première");
+  assert.ok(/"@type":"Product"/.test(html));
+  assert.ok(html.includes('"price":"19"'));
+  assert.ok(html.includes("https://schema.org/InStock"));
   assert.ok(html.includes('"@type":"FAQPage"'));
-  assert.ok(html.includes("Ouverture imminente"));
+  assert.ok(html.includes("la fin de l’épreuve anticipée du 21 juin 2027"), "GuaranteeNote Première");
+  assert.equal(html.includes("Ouverture imminente"), false);
   assert.equal(/39\s?(€|&euro;)/.test(html), false);
+  assert.equal(html.includes("googletagmanager.com"), false);
   assert.ok(html.includes("rel=\"canonical\"") || html.includes("rel=canonical"));
 });

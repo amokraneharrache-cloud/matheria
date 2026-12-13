@@ -9,6 +9,7 @@ import {
   Unlock,
 } from "lucide-react";
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
+import { GuaranteeNote } from "@/components/marketing/GuaranteeNote";
 import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { ShareWithParent } from "@/components/marketing/ShareWithParent";
@@ -222,6 +223,12 @@ export default function PackEpreuveAnticipeeMathsPremierePage() {
                     Acheter le pack — {PACK_PREMIERE_PRICE} €
                   </TrackedLink>
                 </div>
+                <GuaranteeNote
+                  offer="premiere"
+                  sourcePage={pagePath}
+                  variant="compact"
+                  className="mt-4"
+                />
               </>
             ) : (
               <>
@@ -251,7 +258,7 @@ export default function PackEpreuveAnticipeeMathsPremierePage() {
               </>
             )}
             <p className="mt-4 text-sm font-semibold text-slate-700">
-              En attendant, essaie gratuitement, sans compte :
+              {saleOpen ? "Pour essayer avant d’acheter, gratuitement et sans compte :" : "En attendant, essaie gratuitement, sans compte :"}
             </p>
             <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <TrackedLink

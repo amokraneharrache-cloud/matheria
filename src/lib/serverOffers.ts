@@ -6,6 +6,7 @@ import {
   PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
 } from "@/lib/offers";
+import { isPremiereSaleOpen, PACK_PREMIERE_PAYMENT_LINK } from "@/lib/premiereOffer";
 
 const PACK_PREMIERE_OFFER_ID = "pack_premiere_maths_2027";
 
@@ -56,9 +57,17 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
     label: "Pack Première spécialité maths 2027",
     priceEur: 19,
     examGoal: "bac-premiere",
-    paymentLinkUrl: "",
-    publicActive: false,
-    stripeLive: [],
+    // Lien et ouverture lus dans premiereOffer.ts : un seul point de vérité.
+    paymentLinkUrl: PACK_PREMIERE_PAYMENT_LINK,
+    publicActive: isPremiereSaleOpen(),
+    // Ouverture du 13/12/2026 (décision d192) ; compte `acct_1D2l9wJEQ8e94pSZ`.
+    stripeLive: [
+      {
+        paymentLinkId: "plink_1Um7DnJEQ8e94pSZieVpfgdd",
+        priceId: "price_1Um7CJJEQ8e94pSZb3Hrk5Eh",
+        productId: "prod_Vnid94KT4TzPfb",
+      },
+    ],
   },
 };
 
