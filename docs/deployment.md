@@ -34,7 +34,7 @@ en Preview et en Production. Elle ne doit contenir aucune vraie cle secrete.
 | `RESEND_API_KEY` | Serveur uniquement | Email planning, email code acces | `<resend-api-key>` | Necessite un domaine expediteur verifie dans Resend. |
 | `SPRINTMATHS_EMAIL_FROM` | Serveur uniquement | Email planning, email code acces | `SprintMaths <contact@sprintmaths.com>` | L'adresse doit appartenir au domaine verifie. |
 | `SPRINTMATHS_EMAIL_REPLY_TO` | Serveur uniquement | Email planning, email code acces | `contact@sprintmaths.com` | Adresse de reponse visible par le client. |
-| `RESEND_ACCESS_CODE_ON_DUPLICATE` | Serveur uniquement | Webhook Stripe idempotent | `false` | Mettre `true` seulement pour renvoyer un email lors d'un replay webhook. |
+| `RESEND_ACCESS_CODE_ON_DUPLICATE` | Serveur uniquement | Webhook Stripe idempotent | `false` | Mettre `true` seulement pour renvoyer un email lors d'un replay webhook (codes `sent` ou historiques ; les codes `pending`/`failed` sont toujours repris automatiquement, sans ce drapeau). |
 | `NEXT_PUBLIC_TRACKING_MODE` | Client | Tracking | `gtm-ready` | Valeurs utiles : `off`, `internal`, `gtm-ready`, `ads-ready`. |
 | `NEXT_PUBLIC_GTM_ID` | Client | Tracking GTM | `GTM-XXXXXXX` | Requis pour charger Google Tag Manager en mode `gtm-ready`. |
 | `NEXT_PUBLIC_GA4_ID` | Client | Reserve tracking | `<ga4-measurement-id>` | Present dans l'exemple, pas lu directement par le code actuel. |

@@ -15,13 +15,18 @@ type SendAccessCodeEmailParams = {
   idempotencyKey?: string;
 };
 
-export function buildAccessCodeEmailIdempotencyKey(accessCodeId: string) {
+// Resend conserve une clé d'idempotence 24 h. `window` est l'index de la tranche de
+// 24 h écoulée depuis la création du code : la tranche 0 garde la clé historique
+// `access-code/<id>`, les tranches suivantes ouvrent une clé neuve afin qu'une
+// reprise tardive ne dépende jamais d'une clé expirée ou encore en cache.
+export function buildAccessCodeEmailIdempotencyKey(accessCodeId: string, window = 0) {
   const trimmed = accessCodeId.trim();
   if (!trimmed) {
     throw new Error("Identifiant de code d'accès manquant pour la clé d'idempotence Resend.");
   }
 
-  return `access-code/${trimmed}`;
+  const base = `access-code/${trimmed}`;
+  return Number.isInteger(window) && window > 0 ? `${base}/w${window}` : base;
 }
 
 type SendPlanningRevisionEmailParams = {

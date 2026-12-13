@@ -32,10 +32,11 @@ const HANDLED_EVENTS = new Set<Stripe.Event.Type>([
 // (supérieure au timeout webhook Stripe de 30 s, inférieure aux délais de retry Stripe).
 const EMAIL_PENDING_LEASE_MS = 60 * 1000;
 
-// Resend conserve les clés d'idempotence 24 h. On borne la reprise automatique
-// à 23 h après la création du code (marge d'1 h contre la dérive d'horloge)
-// afin de ne jamais réessayer automatiquement sans déduplication Resend prouvée.
-const RESEND_IDEMPOTENCY_WINDOW_MS = 23 * 60 * 60 * 1000;
+// Resend conserve les clés d'idempotence 24 h. Chaque tranche de 24 h depuis la
+// création du code utilise sa propre clé (voir buildAccessCodeEmailIdempotencyKey) :
+// une reprise tardive n'est jamais bloquée, au pire elle double un e-mail déjà
+// parti dont la confirmation n'avait pas pu être écrite (même code, sans danger).
+const RESEND_IDEMPOTENCY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 // N'autorise que des jetons courts sans espace ni '@' dans les logs d'erreur.
 const SAFE_ERROR_TOKEN_REGEX = /^[A-Za-z0-9_.:/-]{1,64}$/;
@@ -91,17 +92,17 @@ function shouldResendDuplicateEmail() {
   return process.env.RESEND_ACCESS_CODE_ON_DUPLICATE === "true";
 }
 
-function isWithinResendIdempotencyWindow(createdAt: string | null) {
+function getIdempotencyWindowIndex(createdAt: string | null) {
   if (!createdAt) {
-    return false;
+    return 0;
   }
 
   const createdAtMs = Date.parse(createdAt);
   if (!Number.isFinite(createdAtMs)) {
-    return false;
+    return 0;
   }
 
-  return Date.now() - createdAtMs < RESEND_IDEMPOTENCY_WINDOW_MS;
+  return Math.max(0, Math.floor((Date.now() - createdAtMs) / RESEND_IDEMPOTENCY_WINDOW_MS));
 }
 
 function isPendingLeaseActive(lastAttemptAt: string | null) {
@@ -243,8 +244,12 @@ async function deliverTrackedAccessCodeEmail(params: {
   stripeSessionId: string;
   baseLogParams: Record<string, unknown>;
   isFirstCreation: boolean;
+  createdAt: string | null;
 }) {
-  const idempotencyKey = buildAccessCodeEmailIdempotencyKey(params.accessCodeId);
+  const idempotencyKey = buildAccessCodeEmailIdempotencyKey(
+    params.accessCodeId,
+    getIdempotencyWindowIndex(params.createdAt),
+  );
 
   let resendEmailId: string;
   try {
@@ -335,11 +340,16 @@ async function deliverTrackedAccessCodeEmail(params: {
   });
 }
 
-async function deliverHistoricalManualResend(params: {
+// Renvoi manuel voulu par l'opérateur (RESEND_ACCESS_CODE_ON_DUPLICATE=true) pour un
+// code historique sans suivi d'envoi (statut NULL) ou déjà confirmé (`sent`) : pas de
+// clé d'idempotence, sinon Resend dédupliquerait le renvoi demandé. L'écriture de la
+// preuve d'envoi est au mieux : l'e-mail est parti, un 5xx ferait en doubler un autre.
+async function deliverManualResend(params: {
   existingCode: ExistingAccessCode;
   session: Stripe.Checkout.Session;
   event: Stripe.Event;
 }) {
+  const historical = params.existingCode.emailDeliveryStatus === null;
   const customerEmail = params.existingCode.parentEmail || getCustomerEmail(params.session);
   if (!customerEmail) {
     console.error("Stripe webhook duplicate resend missing customer email:", {
@@ -365,7 +375,7 @@ async function deliverHistoricalManualResend(params: {
         accessCodeId: params.existingCode.id,
         offerId: params.existingCode.offerId,
         duplicate: true,
-        historical: true,
+        historical,
         error: getSafeErrorLogDetails(emailResult.error ?? { name: "missing_email_id" }),
       });
       return Response.json(
@@ -381,7 +391,7 @@ async function deliverHistoricalManualResend(params: {
       accessCodeId: params.existingCode.id,
       offerId: params.existingCode.offerId,
       duplicate: true,
-      historical: true,
+      historical,
       error: getSafeErrorLogDetails(error),
     });
     return Response.json(
@@ -390,26 +400,24 @@ async function deliverHistoricalManualResend(params: {
     );
   }
 
-  try {
-    await markAccessCodeEmailSent({
-      accessCodeId: params.existingCode.id,
-      providerEmailId: resendEmailId,
-    });
-  } catch (persistError) {
-    console.error("access_code_email_status_persist_failed", {
-      stripeSessionId: params.session.id,
-      accessCodeId: params.existingCode.id,
-      offerId: params.existingCode.offerId,
-      resendEmailId,
-      targetStatus: "sent",
-      duplicate: true,
-      historical: true,
-      error: getSafeErrorLogDetails(persistError),
-    });
-    return Response.json(
-      { error: "Access code email status persistence failed", retryable: true },
-      { status: 503 },
-    );
+  if (historical) {
+    try {
+      await markAccessCodeEmailSent({
+        accessCodeId: params.existingCode.id,
+        providerEmailId: resendEmailId,
+      });
+    } catch (persistError) {
+      console.error("access_code_email_status_persist_failed", {
+        stripeSessionId: params.session.id,
+        accessCodeId: params.existingCode.id,
+        offerId: params.existingCode.offerId,
+        resendEmailId,
+        targetStatus: "sent",
+        duplicate: true,
+        historical,
+        error: getSafeErrorLogDetails(persistError),
+      });
+    }
   }
 
   logServerFunnelEvent("access_code_email_sent", {
@@ -417,7 +425,7 @@ async function deliverHistoricalManualResend(params: {
     accessCodeId: params.existingCode.id,
     resendEmailId,
     duplicate: true,
-    historical: true,
+    historical,
   });
 
   return Response.json({
@@ -435,43 +443,24 @@ async function handleExistingAccessCode(params: {
 }) {
   const { existingCode, session, event } = params;
 
-  if (existingCode.emailDeliveryStatus === "sent") {
-    console.info("Stripe webhook replay ignored, access code email already sent:", {
-      sessionId: session.id,
-      accessCodeId: existingCode.id,
-      offerId: existingCode.offerId,
-    });
-    return Response.json({ received: true, duplicate: true });
-  }
-
-  if (existingCode.emailDeliveryStatus === null) {
+  // Statut `sent` (livraison prouvée) ou NULL (code historique/manuel, livraison inconnue) :
+  // un rejeu n'envoie rien, sauf renvoi voulu par l'opérateur via le drapeau historique.
+  if (existingCode.emailDeliveryStatus === "sent" || existingCode.emailDeliveryStatus === null) {
     if (!shouldResendDuplicateEmail()) {
-      console.info("Stripe webhook replay ignored, historical access code email status unknown:", {
-        sessionId: session.id,
-        accessCodeId: existingCode.id,
-        offerId: existingCode.offerId,
-      });
+      console.info(
+        existingCode.emailDeliveryStatus === "sent"
+          ? "Stripe webhook replay ignored, access code email already sent:"
+          : "Stripe webhook replay ignored, historical access code email status unknown:",
+        {
+          sessionId: session.id,
+          accessCodeId: existingCode.id,
+          offerId: existingCode.offerId,
+        },
+      );
       return Response.json({ received: true, duplicate: true });
     }
 
-    return deliverHistoricalManualResend({ existingCode, session, event });
-  }
-
-  if (!isWithinResendIdempotencyWindow(existingCode.createdAt)) {
-    console.error("access_code_email_retry_window_expired", {
-      stripeSessionId: session.id,
-      accessCodeId: existingCode.id,
-      offerId: existingCode.offerId,
-      emailDeliveryStatus: existingCode.emailDeliveryStatus,
-    });
-    return Response.json(
-      {
-        error: "Access code email retry window expired",
-        retryable: false,
-        retryWindowExpired: true,
-      },
-      { status: 500 },
-    );
+    return deliverManualResend({ existingCode, session, event });
   }
 
   if (
@@ -539,6 +528,7 @@ async function handleExistingAccessCode(params: {
     stripeSessionId: session.id,
     baseLogParams: buildBaseLogParams(event, session, existingCode.offerId),
     isFirstCreation: false,
+    createdAt: existingCode.createdAt,
   });
 }
 
@@ -697,6 +687,7 @@ export async function POST(request: Request) {
       stripeSessionId: verifiedSession.id,
       baseLogParams,
       isFirstCreation: true,
+      createdAt: createdCode.createdAt,
     });
   } catch (error) {
     console.error("Stripe webhook checkout.session error:", getSafeErrorLogDetails(error));

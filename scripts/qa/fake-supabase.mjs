@@ -1,6 +1,6 @@
 // Fake @supabase/supabase-js : client Postgres en mémoire.
-// Couvre les chaînes du webhook (access_codes: select/eq/maybeSingle, insert/select/single)
-// et de la route leads/planning (leads: `await insert([...])` sans .single()).
+// Couvre les chaînes du webhook (access_codes: select/eq/is/maybeSingle, insert/select/single,
+// update/eq/is/select/maybeSingle) et de la route leads/planning (leads: `await insert([...])`).
 import { store } from "./store.mjs";
 
 const UNIQUE_VIOLATION = "23505";
@@ -9,6 +9,29 @@ const VALID_OFFER_IDS = new Set([
   "pack_revision_express_bac_2027",
   "pack_premiere_maths_2027",
 ]);
+const VALID_EMAIL_DELIVERY_STATUSES = new Set(["pending", "sent", "failed"]);
+
+function validateAccessCodeRow(row) {
+  if (row.offer_id !== null && !VALID_OFFER_IDS.has(row.offer_id)) {
+    return { code: CHECK_VIOLATION, message: "access_codes_offer_id_check violation" };
+  }
+  if (
+    row.email_delivery_status !== null &&
+    !VALID_EMAIL_DELIVERY_STATUSES.has(row.email_delivery_status)
+  ) {
+    return {
+      code: CHECK_VIOLATION,
+      message: "access_codes_email_delivery_status_check violation",
+    };
+  }
+  if (row.email_delivery_status === "sent" && !row.email_sent_at) {
+    return {
+      code: CHECK_VIOLATION,
+      message: "access_codes_email_sent_proof_check violation",
+    };
+  }
+  return null;
+}
 
 class Query {
   constructor(table, clientMode) {
@@ -38,6 +61,10 @@ class Query {
   }
   neq(col, val) {
     this._filters.push((row) => row[col] !== val);
+    return this;
+  }
+  is(col, val) {
+    this._filters.push((row) => (row[col] ?? null) === val);
     return this;
   }
   // Utilisé par le healthcheck (`select("id").limit(1)`), awaité directement.
@@ -92,12 +119,33 @@ class Query {
       if (!row && kind === "single") {
         return { data: null, error: { code: "PGRST116", message: "no rows" } };
       }
-      return { data: row, error: null };
+      return { data: row ? { ...row } : null, error: null };
     }
     if (this._op === "update") {
+      if (this.table === "access_codes" && s.accessCodesUpdateError) {
+        return { data: null, error: s.accessCodesUpdateError };
+      }
       const matched = this._rows().filter((r) => this._match(r));
+      if (this.table === "access_codes") {
+        for (const row of matched) {
+          const nextRow = { ...row, ...this._patch };
+          const checkErr = validateAccessCodeRow(nextRow);
+          if (checkErr) {
+            return { data: null, error: checkErr };
+          }
+        }
+      }
       for (const row of matched) {
         Object.assign(row, this._patch);
+      }
+      if (kind === "maybeSingle") {
+        return { data: matched[0] ? { id: matched[0].id } : null, error: null };
+      }
+      if (kind === "single") {
+        if (!matched[0]) {
+          return { data: null, error: { code: "PGRST116", message: "no rows" } };
+        }
+        return { data: { id: matched[0].id }, error: null };
       }
       // `.update(...).select("id")` renvoie les lignes touchées.
       return { data: matched.map((r) => ({ id: r.id })), error: null };
@@ -140,14 +188,17 @@ class Query {
         return { data: null, error: s.accessCodesInsertError };
       }
       const row = {
+        created_at: new Date(Date.now()).toISOString(),
         offer_id: null,
+        email_delivery_status: null,
+        email_sent_at: null,
+        email_provider_id: null,
+        email_last_attempt_at: null,
         ...this._insertRow,
       };
-      if (row.offer_id !== null && !VALID_OFFER_IDS.has(row.offer_id)) {
-        return {
-          data: null,
-          error: { code: CHECK_VIOLATION, message: "access_codes_offer_id_check violation" },
-        };
+      const checkErr = validateAccessCodeRow(row);
+      if (checkErr) {
+        return { data: null, error: checkErr };
       }
       if (s.accessCodes.some((r) => r.code === row.code)) {
         return { data: null, error: { code: UNIQUE_VIOLATION, message: "duplicate code" } };
@@ -160,7 +211,20 @@ class Query {
       }
       row.id = "ac_" + ++s.idSeq;
       s.accessCodes.push(row);
-      return { data: { id: row.id, code: row.code, offer_id: row.offer_id }, error: null };
+      return {
+        data: {
+          id: row.id,
+          code: row.code,
+          offer_id: row.offer_id,
+          parent_email: row.parent_email ?? null,
+          created_at: row.created_at,
+          email_delivery_status: row.email_delivery_status,
+          email_sent_at: row.email_sent_at,
+          email_provider_id: row.email_provider_id,
+          email_last_attempt_at: row.email_last_attempt_at,
+        },
+        error: null,
+      };
     }
     return { data: null, error: null };
   }

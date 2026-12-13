@@ -8,6 +8,9 @@ export function store() {
       // J58 : état de séquence email (table email_sequence_sends).
       sequenceSends: [],
       emails: [],
+      // Traces d'appels et cache d'idempotence 24 h du fake Resend.
+      resendSendCalls: [],
+      resendIdempotencyCache: new Map(),
       idSeq: 0,
       leadClientModes: [],
       lastLeadClientMode: null,
@@ -19,11 +22,15 @@ export function store() {
       // (null = lecture/écriture normale).
       accessCodesSelectError: null,
       accessCodesInsertError: null,
+      accessCodesUpdateError: null,
       // Contrôle de test : simuler une erreur sur un insert email_sequence_sends.
       sequenceInsertError: null,
-      // Contrôle de test : simuler un échec Resend sur emails.send
-      // (null = envoi normal capturé dans `emails`).
+      // Contrôles de test : simuler un échec ou une latence Resend sur emails.send
+      // (null / 0 = envoi normal immédiat capturé dans `emails`).
       emailsSendError: null,
+      emailsSendDelayMs: 0,
+      // Erreur (ou fonction qui la fabrique) levée par emails.send : réseau, timeout du SDK.
+      emailsSendThrow: null,
       // Contrôles de test pour le healthcheck : simuler une erreur ou une
       // lenteur sur un SELECT (null / 0 = lecture normale immédiate).
       selectError: null,
