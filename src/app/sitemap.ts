@@ -48,6 +48,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       new Date("2026-12-12T00:00:00.000Z"),
     ],
     ["/epreuve-anticipee-maths-premiere", new Date("2026-12-12T00:00:00.000Z")],
+    ["/pack-epreuve-anticipee-maths-premiere", new Date("2026-12-13T00:00:00.000Z")],
     ["/sujets-zero-maths-premiere", new Date("2026-08-13T00:00:00.000Z")],
     ["/automatismes-maths-premiere", new Date("2026-12-12T00:00:00.000Z")],
     ["/formules-maths-premiere-specialite", new Date("2026-08-14T00:00:00.000Z")],

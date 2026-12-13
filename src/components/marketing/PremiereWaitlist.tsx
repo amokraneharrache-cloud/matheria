@@ -9,6 +9,7 @@ import {
   premiereWaitlistLocations,
   type PremiereWaitlistSource,
 } from "@/lib/premiereWaitlist";
+import { PACK_PREMIERE_PATH } from "@/lib/premiereOffer";
 import { trackEvent } from "@/lib/tracking";
 import { getStoredUtmEventParams } from "@/lib/utm";
 
@@ -128,6 +129,20 @@ export function PremiereWaitlist({ sourcePage }: { sourcePage: PremiereWaitlistS
           </TrackedLink>
           .
         </p>
+
+        {sourcePage !== PACK_PREMIERE_PATH && (
+          <p className="mt-1 text-sm leading-6 text-slate-700">
+            <TrackedLink
+              href={PACK_PREMIERE_PATH}
+              eventName="click_lead_magnet_premiere"
+              eventParams={{ ...eventParams, destination_page: PACK_PREMIERE_PATH, link_type: "pack_page" }}
+              className={textLinkClass}
+            >
+              Voir ce que contiendra le Pack Première
+            </TrackedLink>{" "}
+            (exercices guidés, sujet blanc n° 2, prix prévu).
+          </p>
+        )}
 
         <form method="post" onSubmit={handleSubmit} className="mt-3 max-w-xl">
           <label htmlFor="premiere-waitlist-email" className="text-sm font-bold text-slate-900">
