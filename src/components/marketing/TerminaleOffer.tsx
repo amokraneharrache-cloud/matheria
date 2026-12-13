@@ -1,4 +1,5 @@
 import { OfferViewTracker } from "@/components/tracking/OfferViewTracker";
+import { ShareWithParent } from "@/components/marketing/ShareWithParent";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import {
   PACK_REVISION_EXPRESS_LABEL,
@@ -73,6 +74,11 @@ export function TerminaleOffer({ sourcePage, ctaLocation, context }: TerminaleOf
             Essayer gratuitement, sans carte
           </TrackedLink>
         </div>
+        <ShareWithParent
+          sourcePage={sourcePage}
+          ctaLocation={`${ctaLocation}_share_parent`}
+          className="mt-3"
+        />
       </section>
     </div>
   );

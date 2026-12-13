@@ -18,6 +18,7 @@ import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { GuaranteeNote } from "@/components/marketing/GuaranteeNote";
 import { InternalLinks } from "@/components/marketing/InternalLinks";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
+import { ShareWithParent } from "@/components/marketing/ShareWithParent";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { OfferViewTracker } from "@/components/tracking/OfferViewTracker";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
@@ -690,6 +691,13 @@ export default function BacMaths2027Page() {
                 Paiement sécurisé par Stripe. Aucun prélèvement récurrent.
               </p>
               <GuaranteeNote sourcePage={pagePath} variant="compact" />
+              <div className="border-t border-blue-200/80 pt-3">
+                <ShareWithParent
+                  sourcePage={pagePath}
+                  ctaLocation="bac2027_offer_card_share_parent"
+                  align="center"
+                />
+              </div>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[1fr_0.65fr] lg:items-start">
