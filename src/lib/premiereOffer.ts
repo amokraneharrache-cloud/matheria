@@ -7,7 +7,7 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 export const PACK_PREMIERE_PRICE = 19;
 export const PACK_PREMIERE_LABEL = "Pack Première — Épreuve anticipée Maths 2027";
 export const PACK_PREMIERE_PATH = "/pack-epreuve-anticipee-maths-premiere";
-export const PACK_PREMIERE_OFFER_ID = "pack_premiere_epreuve_anticipee_2027";
+export const PACK_PREMIERE_OFFER_ID = "pack_premiere_maths_2027";
 export const PACK_PREMIERE_EXAM_DATE_LABEL = "lundi 21 juin 2027";
 
 // Ouverture des ventes (décision d192 du 13/12/2026) : lien de paiement Stripe

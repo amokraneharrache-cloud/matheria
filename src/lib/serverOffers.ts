@@ -6,9 +6,11 @@ import {
   PACK_REVISION_EXPRESS_PAYMENT_LINK,
   PACK_REVISION_EXPRESS_PRICE,
 } from "@/lib/offers";
-import { isPremiereSaleOpen, PACK_PREMIERE_PAYMENT_LINK } from "@/lib/premiereOffer";
-
-const PACK_PREMIERE_OFFER_ID = "pack_premiere_maths_2027";
+import {
+  isPremiereSaleOpen,
+  PACK_PREMIERE_OFFER_ID,
+  PACK_PREMIERE_PAYMENT_LINK,
+} from "@/lib/premiereOffer";
 
 export type OfferId =
   | typeof PACK_REVISION_EXPRESS_OFFER_ID
