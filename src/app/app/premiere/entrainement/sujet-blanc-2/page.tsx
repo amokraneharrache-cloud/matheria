@@ -1,30 +1,26 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ArrowLeft, Ban, Clock, PenLine } from "lucide-react";
 import { PrintButton } from "@/components/marketing/PrintButton";
 import { ContentBlocks, MathInlineText } from "@/components/premiere/MathContent";
+import { requirePackPremiereAccess } from "@/lib/paidAccess";
 import { isPremiereGuidesLocalPreviewEnabled } from "@/lib/premiere/localPreviewGate";
 import { getPremiereSujetBlanc2 } from "@/lib/premiere/sujetBlanc2.server";
-import { sharedNoindexRobots } from "@/lib/site";
+import { PREMIERE_TRAINING_METADATA } from "@/lib/premiere/trainingMetadata";
 import { PremiereMockExamClient } from "./PremiereMockExamClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata(): Metadata {
-  if (!isPremiereGuidesLocalPreviewEnabled()) {
-    notFound();
-  }
+// Métadonnées génériques : jamais de titre du sujet avant le contrôle d'accès.
+export const metadata = PREMIERE_TRAINING_METADATA;
 
-  return {
-    title: "Sujet blanc n° 2 — Première spécialité",
-    robots: sharedNoindexRobots,
-  };
-}
-
-export default function PremiereSujetBlanc2Page() {
-  if (!isPremiereGuidesLocalPreviewEnabled()) {
-    notFound();
+export default async function PremiereSujetBlanc2Page() {
+  // Garde serveur propre à la page, avant toute lecture du sujet.
+  // L'aperçu local n'existe jamais en production (voir localPreviewGate).
+  const localPreview = isPremiereGuidesLocalPreviewEnabled();
+  if (!localPreview) {
+    await requirePackPremiereAccess({
+      returnTo: "/app/premiere/entrainement/sujet-blanc-2",
+    });
   }
 
   const exam = getPremiereSujetBlanc2();
@@ -60,9 +56,11 @@ export default function PremiereSujetBlanc2Page() {
           <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-900 border border-blue-200">
             Sujet blanc n° {exam.number} · Format 2027
           </span>
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">
-            Recette locale
-          </span>
+          {localPreview ? (
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">
+              Recette locale
+            </span>
+          ) : null}
         </div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
           {exam.title}

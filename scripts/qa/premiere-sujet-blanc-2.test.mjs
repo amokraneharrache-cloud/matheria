@@ -1,6 +1,6 @@
-// Contrôle de la frontière serveur, du verrou local, de l'absence de LaTeX brut et de l'intégrité du sujet blanc n° 2.
+// Contrôle de la frontière serveur, de la garde d'accès payant, de l'absence de LaTeX brut et de l'intégrité du sujet blanc n° 2.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = process.cwd();
@@ -23,20 +23,44 @@ const indexPageSrc = readFileSync(
   resolve(root, "src/app/app/premiere/entrainement/page.tsx"),
   "utf8",
 );
-const proxySrc = readFileSync(resolve(root, "src/proxy.ts"), "utf8");
+const trainingMetadataSrc = readFileSync(
+  resolve(root, "src/lib/premiere/trainingMetadata.ts"),
+  "utf8",
+);
 
-// 1. Frontière serveur & verrou local avant lecture des données
+// 1. Garde serveur d'accès payant avant lecture des données (plus de verrou 404 inconditionnel)
 assert.ok(
-  proxySrc.includes("isPremiereGuidesLocalPreviewEnabled()") &&
-    proxySrc.includes('"/app/premiere/entrainement"') &&
-    proxySrc.includes('"/app/premiere/entrainement/:path*"') &&
-    proxySrc.includes("status: 404"),
-  "src/proxy.ts doit fermer /app/premiere/entrainement en HTTP 404 hors aperçu local (HTML et RSC).",
+  !existsSync(resolve(root, "src/proxy.ts")),
+  "src/proxy.ts (ancien 404 inconditionnel) doit être supprimé : la garde serveur prend le relais.",
 );
 assert.ok(
-  !pageSrc.includes("export const metadata") &&
-    pageSrc.includes("export function generateMetadata"),
-  "sujet-blanc-2 ne doit pas exposer de metadata statique hors aperçu local.",
+  pageSrc.includes('import { requirePackPremiereAccess } from "@/lib/paidAccess"') &&
+    pageSrc.includes("await requirePackPremiereAccess(") &&
+    pageSrc.includes('returnTo: "/app/premiere/entrainement/sujet-blanc-2"'),
+  "La page sujet-blanc-2 doit appeler requirePackPremiereAccess avec son chemin exact.",
+);
+assert.ok(
+  pageSrc.includes("isPremiereGuidesLocalPreviewEnabled()") &&
+    pageSrc.indexOf("await requirePackPremiereAccess(") <
+      pageSrc.indexOf("getPremiereSujetBlanc2()"),
+  "requirePackPremiereAccess doit être appelé avant getPremiereSujetBlanc2().",
+);
+assert.ok(
+  pageSrc.includes("export default async function") &&
+    pageSrc.includes('export const dynamic = "force-dynamic"') &&
+    pageSrc.includes("export const metadata = PREMIERE_TRAINING_METADATA") &&
+    !pageSrc.includes("generateMetadata") &&
+    !pageSrc.includes("notFound"),
+  "sujet-blanc-2 : page dynamique, métadonnées génériques statiques, aucun notFound inconditionnel.",
+);
+assert.ok(
+  trainingMetadataSrc.includes('title: "Espace Pack Première — SprintMaths"') &&
+    trainingMetadataSrc.includes("robots: sharedNoindexRobots"),
+  "Les métadonnées Première doivent rester génériques et noindex.",
+);
+assert.ok(
+  /\{\s*localPreview\s*\?\s*\(\s*<span[^>]*>\s*Recette locale/.test(pageSrc),
+  'Le badge « Recette locale » ne doit apparaître qu\'en aperçu local.',
 );
 assert.ok(
   serverDataSrc.includes('import "server-only";'),
@@ -47,19 +71,8 @@ assert.ok(
   "PremiereMockExamClient ne doit jamais importer sujetBlanc2.server.",
 );
 assert.ok(
-  pageSrc.includes('export const dynamic = "force-dynamic"') &&
-    pageSrc.includes("sharedNoindexRobots") &&
-    pageSrc.includes("isPremiereGuidesLocalPreviewEnabled()") &&
-    pageSrc.includes("notFound()"),
-  "La page sujet-blanc-2 doit être dynamique, noindex et protégée par notFound().",
-);
-assert.ok(
-  pageSrc.indexOf("notFound()") < pageSrc.indexOf("getPremiereSujetBlanc2()"),
-  "notFound() doit être appelé avant getPremiereSujetBlanc2().",
-);
-assert.ok(
   indexPageSrc.includes("/app/premiere/entrainement/sujet-blanc-2"),
-  "L'index du parcours doit pointer vers sujet-blanc-2 en mode recette.",
+  "L'index du parcours doit pointer vers sujet-blanc-2.",
 );
 assert.ok(
   clientSrc.includes("print:hidden"),

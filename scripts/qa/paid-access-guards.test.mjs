@@ -405,10 +405,30 @@ describe("redirections sûres (accessNavigation)", () => {
         blockedPaidTarget: true,
       });
     }
+    // Destination absente ou refusée (open redirect) : défaut propre à l'offre.
     assert.deepEqual(resolve({ requestedNext: "//evil.example", offerId: PREMIERE }), {
+      destination: "/app/premiere/entrainement",
+      blockedPaidTarget: false,
+    });
+    assert.deepEqual(resolve({ requestedNext: "//evil.example", offerId: TERMINALE }), {
       destination: "/app",
       blockedPaidTarget: false,
     });
+    assert.deepEqual(resolve({ requestedNext: "https://evil.example/app", offerId: null }), {
+      destination: "/app",
+      blockedPaidTarget: false,
+    });
+    assert.deepEqual(resolve({ offerId: PREMIERE }), {
+      destination: "/app/premiere/entrainement",
+      blockedPaidTarget: false,
+    });
+    assert.deepEqual(resolve({ requestedNext: null, offerId: PREMIERE }), {
+      destination: "/app/premiere/entrainement",
+      blockedPaidTarget: false,
+    });
+    for (const offerId of [null, undefined, "legacy_any"]) {
+      assert.deepEqual(resolve({ offerId }), { destination: "/app", blockedPaidTarget: false });
+    }
     assert.deepEqual(resolve({ requestedNext: "/app/progression", offerId: null }), {
       destination: "/app/progression",
       blockedPaidTarget: false,

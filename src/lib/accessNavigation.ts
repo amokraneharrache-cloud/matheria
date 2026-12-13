@@ -61,6 +61,9 @@ export function sanitizeAppReturnPath(
   return trimmed;
 }
 
+export const PACK_PREMIERE_HOME_PATH = "/app/premiere/entrainement";
+export const LEGACY_APP_HOME_PATH = "/app";
+
 export function isPackPremiereRoutePath(
   path: string | null | undefined,
 ): boolean {
@@ -86,8 +89,14 @@ export function resolvePostAuthRedirect(params: {
     return { destination: "/app", blockedPaidTarget: true };
   }
 
+  // Sans destination explicite et sûre : le Pack Première ouvre son propre
+  // espace ; Terminale et les anciens codes (offre null) restent sur /app.
   return {
-    destination: safeNext ?? "/app",
+    destination:
+      safeNext ??
+      (params.offerId === PACK_PREMIERE_OFFER_ID
+        ? PACK_PREMIERE_HOME_PATH
+        : LEGACY_APP_HOME_PATH),
     blockedPaidTarget: false,
   };
 }

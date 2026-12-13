@@ -1,29 +1,24 @@
-import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { BookOpen, ChevronRight, FileText, PenLine } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { MathInlineText } from "@/components/premiere/MathContent";
+import { PremiereSignOutButton } from "@/components/premiere/PremiereSignOutButton";
+import { requirePackPremiereAccess } from "@/lib/paidAccess";
 import { getPremiereGuidedExerciseSummaries } from "@/lib/premiere/guidedExercises.server";
 import { isPremiereGuidesLocalPreviewEnabled } from "@/lib/premiere/localPreviewGate";
-import { sharedNoindexRobots } from "@/lib/site";
+import { PREMIERE_TRAINING_METADATA } from "@/lib/premiere/trainingMetadata";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata(): Metadata {
-  if (!isPremiereGuidesLocalPreviewEnabled()) {
-    notFound();
-  }
+// Métadonnées génériques : jamais de titre d'exercice avant le contrôle d'accès.
+export const metadata = PREMIERE_TRAINING_METADATA;
 
-  return {
-    title: "Entraînement guidé — Première spécialité",
-    robots: sharedNoindexRobots,
-  };
-}
-
-export default function PremiereGuidedTrainingIndexPage() {
-  if (!isPremiereGuidesLocalPreviewEnabled()) {
-    notFound();
+export default async function PremiereGuidedTrainingIndexPage() {
+  // Garde serveur propre à la page (un layout ne se réexécute pas à chaque navigation).
+  // L'aperçu local n'existe jamais en production (voir localPreviewGate).
+  const localPreview = isPremiereGuidesLocalPreviewEnabled();
+  if (!localPreview) {
+    await requirePackPremiereAccess({ returnTo: "/app/premiere/entrainement" });
   }
 
   const exercises = getPremiereGuidedExerciseSummaries();
@@ -31,13 +26,18 @@ export default function PremiereGuidedTrainingIndexPage() {
   return (
     <div className="space-y-5 pb-12">
       <header className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-900 border border-blue-200">
-            Première spécialité · Partie rédigée
-          </span>
-          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">
-            Recette locale
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-900 border border-blue-200">
+              Première spécialité · Partie rédigée
+            </span>
+            {localPreview ? (
+              <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700 border border-slate-200">
+                Recette locale
+              </span>
+            ) : null}
+          </div>
+          <PremiereSignOutButton />
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Exercices guidés — Première

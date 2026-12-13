@@ -1,6 +1,6 @@
-// Contrôle du verrou local, de la frontière serveur et de l'intégrité des 3 exercices guidés Première.
+// Contrôle de la garde d'accès payant, de l'aperçu local hors production, de la frontière serveur et de l'intégrité des 3 exercices guidés Première.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   isPremiereGuidesLocalPreviewEnabled,
@@ -21,10 +21,26 @@ assert.equal(
   false,
   "En production, le verrou doit rester fermé même si la variable locale vaut 1.",
 );
+for (const vercelEnv of ["production", "preview"]) {
+  assert.equal(
+    isPremiereGuidesLocalPreviewEnabled({
+      NODE_ENV: "development",
+      VERCEL_ENV: vercelEnv,
+      [PREMIERE_GUIDES_LOCAL_ENV_KEY]: "1",
+    }),
+    false,
+    `VERCEL_ENV=${vercelEnv} doit fermer l'aperçu local même avec la variable.`,
+  );
+}
+assert.equal(
+  isPremiereGuidesLocalPreviewEnabled({}),
+  false,
+  "Sans variable explicite, l'aperçu local reste fermé.",
+);
 assert.equal(
   isPremiereGuidesLocalPreviewEnabled({ NODE_ENV: "development" }),
   false,
-  "En dev sans variable explicite, la route doit rester fermée.",
+  "En dev sans variable explicite, l'aperçu local doit rester fermé (garde serveur).",
 );
 assert.equal(
   isPremiereGuidesLocalPreviewEnabled({
@@ -73,17 +89,53 @@ assert.ok(
   "Le composant client ne doit jamais importer guidedExercises.server.",
 );
 assert.ok(
-  indexPageSrc.includes('export const dynamic = "force-dynamic"') &&
-    indexPageSrc.includes("isPremiereGuidesLocalPreviewEnabled()") &&
-    indexPageSrc.includes("notFound()"),
-  "La page d'index doit être dynamique et protégée par notFound().",
+  !existsSync(resolve(root, "src/proxy.ts")),
+  "src/proxy.ts (ancien 404 inconditionnel) doit être supprimé : la garde serveur prend le relais.",
+);
+
+const METADATA_CONST = "export const metadata = PREMIERE_TRAINING_METADATA";
+const GUARD_IMPORT = 'import { requirePackPremiereAccess } from "@/lib/paidAccess"';
+for (const [label, src] of [
+  ["index", indexPageSrc],
+  ["détail", detailPageSrc],
+]) {
+  assert.ok(
+    src.includes('export const dynamic = "force-dynamic"') &&
+      src.includes(GUARD_IMPORT) &&
+      src.includes("await requirePackPremiereAccess(") &&
+      src.includes(METADATA_CONST) &&
+      !src.includes("generateMetadata") &&
+      !src.includes("generateStaticParams"),
+    `La page ${label} doit être dynamique, gardée par requirePackPremiereAccess et sans métadonnées spécifiques.`,
+  );
+}
+assert.ok(
+  indexPageSrc.includes('returnTo: "/app/premiere/entrainement"') &&
+    indexPageSrc.indexOf("await requirePackPremiereAccess(") <
+      indexPageSrc.indexOf("getPremiereGuidedExerciseSummaries()"),
+  "L'index doit appeler la garde avec son chemin avant de lire les exercices.",
 );
 assert.ok(
-  detailPageSrc.includes('export const dynamic = "force-dynamic"') &&
-    detailPageSrc.includes("isPremiereGuidesLocalPreviewEnabled()") &&
-    detailPageSrc.includes("notFound()") &&
-    !detailPageSrc.includes("generateStaticParams"),
-  "La page d'exercice doit être dynamique, sans generateStaticParams, et protégée par notFound().",
+  detailPageSrc.includes("returnTo: `/app/premiere/entrainement/${exerciseId}`") &&
+    detailPageSrc.indexOf("await requirePackPremiereAccess(") <
+      detailPageSrc.indexOf("getPremiereGuidedExerciseById(exerciseId)"),
+  "Le détail doit appeler la garde avant tout accès aux données ou test d'existence.",
+);
+assert.ok(
+  indexPageSrc.includes("PremiereSignOutButton") &&
+    readFileSync(resolve(root, "src/actions/premiereSession.ts"), "utf8").includes(
+      "clearAppSessionCookie()",
+    ),
+  "L'espace doit proposer la déconnexion (cookie serveur effacé).",
+);
+const trainingMetadataSrc = readFileSync(
+  resolve(root, "src/lib/premiere/trainingMetadata.ts"),
+  "utf8",
+);
+assert.ok(
+  trainingMetadataSrc.includes('title: "Espace Pack Première — SprintMaths"') &&
+    trainingMetadataSrc.includes("robots: sharedNoindexRobots"),
+  "Les métadonnées Première doivent rester génériques et noindex.",
 );
 
 // 3. Absence de LaTeX brut et présence des deux retouches rédactionnelles demandées.

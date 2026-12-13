@@ -1,36 +1,34 @@
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   getPremiereGuidedExerciseById,
   getPremiereGuidedExerciseSummaries,
 } from "@/lib/premiere/guidedExercises.server";
+import { requirePackPremiereAccess } from "@/lib/paidAccess";
 import { isPremiereGuidesLocalPreviewEnabled } from "@/lib/premiere/localPreviewGate";
-import { sharedNoindexRobots } from "@/lib/site";
+import { PREMIERE_TRAINING_METADATA } from "@/lib/premiere/trainingMetadata";
 import { PremiereGuidedExerciseClient } from "./PremiereGuidedExerciseClient";
 
 export const dynamic = "force-dynamic";
 
-export function generateMetadata(): Metadata {
-  if (!isPremiereGuidesLocalPreviewEnabled()) {
-    notFound();
-  }
-
-  return {
-    title: "Exercice guidé — Première spécialité",
-    robots: sharedNoindexRobots,
-  };
-}
+// Métadonnées génériques : jamais de titre d'exercice avant le contrôle d'accès.
+export const metadata = PREMIERE_TRAINING_METADATA;
 
 export default async function PremiereGuidedExerciseDetailPage({
   params,
 }: {
   params: Promise<{ exerciseId: string }>;
 }) {
+  const { exerciseId } = await params;
+
+  // Garde serveur AVANT toute lecture des données ou test d'existence de l'identifiant
+  // (aucun oracle : un visiteur sans droit est redirigé, quel que soit l'identifiant).
+  // L'aperçu local n'existe jamais en production (voir localPreviewGate).
   if (!isPremiereGuidesLocalPreviewEnabled()) {
-    notFound();
+    await requirePackPremiereAccess({
+      returnTo: `/app/premiere/entrainement/${exerciseId}`,
+    });
   }
 
-  const { exerciseId } = await params;
   const exercise = getPremiereGuidedExerciseById(exerciseId);
 
   if (!exercise) {
