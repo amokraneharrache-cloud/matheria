@@ -450,6 +450,10 @@ export default function EpreuveAnticipeeMathsPremierePage() {
                 label: "Sujet blanc complet 2027 corrigé (format réponses courtes)",
               },
               {
+                href: "/maitrise-langue-epreuve-anticipee-maths-premiere",
+                label: "Les 2 points de maîtrise de la langue : critères et exemples",
+              },
+              {
                 href: "/sujet-epreuve-anticipee-maths-2026-corrige",
                 label: "Premier sujet 2026 corrigé et analysé",
               },

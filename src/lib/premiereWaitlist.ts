@@ -11,6 +11,7 @@ export const premiereWaitlistLocations = {
   "/quiz-maths-premiere-specialite": "quiz_premiere_liste",
   "/pack-epreuve-anticipee-maths-premiere": "pack_premiere_page_liste",
   "/sujet-blanc-epreuve-anticipee-maths-premiere-2027": "sujet_blanc_premiere_2027_liste",
+  "/maitrise-langue-epreuve-anticipee-maths-premiere": "maitrise_langue_premiere_liste",
 } as const;
 
 export type PremiereWaitlistSource = keyof typeof premiereWaitlistLocations;

@@ -455,6 +455,10 @@ export default function SujetBlancEpreuveAnticipeeMathsPremiere2027Page() {
                 label: "Tout comprendre sur le format 2027",
               },
               {
+                href: "/maitrise-langue-epreuve-anticipee-maths-premiere",
+                label: "Sécuriser les 2 points de maîtrise de la langue",
+              },
+              {
                 href: "/exercices-epreuve-anticipee-maths-premiere",
                 label: "10 exercices corrigés (partie 2)",
               },
