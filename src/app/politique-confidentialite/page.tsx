@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPageLayout, LegalSection } from "@/components/legal/LegalPageLayout";
+import { PACK_REVISION_EXPRESS_LABEL } from "@/lib/offers";
+import { PACK_PREMIERE_LABEL } from "@/lib/premiereOffer";
 import {
   absoluteUrl,
   CONTACT_EMAIL,
   LEGAL_ENTITY_ADDRESS,
+  LEGAL_ENTITY_FORM,
   LEGAL_ENTITY_NAME,
   LEGAL_ENTITY_SIREN,
   SITE_NAME,
@@ -38,11 +41,11 @@ export default function PolitiqueConfidentialitePage() {
     <LegalPageLayout
       title="Politique de confidentialité"
       description="Cette politique décrit les données personnelles susceptibles d’être collectées par SprintMaths, leurs finalités, les prestataires utilisés et les droits des utilisateurs."
-      updatedAt="12 décembre 2026"
+      updatedAt="13 décembre 2026"
     >
       <LegalSection title="Responsable du traitement">
         <p>
-          Le responsable du traitement est {LEGAL_ENTITY_NAME}, éditeur du
+          Le responsable du traitement est {LEGAL_ENTITY_NAME} ({LEGAL_ENTITY_FORM}), éditeur et vendeur du
           service SprintMaths (SIREN {LEGAL_ENTITY_SIREN}), dont le siège social
           est situé {LEGAL_ENTITY_ADDRESS}. Ses coordonnées complètes figurent
           dans les mentions légales.
@@ -74,7 +77,10 @@ export default function PolitiqueConfidentialitePage() {
       <LegalSection title="Finalités">
         <p>Ces données peuvent être utilisées pour :</p>
         <ul className="list-disc space-y-2 pl-6">
-          <li>Fournir l’accès au Pack Révision Express SprintMaths.</li>
+          <li>
+            Fournir l’accès aux offres SprintMaths ({PACK_REVISION_EXPRESS_LABEL} et{" "}
+            {PACK_PREMIERE_LABEL}).
+          </li>
           <li>Créer ou retrouver un espace élève.</li>
           <li>Adapter l’expérience de révision au niveau et à l’objectif indiqués.</li>
           <li>Enregistrer les résultats de sessions et afficher la progression.</li>
@@ -120,6 +126,7 @@ export default function PolitiqueConfidentialitePage() {
         <p>
           SprintMaths peut transmettre à Google Tag Manager le palier du résultat du diagnostic gratuit, le niveau et l’objectif déclarés et le chapitre sélectionné dans le plan de révision de l’espace élève.
           Les événements que SprintMaths fournit à la mesure ne comportent pas de champs pour l’adresse e-mail, le nom ou le pseudo, le code d’accès ou les réponses détaillées.
+          Dans Google Analytics 4, la collecte automatique des données fournies par l’utilisateur (coordonnées) et la mesure automatique des formulaires sont désactivées, et le masquage automatique des adresses e-mail ainsi que du paramètre d’URL <code>session_id</code> est activé (en complément du retrait de <code>session_id</code> de l’URL dans le navigateur avant tout chargement de balise sur la page de confirmation).
         </p>
         <p>
           Le stockage nécessaire au fonctionnement du service, notamment pour retrouver votre progression sur cet appareil, reste disponible quel que soit votre choix.
@@ -149,6 +156,9 @@ export default function PolitiqueConfidentialitePage() {
         <p>
           L’historique local stocké dans le navigateur peut être supprimé par
           l’utilisateur en vidant les données du site dans son navigateur.
+        </p>
+        <p>
+          Le choix de mesure d’audience (<code>sprintmaths_cookie_consent</code>) est conservé pendant six mois dans votre navigateur. En cas d’accord, les clés locales de mesure (<code>sprintmaths_utm_context</code>, <code>sprintmaths_tracking_debug</code>, <code>sprintmaths_verified_purchases</code>) restent dans le stockage local jusqu’au retrait ou à l’expiration du choix (ou vidage du navigateur), et <code>sprintmaths_qa_session</code> est conservée 30 minutes dans le stockage de session.
         </p>
         <p>
           Les données liées aux emails facultatifs sont conservées pendant une
@@ -196,6 +206,9 @@ export default function PolitiqueConfidentialitePage() {
       </LegalSection>
 
       <LegalSection title="Cookies et stockage local">
+        <p className="break-words">
+          Pour l’accès sécurisé aux espaces protégés (notamment l’entraînement du {PACK_PREMIERE_LABEL}), SprintMaths utilise le cookie technique strictement nécessaire <code>sm_access_session</code> (cookie signé, <code>HttpOnly</code>, valable 30 jours), indépendant de votre choix de mesure d’audience.
+        </p>
         <p className="break-words">
           Le choix de mesure d’audience est conservé dans <code>sprintmaths_cookie_consent</code>. Le site peut relire un refus enregistré avec une ancienne version sous <code>sprintmaths_tracking_preference</code> ou <code>matheria_tracking_preference</code>.
         </p>

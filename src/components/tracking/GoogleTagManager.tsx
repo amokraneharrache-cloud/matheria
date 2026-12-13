@@ -4,21 +4,10 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useTrackingConsent } from "@/components/tracking/useTrackingConsent";
 import { canTrack, observeAudienceConsent, refreshAudienceConsent } from "@/lib/audienceConsent";
-import { loadGoogleTagManager } from "@/lib/googleTagManager";
+import { canTrackPageView, loadGoogleTagManager } from "@/lib/googleTagManager";
 import { readPurchaseReturn } from "@/lib/purchaseReturn";
 import { trackPageView } from "@/lib/tracking";
 import { captureUtmContext } from "@/lib/utm";
-
-function canTrackPageView(pathname: string) {
-  return !(
-    pathname.startsWith("/app") ||
-    pathname.startsWith("/admin") ||
-    pathname.startsWith("/api") ||
-    pathname === "/merci" ||
-    pathname === "/connexion" ||
-    pathname === "/acces"
-  );
-}
 
 export function GoogleTagManager() {
   const pathname = usePathname();

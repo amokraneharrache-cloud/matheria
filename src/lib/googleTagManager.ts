@@ -2,6 +2,16 @@ import { getTrackingMode, hasAudienceConsent, hasGoogleScript, registerGoogleScr
 import { isGoogleConsentDefault, pushGoogleTagCommand } from "@/lib/googleTag";
 import { initializeQaTracking } from "@/lib/qaTracking";
 
+export function canTrackPageView(pathname: string) {
+  return !(
+    /^\/(app|admin|api)(\/|$)/.test(pathname) ||
+    pathname === "/merci" ||
+    pathname === "/connexion" ||
+    pathname === "/acces" ||
+    pathname === "/desinscription"
+  );
+}
+
 export function loadGoogleTagManager() {
   const id = process.env.NEXT_PUBLIC_GTM_ID;
   const mode = getTrackingMode();

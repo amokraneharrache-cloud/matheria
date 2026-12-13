@@ -27,8 +27,8 @@ export function useTrackingImpression(
       return;
     }
 
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && send()) observer.disconnect();
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && send()) observer.disconnect();
     }, { threshold });
 
     observer.observe(target);

@@ -11,7 +11,7 @@ import {
   saveAudienceConsent,
 } from "@/lib/audienceConsent";
 import { GOOGLE_CONSENT_BOOTSTRAP } from "@/lib/googleTag";
-import { loadGoogleTagManager } from "@/lib/googleTagManager";
+import { canTrackPageView, loadGoogleTagManager } from "@/lib/googleTagManager";
 import { readPurchaseReturn } from "@/lib/purchaseReturn";
 import { initializeQaTracking } from "@/lib/qaTracking";
 import { trackVerifiedPurchase } from "@/lib/purchaseTracking";
@@ -313,4 +313,39 @@ test("gtm-ready : démarrage unique malgré une entrée tierce, retrait et un se
   window.dispatchEvent(new Event("focus"));
   assert.equal(getStoredConsentStatus(), "denied");
   assert.equal(reload.mock.callCount(), 1);
+});
+
+test("canTrackPageView exclut toutes les routes privées dont /app/premiere/entrainement* et autorise les pages publiques", () => {
+  for (const excluded of [
+    "/app",
+    "/app/plan",
+    "/app/premiere",
+    "/app/premiere/entrainement",
+    "/app/premiere/entrainement/ex-second-degre-signe",
+    "/app/premiere/entrainement/sujet-blanc-2",
+    "/app/premiere/entrainement/sujet-blanc-3",
+    "/merci",
+    "/connexion",
+    "/acces",
+    "/admin",
+    "/admin/codes",
+    "/api",
+    "/api/stripe/purchase",
+    "/desinscription",
+  ]) {
+    assert.equal(canTrackPageView(excluded), false, `${excluded} doit être exclu`);
+  }
+
+  for (const allowed of [
+    "/",
+    "/bac-maths-2027",
+    "/pack-epreuve-anticipee-maths-premiere",
+    "/automatismes-maths-premiere",
+    "/maitrise-langue-epreuve-anticipee-maths-premiere",
+    "/sujet-blanc-epreuve-anticipee-maths-premiere-2027",
+    "/diagnostic",
+    "/politique-confidentialite",
+  ]) {
+    assert.equal(canTrackPageView(allowed), true, `${allowed} doit rester mesurable après accord`);
+  }
 });
