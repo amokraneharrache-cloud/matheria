@@ -11,10 +11,16 @@ import { PremiereMockExamClient } from "./PremiereMockExamClient";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Sujet blanc n° 2 — Première spécialité",
-  robots: sharedNoindexRobots,
-};
+export function generateMetadata(): Metadata {
+  if (!isPremiereGuidesLocalPreviewEnabled()) {
+    notFound();
+  }
+
+  return {
+    title: "Sujet blanc n° 2 — Première spécialité",
+    robots: sharedNoindexRobots,
+  };
+}
 
 export default function PremiereSujetBlanc2Page() {
   if (!isPremiereGuidesLocalPreviewEnabled()) {

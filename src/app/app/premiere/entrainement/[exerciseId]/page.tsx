@@ -10,10 +10,16 @@ import { PremiereGuidedExerciseClient } from "./PremiereGuidedExerciseClient";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Exercice guidé — Première spécialité",
-  robots: sharedNoindexRobots,
-};
+export function generateMetadata(): Metadata {
+  if (!isPremiereGuidesLocalPreviewEnabled()) {
+    notFound();
+  }
+
+  return {
+    title: "Exercice guidé — Première spécialité",
+    robots: sharedNoindexRobots,
+  };
+}
 
 export default async function PremiereGuidedExerciseDetailPage({
   params,

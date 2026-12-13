@@ -23,8 +23,21 @@ const indexPageSrc = readFileSync(
   resolve(root, "src/app/app/premiere/entrainement/page.tsx"),
   "utf8",
 );
+const proxySrc = readFileSync(resolve(root, "src/proxy.ts"), "utf8");
 
 // 1. Frontière serveur & verrou local avant lecture des données
+assert.ok(
+  proxySrc.includes("isPremiereGuidesLocalPreviewEnabled()") &&
+    proxySrc.includes('"/app/premiere/entrainement"') &&
+    proxySrc.includes('"/app/premiere/entrainement/:path*"') &&
+    proxySrc.includes("status: 404"),
+  "src/proxy.ts doit fermer /app/premiere/entrainement en HTTP 404 hors aperçu local (HTML et RSC).",
+);
+assert.ok(
+  !pageSrc.includes("export const metadata") &&
+    pageSrc.includes("export function generateMetadata"),
+  "sujet-blanc-2 ne doit pas exposer de metadata statique hors aperçu local.",
+);
 assert.ok(
   serverDataSrc.includes('import "server-only";'),
   "sujetBlanc2.server.ts doit importer server-only.",

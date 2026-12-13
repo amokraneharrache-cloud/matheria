@@ -10,10 +10,16 @@ import { sharedNoindexRobots } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Entraînement guidé — Première spécialité",
-  robots: sharedNoindexRobots,
-};
+export function generateMetadata(): Metadata {
+  if (!isPremiereGuidesLocalPreviewEnabled()) {
+    notFound();
+  }
+
+  return {
+    title: "Entraînement guidé — Première spécialité",
+    robots: sharedNoindexRobots,
+  };
+}
 
 export default function PremiereGuidedTrainingIndexPage() {
   if (!isPremiereGuidesLocalPreviewEnabled()) {

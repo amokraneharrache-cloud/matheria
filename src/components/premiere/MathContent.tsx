@@ -66,15 +66,15 @@ function renderSegment(segment: MathSegment, key: number): React.ReactNode {
       return (
         <span
           key={key}
-          className="inline-flex flex-col items-center leading-none align-baseline mx-0.5"
+          className="relative inline-block mx-[0.15em] pt-[0.55em] leading-none"
         >
           <span
             aria-hidden="true"
-            className="text-[0.65em] leading-none -mb-0.5 select-none"
+            className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 text-[0.65em] leading-none select-none"
           >
             →
           </span>
-          <span className="leading-tight">{segment.label}</span>
+          <span>{segment.label}</span>
         </span>
       );
     case "overline":
@@ -90,12 +90,13 @@ function renderSegment(segment: MathSegment, key: number): React.ReactNode {
       return (
         <span
           key={key}
-          className="inline-flex flex-col items-center leading-none align-baseline mx-0.5"
+          className="relative inline-block mx-0.5 pt-[0.42em] leading-none"
         >
           <svg
             aria-hidden="true"
             viewBox="0 0 24 6"
-            className="h-1.5 w-full -mb-0.5 text-current"
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute top-0 left-0 h-[0.38em] w-full text-current"
             fill="none"
           >
             <path
@@ -106,7 +107,7 @@ function renderSegment(segment: MathSegment, key: number): React.ReactNode {
               strokeLinejoin="round"
             />
           </svg>
-          <span className="leading-tight">{segment.text}</span>
+          <span>{segment.text}</span>
         </span>
       );
     case "sqrt":
