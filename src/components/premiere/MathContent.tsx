@@ -24,6 +24,15 @@ function renderSegment(segment: MathSegment, key: number): React.ReactNode {
           {segment.text}
         </em>
       );
+    case "code":
+      return (
+        <code
+          key={key}
+          className="rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[0.86em] text-slate-900"
+        >
+          {segment.text}
+        </code>
+      );
     case "sup":
       return (
         <span key={key} className="whitespace-nowrap">
@@ -147,11 +156,14 @@ function ProbabilityTreeDiagram({
     [28, 80],
     [120, 172],
   ];
+  const hasOutcomes = branches.some((branch) =>
+    branch.children.some((child) => child.outcome.trim().length > 0),
+  );
 
   return (
     <figure className="my-3 rounded-xl border border-slate-200 bg-white p-3">
       <svg
-        viewBox="0 0 340 200"
+        viewBox={hasOutcomes ? "0 0 340 200" : "0 0 280 200"}
         className="w-full h-auto block"
         role="img"
         aria-label={ariaLabel}
@@ -205,10 +217,22 @@ function ProbabilityTreeDiagram({
                 fill="#0f172a"
               >
                 {branch.firstLabel}
-                <tspan dy="3" fontSize="9">
-                  {branch.firstSub}
-                </tspan>
+                {branch.firstSub ? (
+                  <tspan dy="3" fontSize="9">
+                    {branch.firstSub}
+                  </tspan>
+                ) : null}
               </text>
+              {branch.firstOverline ? (
+                <line
+                  x1="120"
+                  y1={y1 - 8}
+                  x2="130"
+                  y2={y1 - 8}
+                  stroke="#0f172a"
+                  strokeWidth="1.3"
+                />
+              ) : null}
 
               {/* Branches niveau 2 */}
               {branch.children.map((child, j) => {
@@ -255,20 +279,33 @@ function ProbabilityTreeDiagram({
                       fill="#0f172a"
                     >
                       {child.secondLabel}
-                      <tspan dy="3" fontSize="9">
-                        {child.secondSub}
-                      </tspan>
+                      {child.secondSub ? (
+                        <tspan dy="3" fontSize="9">
+                          {child.secondSub}
+                        </tspan>
+                      ) : null}
                     </text>
-                    {/* Valeur de X */}
-                    <text
-                      x="272"
-                      y={y2 + 4}
-                      fontSize="12"
-                      fontWeight="600"
-                      fill="#334155"
-                    >
-                      {child.outcome}
-                    </text>
+                    {child.secondOverline ? (
+                      <line
+                        x1="242"
+                        y1={y2 - 8}
+                        x2="252"
+                        y2={y2 - 8}
+                        stroke="#0f172a"
+                        strokeWidth="1.3"
+                      />
+                    ) : null}
+                    {child.outcome ? (
+                      <text
+                        x="272"
+                        y={y2 + 4}
+                        fontSize="12"
+                        fontWeight="600"
+                        fill="#334155"
+                      >
+                        {child.outcome}
+                      </text>
+                    ) : null}
                   </g>
                 );
               })}
@@ -415,22 +452,24 @@ export function ContentBlocks({
                     </tr>
                   </thead>
                   <tbody>
-                    <tr className="border-b border-slate-200">
-                      <th
-                        scope="row"
-                        className="border-r border-slate-200 bg-slate-50 px-2 py-2 font-semibold text-left text-slate-700 whitespace-nowrap"
-                      >
-                        <MathInlineText content={block.signLabel} />
-                      </th>
-                      {block.signs.map((sign, signIdx) => (
-                        <td
-                          key={signIdx}
-                          className="px-1.5 py-2 font-semibold text-slate-900"
+                    {block.signLabel && block.signs ? (
+                      <tr className="border-b border-slate-200">
+                        <th
+                          scope="row"
+                          className="border-r border-slate-200 bg-slate-50 px-2 py-2 font-semibold text-left text-slate-700 whitespace-nowrap"
                         >
-                          {sign}
-                        </td>
-                      ))}
-                    </tr>
+                          <MathInlineText content={block.signLabel} />
+                        </th>
+                        {block.signs.map((sign, signIdx) => (
+                          <td
+                            key={signIdx}
+                            className="px-1.5 py-2 font-semibold text-slate-900"
+                          >
+                            {sign}
+                          </td>
+                        ))}
+                      </tr>
+                    ) : null}
                     <tr>
                       <th
                         scope="row"
@@ -528,6 +567,28 @@ export function ContentBlocks({
                 ariaLabel={block.ariaLabel}
                 branches={block.branches}
               />
+            );
+
+          case "code":
+            return (
+              <div
+                key={index}
+                className="rounded-xl border border-slate-200 bg-slate-950 text-slate-100 overflow-hidden"
+              >
+                {block.label ? (
+                  <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-300">
+                    <span>{block.label}</span>
+                    {block.language ? (
+                      <span className="font-mono lowercase text-slate-400">
+                        {block.language}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+                <pre className="overflow-x-auto p-3 text-xs leading-5 font-mono text-slate-100">
+                  <code className="block whitespace-pre">{block.code}</code>
+                </pre>
+              </div>
             );
         }
       })}

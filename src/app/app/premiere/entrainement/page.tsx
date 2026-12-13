@@ -22,10 +22,15 @@ export default async function PremiereGuidedTrainingIndexPage() {
   }
 
   const exercises = getPremiereGuidedExerciseSummaries();
+  const totalExercises = exercises.length;
+  const totalSteps = exercises.reduce((sum, item) => sum + item.stepCount, 0);
+  const coveredThemes = Array.from(
+    new Set(exercises.map((item) => item.focusLabel)),
+  );
 
   return (
     <div className="space-y-5 pb-12">
-      <header className="space-y-2">
+      <header className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-semibold text-blue-900 border border-blue-200">
@@ -43,10 +48,30 @@ export default async function PremiereGuidedTrainingIndexPage() {
           Exercices guidés — Première
         </h1>
         <p className="text-sm leading-6 text-slate-600">
-          Trois exercices progressifs à traiter au brouillon, sans calculatrice.
-          Chaque étape propose deux indices dépliables puis la réponse et la
-          correction rédigée à ouvrir seulement quand tu es prêt.
+          {totalExercises} exercices progressifs ({totalSteps} étapes) à traiter
+          au brouillon, sans calculatrice. Chaque étape propose deux indices
+          dépliables puis la réponse et la correction rédigée à ouvrir seulement
+          quand tu es prêt.
         </p>
+        <div
+          aria-label="Couverture du parcours guidé"
+          className="rounded-xl border border-blue-100 bg-blue-50/60 px-3.5 py-2.5 space-y-2"
+        >
+          <p className="text-xs font-semibold text-blue-950">
+            {totalExercises} exercices guidés · {totalSteps} étapes ·{" "}
+            {coveredThemes.length} thèmes couverts
+          </p>
+          <ul className="flex flex-wrap gap-1.5">
+            {coveredThemes.map((theme) => (
+              <li
+                key={theme}
+                className="rounded-full border border-blue-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700"
+              >
+                {theme}
+              </li>
+            ))}
+          </ul>
+        </div>
       </header>
 
       <div className="rounded-xl border border-slate-200 bg-white px-4 py-3 flex items-start gap-3 text-xs leading-5 text-slate-700">

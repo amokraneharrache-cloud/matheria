@@ -1,12 +1,15 @@
 export type PremiereChapterId =
   | "derivation"
   | "probabilites"
-  | "geometrie-reperage";
+  | "geometrie-reperage"
+  | "second-degre"
+  | "suites";
 
 export type MathSegment =
   | string
   | { readonly kind: "strong"; readonly text: string }
   | { readonly kind: "em"; readonly text: string }
+  | { readonly kind: "code"; readonly text: string }
   | { readonly kind: "sup"; readonly base: string; readonly exp: string }
   | {
       readonly kind: "sub";
@@ -33,10 +36,12 @@ export type VariationCell =
 export type ProbabilityTreeBranch = {
   readonly firstLabel: string;
   readonly firstSub: string;
+  readonly firstOverline?: boolean;
   readonly firstProb: string;
   readonly children: readonly {
     readonly secondLabel: string;
     readonly secondSub: string;
+    readonly secondOverline?: boolean;
     readonly secondProb: string;
     readonly outcome: string;
   }[];
@@ -68,8 +73,8 @@ export type ContentBlock =
       readonly caption: string;
       readonly headerLabel: MathInline;
       readonly values: readonly MathInline[];
-      readonly signLabel: MathInline;
-      readonly signs: readonly ("" | "+" | "−" | "0")[];
+      readonly signLabel?: MathInline;
+      readonly signs?: readonly ("" | "+" | "−" | "0")[];
       readonly variationLabel: MathInline;
       readonly variations: readonly VariationCell[];
     }
@@ -84,6 +89,20 @@ export type ContentBlock =
       readonly caption: string;
       readonly ariaLabel: string;
       readonly branches: readonly ProbabilityTreeBranch[];
+    }
+  | {
+      readonly type: "code";
+      readonly language?: string;
+      readonly label?: string;
+      readonly code: string;
+    };
+
+export type StatementQuestion =
+  | MathInline
+  | {
+      readonly content: MathInline;
+      readonly blocks?: readonly ContentBlock[];
+      readonly after?: MathInline;
     };
 
 export type PremiereGuidedStep = {
@@ -91,6 +110,7 @@ export type PremiereGuidedStep = {
   readonly number: number;
   readonly title: string;
   readonly question: MathInline;
+  readonly questionBlocks?: readonly ContentBlock[];
   readonly hints: readonly [MathInline, MathInline];
   readonly answer: readonly ContentBlock[];
   readonly correction: readonly ContentBlock[];
@@ -106,7 +126,7 @@ export type PremiereGuidedExercise = {
   readonly subtitle: string;
   readonly objectives: readonly MathInline[];
   readonly statementContext: readonly ContentBlock[];
-  readonly statementQuestions: readonly MathInline[];
+  readonly statementQuestions: readonly StatementQuestion[];
   readonly steps: readonly PremiereGuidedStep[];
   readonly sampleWriting: {
     readonly title: string;

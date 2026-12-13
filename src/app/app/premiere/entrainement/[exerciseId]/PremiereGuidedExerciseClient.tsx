@@ -201,12 +201,28 @@ export function PremiereGuidedExerciseClient({
             Calculatrice interdite. Toutes les réponses doivent être justifiées.
           </p>
           <ContentBlocks blocks={exercise.statementContext} />
-          <ol className="list-decimal pl-5 space-y-1.5 text-sm leading-6 text-slate-800 pt-1">
-            {exercise.statementQuestions.map((q, qIndex) => (
-              <li key={qIndex} className="break-words">
-                <MathInlineText content={q} />
-              </li>
-            ))}
+          <ol className="list-decimal pl-5 space-y-2 text-sm leading-6 text-slate-800 pt-1">
+            {exercise.statementQuestions.map((q, qIndex) =>
+              "content" in q ? (
+                <li key={qIndex} className="break-words space-y-2.5">
+                  <div>
+                    <MathInlineText content={q.content} />
+                  </div>
+                  {q.blocks && q.blocks.length > 0 ? (
+                    <ContentBlocks blocks={q.blocks} />
+                  ) : null}
+                  {q.after ? (
+                    <div>
+                      <MathInlineText content={q.after} />
+                    </div>
+                  ) : null}
+                </li>
+              ) : (
+                <li key={qIndex} className="break-words">
+                  <MathInlineText content={q} />
+                </li>
+              ),
+            )}
           </ol>
         </div>
       </section>
@@ -227,10 +243,14 @@ export function PremiereGuidedExerciseClient({
               </div>
 
               {/* Question de l'étape */}
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-6 text-slate-900">
+              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm leading-6 text-slate-900 space-y-3">
                 <p className="font-medium break-words">
                   <MathInlineText content={currentStep.question} />
                 </p>
+                {currentStep.questionBlocks &&
+                currentStep.questionBlocks.length > 0 ? (
+                  <ContentBlocks blocks={currentStep.questionBlocks} />
+                ) : null}
               </div>
 
               <p className="flex items-center gap-2 text-xs text-slate-600">
@@ -451,7 +471,7 @@ export function PremiereGuidedExerciseClient({
             </button>
           </div>
 
-          {/* Poursuivre avec un autre exercice du jeu V1 */}
+          {/* Poursuivre avec un autre exercice guidé */}
           <section
             aria-label="Autres exercices guidés disponibles"
             className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3"
