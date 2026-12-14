@@ -225,7 +225,9 @@ test("pack-premiere: les 5 pages Première restantes portent l’encart et sont 
   for (const route of pages) {
     assert.ok(Object.hasOwn(premiereWaitlistLocations, route), `${route} dans premiereWaitlistLocations`);
     assert.ok(publicSeoRoutes.includes(route), `${route} dans le sitemap`);
-    assert.ok(sitemapSrc.includes(`["${route}", new Date("2026-12-13T00:00:00.000Z")]`), `${route} lastmod 13/12`);
+    // Annales 2026 enrichies le 14/12 (lot annales) : lastmod 14/12 pour cette page, 13/12 pour les autres.
+    const expectedLastmod = route === "/sujet-epreuve-anticipee-maths-2026-corrige" ? "2026-12-14" : "2026-12-13";
+    assert.ok(sitemapSrc.includes(`["${route}", new Date("${expectedLastmod}T00:00:00.000Z")]`), `${route} lastmod ${expectedLastmod}`);
     const file = route === "/programme-maths-premiere"
       ? "src/components/marketing/ProgramSeoPage.tsx"
       : `src/app${route}/page.tsx`;
