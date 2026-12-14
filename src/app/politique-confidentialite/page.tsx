@@ -41,7 +41,7 @@ export default function PolitiqueConfidentialitePage() {
     <LegalPageLayout
       title="Politique de confidentialité"
       description="Cette politique décrit les données personnelles susceptibles d’être collectées par SprintMaths, leurs finalités, les prestataires utilisés et les droits des utilisateurs."
-      updatedAt="13 décembre 2026"
+      updatedAt="14 décembre 2026"
     >
       <LegalSection title="Responsable du traitement">
         <p>
@@ -159,6 +159,9 @@ export default function PolitiqueConfidentialitePage() {
         </p>
         <p>
           Le choix de mesure d’audience (<code>sprintmaths_cookie_consent</code>) est conservé pendant six mois dans votre navigateur. En cas d’accord, les clés locales de mesure (<code>sprintmaths_utm_context</code>, <code>sprintmaths_tracking_debug</code>, <code>sprintmaths_verified_purchases</code>) restent dans le stockage local jusqu’au retrait ou à l’expiration du choix (ou vidage du navigateur), et <code>sprintmaths_qa_session</code> est conservée 30 minutes dans le stockage de session.
+        </p>
+        <p>
+          Lorsque la mesure d’audience est acceptée, Google Analytics 4 conserve les données d’événements et d’utilisateurs pendant 14 mois, la durée étant réinitialisée à chaque nouvelle activité. Les cookies de mesure GA4 (<code>_ga</code>, <code>_ga_761C7Z47JG</code>) suivent la durée standard, plafonnée par le navigateur (jusqu’à 400 jours sur Chrome). Le retrait via « Gérer mes cookies » met fin à la mesure pour la suite et efface sur l’appareil les traceurs maîtrisés par SprintMaths.
         </p>
         <p>
           Les données liées aux emails facultatifs sont conservées pendant une

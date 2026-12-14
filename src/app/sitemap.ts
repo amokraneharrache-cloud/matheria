@@ -121,7 +121,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     url: absoluteUrl(route),
     lastModified:
       route === "/politique-confidentialite"
-        ? new Date("2026-12-13T00:00:00.000Z")
+        ? new Date("2026-12-14T00:00:00.000Z")
         : route === "/cgv" || route === "/remboursement"
           ? new Date("2026-12-13T00:00:00.000Z")
           : new Date("2026-12-11T00:00:00.000Z"),

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import {
@@ -348,4 +349,10 @@ test("canTrackPageView exclut toutes les routes privées dont /app/premiere/entr
   ]) {
     assert.equal(canTrackPageView(allowed), true, `${allowed} doit rester mesurable après accord`);
   }
+});
+
+test("la politique de confidentialité mentionne la conservation GA4 de 14 mois", () => {
+  const page = readFileSync(new URL("../../src/app/politique-confidentialite/page.tsx", import.meta.url), "utf8");
+  assert.match(page, /14 mois/);
+  assert.match(page, /updatedAt="14 décembre 2026"/);
 });
