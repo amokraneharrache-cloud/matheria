@@ -293,6 +293,10 @@ export default function AutomatismesMathsPremierePage() {
                   label: "10 exercices corrigés (partie 2)",
                 },
                 {
+                  href: "/annales-epreuve-anticipee-maths-premiere",
+                  label: "Annales 2026 corrigées (sujets réels de juin 2026)",
+                },
+                {
                   href: "/sujets-zero-maths-premiere",
                   label: "Analyser les sujets zéro",
                 },

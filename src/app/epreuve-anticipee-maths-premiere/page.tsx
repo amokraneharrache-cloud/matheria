@@ -454,8 +454,12 @@ export default function EpreuveAnticipeeMathsPremierePage() {
                 label: "Les 2 points de maîtrise de la langue : critères et exemples",
               },
               {
+                href: "/annales-epreuve-anticipee-maths-premiere",
+                label: "Annales 2026 corrigées : Métropole et centres étrangers",
+              },
+              {
                 href: "/sujet-epreuve-anticipee-maths-2026-corrige",
-                label: "Premier sujet 2026 corrigé et analysé",
+                label: "Sujet de Métropole 2026 corrigé question par question",
               },
               { href: "/sujets-zero-maths-premiere", label: "Sujets zéro officiels analysés" },
               { href: "/automatismes-maths-premiere", label: "50 automatismes corrigés" },

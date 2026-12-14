@@ -17,6 +17,7 @@ export const premiereWaitlistLocations = {
   "/formules-maths-premiere-specialite": "formules_premiere_liste",
   "/sujet-epreuve-anticipee-maths-2026-corrige": "sujet_anticipee_2026_liste",
   "/sujets-zero-maths-premiere": "sujets_zero_premiere_liste",
+  "/annales-epreuve-anticipee-maths-premiere": "annales_epreuve_premiere_liste",
   "/sujet-epreuve-anticipee-maths-premiere-2026-centres-etrangers-corrige": "sujet_anticipee_2026_centres_etrangers_liste",
 } as const;
 
