@@ -869,7 +869,7 @@ function activationSuite(mode) {
       assert.equal(sessionCookie(), undefined);
     });
 
-    it("écriture du cookie impossible : Première signale l'espace créé et renvoie vers /connexion ; Terminale réussit", async () => {
+    it("écriture du cookie impossible : tout pack signale l'espace créé et renvoie vers /connexion (toute la zone /app exige la session)", async () => {
       jar().failSet = true;
       const premiere = seedCode({ offer_id: PREMIERE });
       const result = await activate(premiere);
@@ -880,8 +880,10 @@ function activationSuite(mode) {
 
       const terminale = seedCode({ offer_id: TERMINALE });
       const t = await activate(terminale);
-      assert.equal(t.success, true);
-      assert.equal(t.sessionEstablished, false);
+      assert.equal(t.success, false);
+      assert.equal(t.activated, true);
+      assert.match(t.message, /Connexion/);
+      assert.equal(terminale.status, "used");
     });
 
     it("double soumission concurrente du même code : une seule activation, aucun espace orphelin", async () => {
@@ -950,9 +952,8 @@ function activationSuite(mode) {
       setEnv({ APP_SESSION_SECRET: SECRET });
       jar().failSet = true;
       assert.equal((await restore(premiere)).success, false);
-      const t2 = await restore(terminale);
-      assert.equal(t2.success, true);
-      assert.equal(t2.sessionEstablished, false);
+      assert.equal((await restore(terminale)).success, false);
+      assert.equal((await restore(legacy)).success, false);
     });
 
     it("reconnexion : l'objectif renvoyé est celui de l'offre, pas celui stocké côté espace", async () => {

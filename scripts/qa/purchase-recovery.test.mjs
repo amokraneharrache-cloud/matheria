@@ -10,7 +10,6 @@ import Stripe from "stripe";
 import { store } from "./store.mjs";
 
 const SECRET = "whsec_qa_dummy_secret";
-const TERMINALE = "pack_revision_express_bac_2027";
 const PREMIERE = "pack_premiere_maths_2027";
 const PREMIERE_LIVE = {
   paymentLinkId: "plink_1Um7DnJEQ8e94pSZieVpfgdd",

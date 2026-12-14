@@ -623,22 +623,13 @@ export async function activateBetaAccess(data: {
           "activateBetaAccess — session_cookie_failed:",
           cookieResult.reason,
         );
-        if (isOfferSessionRequired(dbOutcome.offerId)) {
-          return {
-            success: false,
-            activated: true,
-            message:
-              "Votre espace élève a bien été créé, mais la session sécurisée n'a pas pu être ouverte. Connectez-vous sur la page Connexion avec votre email parent et votre code d'accès.",
-          };
-        }
-        await clearAppSessionCookie();
+        // Tout l'espace /app exige désormais la session signée (garde serveur) : sans cookie,
+        // l'espace créé resterait inaccessible. On le dit, avec la voie de reconnexion.
         return {
-          success: true,
-          betaAccessId: dbOutcome.betaAccessId,
-          examGoal: dbOutcome.examGoal,
-          offerId: dbOutcome.offerId,
-          offerLabel,
-          sessionEstablished: false,
+          success: false,
+          activated: true,
+          message:
+            "Votre espace élève a bien été créé, mais la session sécurisée n'a pas pu être ouverte. Connectez-vous sur la page Connexion avec votre email parent et votre code d'accès.",
         };
       }
 
@@ -878,14 +869,11 @@ export async function restoreBetaAccess(data: {
           "restoreBetaAccess — session_cookie_failed:",
           cookieResult.reason,
         );
-        if (isOfferSessionRequired(offerId)) {
-          return {
-            success: false,
-            message:
-              "Impossible d'ouvrir la session sécurisée. Veuillez réessayer.",
-          };
-        }
-        await clearAppSessionCookie();
+        return {
+          success: false,
+          message:
+            "Impossible d'ouvrir la session sécurisée. Veuillez réessayer.",
+        };
       } else {
         sessionEstablished = true;
       }

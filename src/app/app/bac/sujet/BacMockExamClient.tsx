@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -12,8 +12,8 @@ import {
   Target,
   XCircle,
 } from "lucide-react";
-import { guidedExercises, type GuidedExercise } from "@/data/guidedExercises";
-import { mockBacSubjects } from "@/data/mockBacSubjects";
+import type { GuidedExercise } from "@/data/guidedExercises";
+import type { MockBacSubjectSummary } from "@/lib/terminaleAppTypes";
 import { getStorageItem, setStorageItem } from "@/lib/storageKeys";
 
 type StudentProfile = {
@@ -63,18 +63,16 @@ function formatScore(value: number) {
   return Number.isInteger(value) ? String(value) : value.toFixed(1).replace(".", ",");
 }
 
-function getSubjectExercises(exerciseIds: string[]) {
-  return exerciseIds
-    .map((exerciseId) => guidedExercises.find((exercise) => exercise.id === exerciseId))
-    .filter((exercise): exercise is GuidedExercise => Boolean(exercise));
-}
-
-export function BacMockExamClient() {
+// Sujet et exercices (réponses comprises) sont fournis par la page serveur, après vérification
+// du droit d'accès.
+export function BacMockExamClient({
+  subject,
+  exercises,
+}: {
+  subject: MockBacSubjectSummary;
+  exercises: GuidedExercise[];
+}) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const subjectId = searchParams.get("subject");
-  const subject = mockBacSubjects.find((item) => item.id === subjectId) ?? mockBacSubjects[0];
-  const exercises = useMemo(() => getSubjectExercises(subject.exerciseIds), [subject.exerciseIds]);
   const totalSteps = exercises.reduce((total, exercise) => total + exercise.steps.length, 0);
 
   const [profile, setProfile] = useState<StudentProfile | null>(null);

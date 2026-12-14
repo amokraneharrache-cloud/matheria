@@ -1,0 +1,290 @@
+// Garde serveur de l'espace /app (Terminale + anciens codes) : droit vérifié en base à chaque page,
+// contenu payant jamais embarqué côté client. Hors ligne (fakes Supabase / next/headers).
+//
+//   node --import ./scripts/qa/register.mjs ./scripts/qa/paid-terminale-guard.test.mjs
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { register } from "node:module";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeEach, describe, it } from "node:test";
+
+register("./hooks-access.mjs", import.meta.url);
+
+const { db, resetDb } = await import("./fake-access-supabase.mjs");
+const { jar, resetJar, RedirectSignal } = await import("./fake-next-runtime.mjs");
+const session = await import("@/lib/appSession");
+const guards = await import("@/lib/paidAccess");
+const content = await import("@/lib/terminaleContent.server");
+const catalog = await import("@/data/topicCatalog");
+const questions = await import("@/data/questions");
+
+const PREMIERE = "pack_premiere_maths_2027";
+const TERMINALE = "pack_revision_express_bac_2027";
+const SECRET = "qa-session-secret-0123456789-abcdefghijklmnopqrstuvwxyz";
+const COOKIE = session.APP_SESSION_COOKIE_NAME;
+const savedEnv = { ...process.env };
+
+beforeEach(() => {
+  resetDb();
+  resetJar();
+  process.env = { ...savedEnv, APP_SESSION_SECRET: SECRET, NODE_ENV: "test" };
+  delete process.env.VERCEL_ENV;
+});
+afterEach(() => {
+  process.env = { ...savedEnv };
+});
+
+function seed({ offerId, examGoal = "terminale", status = "used", email = "parent@example.test" }) {
+  const betaId = randomUUID();
+  const code = {
+    id: randomUUID(),
+    code: `MATH-${randomUUID().slice(0, 4).toUpperCase()}`,
+    parent_email: email,
+    source: "stripe",
+    offer_id: offerId,
+    status,
+    used_at: status === "used" ? new Date().toISOString() : null,
+    beta_access_id: status === "unused" ? null : betaId,
+  };
+  db().accessCodes.push(code);
+  db().betaAccess.push({
+    id: betaId,
+    parent_email: email,
+    student_pseudo: "Léa",
+    exam_goal: examGoal,
+    current_level: "medium",
+    access_code: code.code,
+  });
+  return { code, betaId };
+}
+
+function signIn({ betaId, code }) {
+  const token = session.signAppSessionToken({ betaAccessId: betaId, accessCodeId: code.id });
+  jar().cookies.set(COOKIE, { value: token });
+}
+
+async function redirectOf(promise) {
+  try {
+    await promise;
+  } catch (error) {
+    if (error instanceof RedirectSignal) return error.url;
+    throw error;
+  }
+  return null;
+}
+
+describe("requireTerminaleAppAccess", () => {
+  it("sans session : redirigé vers /connexion avec la page demandée et le motif, sans rien lire", async () => {
+    const url = await redirectOf(guards.requireTerminaleAppAccess({ returnTo: "/app/bac" }));
+    assert.equal(url, `/connexion?next=%2Fapp%2Fbac&pack=${TERMINALE}&reason=missing_session`);
+  });
+
+  it("achat Terminale valide : accès, objectif imposé par l'offre (pas par le navigateur)", async () => {
+    const owner = seed({ offerId: TERMINALE, examGoal: "brevet" });
+    signIn(owner);
+    const access = await guards.requireTerminaleAppAccess({ returnTo: "/app/bac" });
+    assert.equal(access.offerId, TERMINALE);
+    assert.equal(access.examGoal, "terminale");
+    assert.equal(access.studentPseudo, "Léa");
+    assert.equal(JSON.stringify(access).includes("MATH-"), false, "le DTO ne porte pas le code");
+  });
+
+  it("anciens codes (offer_id NULL) : accès conservé avec l'objectif d'origine", async () => {
+    for (const examGoal of ["terminale", "brevet", "bac-premiere"]) {
+      resetDb();
+      signIn(seed({ offerId: null, examGoal }));
+      const access = await guards.requireTerminaleAppAccess();
+      assert.equal(access.offerId, null);
+      assert.equal(access.examGoal, examGoal);
+    }
+    resetDb();
+    signIn(seed({ offerId: null, examGoal: "inconnu" }));
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=invalid_session/);
+  });
+
+  it("code révoqué après connexion : le même cookie ne passe plus", async () => {
+    const owner = seed({ offerId: TERMINALE });
+    signIn(owner);
+    assert.equal((await guards.requireTerminaleAppAccess()).offerId, TERMINALE);
+    owner.code.status = "revoked";
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess({ returnTo: "/app/plan" })), /next=%2Fapp%2Fplan.*reason=revoked/);
+  });
+
+  it("Pack Première : renvoyé vers son espace, jamais vers /app", async () => {
+    signIn(seed({ offerId: PREMIERE, examGoal: "bac-premiere" }));
+    assert.equal(await redirectOf(guards.requireTerminaleAppAccess()), "/app/premiere/entrainement");
+  });
+
+  it("code non activé, session expirée, falsifiée, secret absent ou base en panne : refus fermé", async () => {
+    const unused = seed({ offerId: TERMINALE, status: "unused" });
+    signIn(unused);
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=invalid_session/);
+
+    resetDb();
+    const owner = seed({ offerId: TERMINALE });
+    const token = session.signAppSessionToken({ betaAccessId: owner.betaId, accessCodeId: owner.code.id, nowSeconds: 1_000_000 });
+    jar().cookies.set(COOKIE, { value: token });
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=expired_session/);
+
+    jar().cookies.set(COOKIE, { value: token.slice(0, -3) + "AAA" });
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=(invalid_session|expired_session)/);
+
+    signIn(owner);
+    owner.betaId = randomUUID();
+    db().betaAccess[0].id = owner.betaId; // espace différent de celui du jeton
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=invalid_session/);
+
+    resetDb();
+    signIn(seed({ offerId: TERMINALE }));
+    db().errors["access_codes.select"] = { code: "XX000", message: "down" };
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=unavailable/);
+
+    resetDb();
+    signIn(seed({ offerId: TERMINALE }));
+    delete process.env.APP_SESSION_SECRET;
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=unavailable/);
+  });
+
+  it("une garde Première n'ouvre toujours pas un ancien code, et la garde /app l'accepte (frontière explicite)", async () => {
+    signIn(seed({ offerId: null, examGoal: "terminale" }));
+    assert.match(await redirectOf(guards.requirePackPremiereAccess()), /reason=legacy_no_offer/);
+    assert.equal((await guards.requireTerminaleAppAccess()).offerId, null);
+  });
+});
+
+describe("contenu servi par le serveur", () => {
+  it("résumés : aucune étape, réponse ni correction ne sortent dans les listes", () => {
+    const list = content.listTerminaleExerciseSummaries();
+    assert.ok(list.length >= 8);
+    for (const item of list) {
+      assert.deepEqual(Object.keys(item).sort(), ["difficulty", "estimatedMinutes", "id", "stepCount", "subtitle", "title", "topic", "topicLabel"]);
+      assert.ok(item.stepCount >= 1);
+    }
+    const subjects = content.listMockBacSubjectSummaries();
+    assert.equal(subjects.length, 3);
+    assert.equal(subjects.every((subject) => !("exerciseIds" in subject)), true);
+  });
+
+  it("exercice : trouvé par identifiant (Terminale seulement), sinon null ; sujet : défaut = premier", () => {
+    const first = content.listTerminaleExerciseSummaries()[0];
+    assert.equal(content.getTerminaleExercise(first.id)?.id, first.id);
+    assert.ok(content.getTerminaleExercise(first.id).steps[0].correctOptionIndex >= 0);
+    assert.equal(content.getTerminaleExercise("inexistant"), null);
+    assert.equal(content.getTerminaleExercise("../../etc/passwd"), null);
+    const fallback = content.getMockBacSubjectWithExercises("n-importe-quoi");
+    assert.equal(fallback.subject.id, content.listMockBacSubjectSummaries()[0].id);
+    assert.equal(fallback.exercises.length, 4);
+  });
+
+  it("séance : 5 questions du bon objectif, thème filtré, paramètre invalide ignoré", () => {
+    const pool = questions.getQuestionsByExamGoal("terminale");
+    const any = content.pickSessionQuestions("terminale", null);
+    assert.equal(any.length, 5);
+    assert.equal(any.every((q) => q.examGoal === "terminale"), true);
+    const topic = catalog.getAvailableTopics("terminale")[0].topic;
+    const topical = content.pickSessionQuestions("terminale", topic);
+    assert.ok(topical.length > 0 && topical.length <= 5);
+    assert.equal(topical.every((q) => q.topic === topic), true);
+    assert.equal(content.pickSessionQuestions("terminale", "<script>").length, 5, "un thème invalide retombe sur la séance aléatoire");
+    assert.equal(content.pickSessionQuestions("terminale", "theme-inconnu").length, 0);
+    assert.ok(pool.length > 5);
+  });
+
+  it("plans : ceux de l'objectif vérifié, jamais d'un autre", () => {
+    const plans = content.getPlansForGoal("terminale");
+    assert.deepEqual(Object.keys(plans).sort(), ["14-days", "7-days"]);
+    assert.equal(Object.values(plans).every((plan) => plan.examGoal === "terminale"), true);
+  });
+
+  it("catalogue statique des chapitres identique à la banque de questions", () => {
+    for (const goal of ["brevet", "bac-premiere", "terminale"]) {
+      assert.deepEqual(catalog.getAvailableTopics(goal), questions.getAvailableTopics(goal), goal);
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+const APP_DIR = fileURLToPath(new URL("../../src/app/app/", import.meta.url));
+const SRC_DIR = fileURLToPath(new URL("../../src/", import.meta.url));
+
+function walk(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const full = join(dir, name);
+    return statSync(full).isDirectory() ? walk(full) : [full];
+  });
+}
+
+describe("analyse statique : frontière gratuit / payant", () => {
+  const appFiles = walk(APP_DIR).filter((file) => /\.(tsx|ts)$/.test(file));
+  const rel = (file) => relative(APP_DIR, file);
+
+  // Pages dont le contenu est GRATUIT ou propre à un autre pack : volontairement hors de la garde /app.
+  //  - methodes : les 13 fiches méthodes sont annoncées gratuites et déjà publiques (/methodes-maths-terminale) ;
+  //  - premiere/* : gardées par requirePackPremiereAccess (suite paid-access-guards).
+  const OUTSIDE_TERMINALE_GUARD = (path) => path === "methodes/page.tsx" || path.startsWith("premiere/");
+
+  it("chaque page de /app appelle requireTerminaleAppAccess avant tout le reste (hors pages explicitement gratuites ou Première)", () => {
+    const pages = appFiles.filter((file) => file.endsWith("/page.tsx"));
+    assert.ok(pages.length >= 10);
+    for (const file of pages) {
+      const path = rel(file);
+      if (OUTSIDE_TERMINALE_GUARD(path)) continue;
+      const source = readFileSync(file, "utf8");
+      assert.doesNotMatch(source, /^"use client"/m, `${path} doit être un composant serveur`);
+      const guardAt = source.indexOf("requireTerminaleAppAccess(");
+      assert.ok(guardAt > 0, `${path} : garde manquante`);
+      for (const loader of ["terminaleContent.server", "getTerminaleExercise(", "pickSessionQuestions(", "getPlansForGoal(", "listTerminaleExerciseSummaries(", "getMockBacSubjectWithExercises("]) {
+        const at = source.indexOf(loader + (loader.endsWith("(") ? "" : ""), source.indexOf("export default"));
+        if (at !== -1) assert.ok(at > guardAt, `${path} : ${loader} lu avant la garde`);
+      }
+      assert.match(source, /export const dynamic = "force-dynamic"/, `${path} : rendu dynamique requis`);
+    }
+  });
+
+  it("aucun composant client de /app n'importe la banque de questions, les exercices guidés, les sujets ou les plans (valeurs)", () => {
+    const forbidden = [
+      /from "@\/data\/questions"/,
+      /from "@\/data\/questions\/(brevet|bacPremiere|terminale)"/,
+      /from "@\/data\/guidedExercises"/,
+      /from "@\/data\/mockBacSubjects"/,
+      /from "@\/data\/revisionPlans"/,
+      /terminaleContent\.server/,
+    ];
+    for (const file of appFiles) {
+      const source = readFileSync(file, "utf8");
+      if (!/^"use client"/m.test(source)) continue;
+      for (const pattern of forbidden) {
+        for (const line of source.split("\n").filter((l) => pattern.test(l))) {
+          assert.match(line, /^import type /, `${rel(file)} : import de valeur interdit côté client → ${line.trim()}`);
+        }
+      }
+    }
+  });
+
+  it("les modules importés par les composants client de /app n'embarquent pas non plus ces données", () => {
+    const clientImports = new Set();
+    for (const file of appFiles) {
+      const source = readFileSync(file, "utf8");
+      if (!/^"use client"/m.test(source)) continue;
+      for (const match of source.matchAll(/^import (?!type )[^;]*? from "@\/(lib|data)\/([^"]+)";/gms)) {
+        clientImports.add(`${match[1]}/${match[2]}`);
+      }
+    }
+    for (const mod of clientImports) {
+      const path = join(SRC_DIR, `${mod}.ts`);
+      let source;
+      try {
+        source = readFileSync(path, "utf8");
+      } catch {
+        continue; // module .tsx ou dossier : couvert par la règle précédente
+      }
+      for (const forbidden of [/from "@\/data\/(questions|guidedExercises|mockBacSubjects|revisionPlans)"/, /from "\.\/(brevet|bacPremiere|terminale)"/]) {
+        for (const line of source.split("\n").filter((l) => forbidden.test(l))) {
+          assert.match(line, /^import type /, `${mod} (importé côté client) embarque : ${line.trim()}`);
+        }
+      }
+    }
+  });
+});
