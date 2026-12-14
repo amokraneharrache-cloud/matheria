@@ -11,6 +11,9 @@ export class Resend {
     this.emails = {
       send: async (payload, options) => {
         const s = store();
+        // Alertes internes (vers la boîte de l'équipe) : tracées à part dans `resendAttempts`,
+        // jamais mêlées aux e-mails destinés aux acheteurs (`emails`, `resendSendCalls`).
+        const isInternalAlert = payload?.to === "contact@sprintmaths.com";
         const idempotencyKey =
           typeof options?.idempotencyKey === "string" && options.idempotencyKey.trim()
             ? options.idempotencyKey.trim()
@@ -20,10 +23,13 @@ export class Resend {
           await new Promise((resolve) => setTimeout(resolve, s.emailsSendDelayMs));
         }
 
-        if (s.emailsSendThrow) {
+        // Trace de TOUTES les tentatives (réussies ou non), pour vérifier les alertes internes.
+        (s.resendAttempts ??= []).push({ to: payload.to, subject: payload.subject, text: payload.text });
+
+        if (s.emailsSendThrow && (!s.emailsSendThrowWhen || s.emailsSendThrowWhen(payload))) {
           const thrown =
             typeof s.emailsSendThrow === "function" ? s.emailsSendThrow() : s.emailsSendThrow;
-          s.resendSendCalls.push({ idempotencyKey, deduplicated: false, threw: true });
+          if (!isInternalAlert) s.resendSendCalls.push({ idempotencyKey, deduplicated: false, threw: true });
           throw thrown;
         }
 
@@ -39,7 +45,7 @@ export class Resend {
                 statusCode: 409,
                 message: "Idempotency key already used with a different payload",
               };
-              s.resendSendCalls.push({
+              if (!isInternalAlert) s.resendSendCalls.push({
                 idempotencyKey,
                 deduplicated: false,
                 errorName: error.name,
@@ -47,7 +53,7 @@ export class Resend {
               return { data: null, error };
             }
 
-            s.resendSendCalls.push({
+            if (!isInternalAlert) s.resendSendCalls.push({
               idempotencyKey,
               deduplicated: true,
               emailId: cached.id,
@@ -58,8 +64,8 @@ export class Resend {
 
         // Échec simulé par le test (API down, clé invalide, etc.) : le SDK
         // Resend renvoie { error } sans throw, on reproduit ce contrat.
-        if (s.emailsSendError) {
-          s.resendSendCalls.push({
+        if (s.emailsSendError && (!s.emailsSendErrorWhen || s.emailsSendErrorWhen(payload))) {
+          if (!isInternalAlert) s.resendSendCalls.push({
             idempotencyKey,
             deduplicated: false,
             errorName: s.emailsSendError.name ?? "error",
@@ -75,12 +81,12 @@ export class Resend {
             createdAtMs: nowMs,
           });
         }
-        s.resendSendCalls.push({
+        if (!isInternalAlert) s.resendSendCalls.push({
           idempotencyKey,
           deduplicated: false,
           emailId: id,
         });
-        s.emails.push({ id, idempotencyKey, ...payload });
+        if (!isInternalAlert) s.emails.push({ id, idempotencyKey, ...payload });
         return { data: { id }, error: null };
       },
     };

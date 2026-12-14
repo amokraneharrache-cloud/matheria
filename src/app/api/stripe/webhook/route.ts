@@ -12,6 +12,8 @@ import {
   sendAccessCodeEmail,
 } from "@/lib/email/resend";
 import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
+import { alertPurchaseIssue } from "@/lib/opsAlerts";
+import { getCustomerEmail, truncateSessionId } from "@/lib/stripeSession";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import type { OfferId } from "@/lib/serverOffers";
 import { stripe } from "@/lib/stripe";
@@ -52,24 +54,6 @@ function getWebhookSecret() {
 
 function getSiteUrl() {
   return (process.env.NEXT_PUBLIC_SITE_URL || "https://www.sprintmaths.com").replace(/\/+$/, "");
-}
-
-function normalizeEmail(email?: string | null) {
-  const trimmed = email?.trim().toLowerCase();
-  return trimmed || null;
-}
-
-function getCustomerEmail(session: Stripe.Checkout.Session) {
-  const stripeEmail = normalizeEmail(session.customer_details?.email || session.customer_email);
-  if (stripeEmail) {
-    return stripeEmail;
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    return normalizeEmail(process.env.SPRINTMATHS_TEST_CUSTOMER_EMAIL);
-  }
-
-  return null;
 }
 
 function getPaymentIntentId(session: Stripe.Checkout.Session) {
@@ -141,7 +125,7 @@ function getSafeOfferDiagnostic(
       : session.payment_link?.id ?? null;
 
   return {
-    sessionId: session.id,
+    sessionId: truncateSessionId(session.id),
     reason,
     expectedMode,
     livemode: session.livemode,
@@ -210,7 +194,7 @@ function buildBaseLogParams(
 ) {
   return {
     product: offerId ?? PACK_REVISION_EXPRESS_OFFER_ID,
-    stripeSessionId: session.id,
+    stripeSessionId: truncateSessionId(session.id),
     paymentIntentId: getPaymentIntentId(session),
     amountTotal: session.amount_total,
     currency: session.currency,
@@ -234,6 +218,21 @@ async function safelyMarkEmailFailed(params: {
       error: getSafeErrorLogDetails(persistError),
     });
   }
+}
+
+async function alertEmailFailure(params: {
+  stripeSessionId: string;
+  offerId: OfferId | null;
+  customerEmail: string | null;
+  detail: string;
+}) {
+  await alertPurchaseIssue({
+    kind: "access_email_failed",
+    stripeSessionId: params.stripeSessionId,
+    offerId: params.offerId,
+    customerEmail: params.customerEmail,
+    detail: params.detail,
+  });
 }
 
 async function deliverTrackedAccessCodeEmail(params: {
@@ -269,11 +268,17 @@ async function deliverTrackedAccessCodeEmail(params: {
         offerId: params.offerId,
       });
       console.error("access_code_email_failed", {
-        stripeSessionId: params.stripeSessionId,
+        stripeSessionId: truncateSessionId(params.stripeSessionId),
         accessCodeId: params.accessCodeId,
         offerId: params.offerId,
         duplicate: !params.isFirstCreation,
         error: getSafeErrorLogDetails(emailResult.error ?? { name: "missing_email_id" }),
+      });
+      await alertEmailFailure({
+        stripeSessionId: params.stripeSessionId,
+        offerId: params.offerId,
+        customerEmail: params.customerEmail,
+        detail: "Resend a refusé l'envoi ; Stripe réessaiera, l'acheteur peut aussi renvoyer l'e-mail depuis /merci.",
       });
       return Response.json(
         { error: "Access code email delivery failed", retryable: true },
@@ -289,11 +294,17 @@ async function deliverTrackedAccessCodeEmail(params: {
       offerId: params.offerId,
     });
     console.error("access_code_email_failed", {
-      stripeSessionId: params.stripeSessionId,
+      stripeSessionId: truncateSessionId(params.stripeSessionId),
       accessCodeId: params.accessCodeId,
       offerId: params.offerId,
       duplicate: !params.isFirstCreation,
       error: getSafeErrorLogDetails(error),
+    });
+    await alertEmailFailure({
+      stripeSessionId: params.stripeSessionId,
+      offerId: params.offerId,
+      customerEmail: params.customerEmail,
+      detail: "Erreur réseau ou exception pendant l'envoi ; Stripe réessaiera, l'acheteur peut aussi renvoyer l'e-mail depuis /merci.",
     });
     return Response.json(
       { error: "Access code email delivery failed", retryable: true },
@@ -311,7 +322,7 @@ async function deliverTrackedAccessCodeEmail(params: {
     // le statut à `pending` (sans passer à `failed`) pour qu'un retry dans la
     // fenêtre d'idempotence Resend réutilise la même clé sans second envoi.
     console.error("access_code_email_status_persist_failed", {
-      stripeSessionId: params.stripeSessionId,
+      stripeSessionId: truncateSessionId(params.stripeSessionId),
       accessCodeId: params.accessCodeId,
       offerId: params.offerId,
       resendEmailId,
@@ -353,7 +364,7 @@ async function deliverManualResend(params: {
   const customerEmail = params.existingCode.parentEmail || getCustomerEmail(params.session);
   if (!customerEmail) {
     console.error("Stripe webhook duplicate resend missing customer email:", {
-      sessionId: params.session.id,
+      sessionId: truncateSessionId(params.session.id),
       accessCodeId: params.existingCode.id,
     });
     return Response.json({ error: "Missing customer email" }, { status: 500 });
@@ -371,7 +382,7 @@ async function deliverManualResend(params: {
 
     if (emailResult.error || !emailResult.data?.id) {
       console.error("access_code_email_failed", {
-        stripeSessionId: params.session.id,
+        stripeSessionId: truncateSessionId(params.session.id),
         accessCodeId: params.existingCode.id,
         offerId: params.existingCode.offerId,
         duplicate: true,
@@ -387,7 +398,7 @@ async function deliverManualResend(params: {
     resendEmailId = emailResult.data.id;
   } catch (error) {
     console.error("access_code_email_failed", {
-      stripeSessionId: params.session.id,
+      stripeSessionId: truncateSessionId(params.session.id),
       accessCodeId: params.existingCode.id,
       offerId: params.existingCode.offerId,
       duplicate: true,
@@ -408,7 +419,7 @@ async function deliverManualResend(params: {
       });
     } catch (persistError) {
       console.error("access_code_email_status_persist_failed", {
-        stripeSessionId: params.session.id,
+        stripeSessionId: truncateSessionId(params.session.id),
         accessCodeId: params.existingCode.id,
         offerId: params.existingCode.offerId,
         resendEmailId,
@@ -452,7 +463,7 @@ async function handleExistingAccessCode(params: {
           ? "Stripe webhook replay ignored, access code email already sent:"
           : "Stripe webhook replay ignored, historical access code email status unknown:",
         {
-          sessionId: session.id,
+          sessionId: truncateSessionId(session.id),
           accessCodeId: existingCode.id,
           offerId: existingCode.offerId,
         },
@@ -468,7 +479,7 @@ async function handleExistingAccessCode(params: {
     isPendingLeaseActive(existingCode.emailLastAttemptAt)
   ) {
     console.info("access_code_email_delivery_in_progress", {
-      stripeSessionId: session.id,
+      stripeSessionId: truncateSessionId(session.id),
       accessCodeId: existingCode.id,
       offerId: existingCode.offerId,
     });
@@ -488,7 +499,7 @@ async function handleExistingAccessCode(params: {
     const refreshed = await findAccessCodeByStripeSessionId(session.id);
     if (refreshed?.emailDeliveryStatus === "sent") {
       console.info("Stripe webhook replay ignored, access code email already sent:", {
-        sessionId: session.id,
+        sessionId: truncateSessionId(session.id),
         accessCodeId: refreshed.id,
         offerId: refreshed.offerId,
       });
@@ -496,7 +507,7 @@ async function handleExistingAccessCode(params: {
     }
 
     console.info("access_code_email_delivery_in_progress", {
-      stripeSessionId: session.id,
+      stripeSessionId: truncateSessionId(session.id),
       accessCodeId: existingCode.id,
       offerId: existingCode.offerId,
     });
@@ -514,7 +525,7 @@ async function handleExistingAccessCode(params: {
       offerId: existingCode.offerId,
     });
     console.error("Stripe webhook retry missing customer email:", {
-      sessionId: session.id,
+      sessionId: truncateSessionId(session.id),
       accessCodeId: existingCode.id,
     });
     return Response.json({ error: "Missing customer email" }, { status: 500 });
@@ -560,6 +571,9 @@ export async function POST(request: Request) {
     return Response.json({ received: true, ignored: true });
   }
 
+  // Renseigné dès qu'un paiement réel est identifié : sert l'alerte du bloc catch.
+  let paidContext: { sessionId: string; offerId: OfferId | null } | null = null;
+
   try {
     const eventSession = event.data.object as Stripe.Checkout.Session;
 
@@ -570,11 +584,13 @@ export async function POST(request: Request) {
     if (eventSession.payment_status !== "paid") {
       console.info("Stripe checkout session ignored because payment is not paid:", {
         eventType: event.type,
-        sessionId: eventSession.id,
+        sessionId: truncateSessionId(eventSession.id),
         paymentStatus: eventSession.payment_status,
       });
       return Response.json({ received: true, ignored: true });
     }
+
+    paidContext = { sessionId: eventSession.id, offerId: null };
 
     const existingCode = await findAccessCodeByStripeSessionId(eventSession.id);
     if (existingCode) {
@@ -591,14 +607,16 @@ export async function POST(request: Request) {
     });
     if (verifiedSession.id !== eventSession.id) {
       console.error("stripe_webhook_session_id_mismatch", {
-        eventSessionId: eventSession.id,
-        retrievedSessionId: verifiedSession.id,
+        eventSessionId: truncateSessionId(eventSession.id),
+        retrievedSessionId: truncateSessionId(verifiedSession.id),
       });
       return Response.json({ error: "Stripe session mismatch" }, { status: 500 });
     }
 
     const offerMode = getStripeOfferMode(process.env);
-    const resolvedOffer = resolveOfferFromStripeSession(verifiedSession, offerMode);
+    const resolvedOffer = resolveOfferFromStripeSession(verifiedSession, offerMode, {
+      allowUnknownPaymentLink: true,
+    });
     if (!resolvedOffer.ok) {
       const diagnostic = getSafeOfferDiagnostic(
         verifiedSession,
@@ -607,6 +625,13 @@ export async function POST(request: Request) {
       );
       if (resolvedOffer.reason === "offer_mismatch") {
         console.error("stripe_webhook_offer_mismatch", diagnostic);
+        await alertPurchaseIssue({
+          kind: "access_code_not_created",
+          stripeSessionId: verifiedSession.id,
+          offerId: null,
+          customerEmail: getCustomerEmail(verifiedSession),
+          detail: "Prix, produit ou lien de paiement désignent des offres différentes (offer_mismatch).",
+        });
         return Response.json(
           { error: "Stripe offer mismatch", reason: resolvedOffer.reason },
           { status: 500 },
@@ -615,6 +640,16 @@ export async function POST(request: Request) {
 
       if (resolvedOffer.reason === "unrecognized_offer") {
         console.error("stripe_webhook_unrecognized_offer", diagnostic);
+        // Paiement réel (live, payé) d'un article inconnu : aucun accès n'est créé, l'équipe doit le savoir.
+        if (verifiedSession.livemode && verifiedSession.payment_status === "paid") {
+          await alertPurchaseIssue({
+            kind: "access_code_not_created",
+            stripeSessionId: verifiedSession.id,
+            offerId: null,
+            customerEmail: getCustomerEmail(verifiedSession),
+            detail: "Ni le prix ni le produit ne correspondent à une offre SprintMaths connue.",
+          });
+        }
       } else if (resolvedOffer.reason === "wrong_mode") {
         console.warn("stripe_webhook_wrong_mode", diagnostic);
       } else if (resolvedOffer.reason === "invalid_line_items") {
@@ -630,11 +665,28 @@ export async function POST(request: Request) {
       });
     }
 
+    paidContext = { sessionId: eventSession.id, offerId: resolvedOffer.offerId };
+
+    if (resolvedOffer.viaUnknownPaymentLink) {
+      console.warn("stripe_webhook_unknown_payment_link", {
+        offerId: resolvedOffer.offerId,
+        paymentLinkId: resolvedOffer.paymentLinkId,
+        priceId: resolvedOffer.priceId,
+        productId: resolvedOffer.productId,
+      });
+    }
+
     const customerEmail = getCustomerEmail(verifiedSession);
     if (!customerEmail) {
       console.error("Stripe checkout session missing customer email:", {
-        sessionId: verifiedSession.id,
+        sessionId: truncateSessionId(verifiedSession.id),
         offerId: resolvedOffer.offerId,
+      });
+      await alertPurchaseIssue({
+        kind: "access_code_not_created",
+        stripeSessionId: verifiedSession.id,
+        offerId: resolvedOffer.offerId,
+        detail: "Aucune adresse e-mail dans la session Stripe.",
       });
       return Response.json({ error: "Missing customer email" }, { status: 500 });
     }
@@ -658,6 +710,15 @@ export async function POST(request: Request) {
         existingCode: createdCode,
         session: verifiedSession,
         event,
+      });
+    }
+
+    if (resolvedOffer.viaUnknownPaymentLink) {
+      await alertPurchaseIssue({
+        kind: "unknown_payment_link",
+        stripeSessionId: verifiedSession.id,
+        offerId: resolvedOffer.offerId,
+        detail: `Lien ${resolvedOffer.paymentLinkId ?? "inconnu"} absent de src/lib/serverOffers.ts ; accès créé grâce au prix/produit. Ajoutez ce lien au catalogue.`,
       });
     }
 
@@ -691,6 +752,14 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Stripe webhook checkout.session error:", getSafeErrorLogDetails(error));
+    if (paidContext) {
+      await alertPurchaseIssue({
+        kind: "access_code_not_created",
+        stripeSessionId: paidContext.sessionId,
+        offerId: paidContext.offerId,
+        detail: "Erreur interne du webhook pendant le traitement ; Stripe réessaiera automatiquement.",
+      });
+    }
     return Response.json({ error: "Stripe webhook internal error" }, { status: 500 });
   }
 }

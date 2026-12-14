@@ -17,7 +17,16 @@ type CheckoutSession = Pick<
 >;
 
 export type StripeOfferResult =
-  | { ok: true; offerId: OfferId; paymentLinkId: string | null; priceId: string; productId: string }
+  | {
+      ok: true;
+      offerId: OfferId;
+      paymentLinkId: string | null;
+      priceId: string;
+      productId: string;
+      // Vrai quand l'offre est reconnue par son prix et/ou son produit alors que le
+      // lien de paiement est absent du catalogue (voir allowUnknownPaymentLink).
+      viaUnknownPaymentLink?: true;
+    }
   | {
       ok: false;
       reason: "wrong_mode" | "invalid_payment" | "invalid_line_items" |
@@ -86,9 +95,20 @@ export function getStripeOfferMode(env: ServerEnv = process.env): StripeOfferMod
  * Passer une session récupérée par l’API Stripe authentifiée avec expand: ["line_items"].
  * Le mode et, en test, le catalogue de test viennent de la configuration serveur.
  */
+export type ResolveOfferOptions = {
+  /**
+   * Webhook et récupération d'un achat payé : un nouveau lien de paiement créé dans
+   * Stripe pour un prix ou un produit déjà connu ne doit pas laisser un acheteur sans
+   * accès. Le lien inconnu est alors toléré tant que prix et produit connus désignent
+   * une seule et même offre ; un conflit entre offres reste un « offer_mismatch ».
+   */
+  readonly allowUnknownPaymentLink?: boolean;
+};
+
 export function resolveOfferFromStripeSession(
   session: CheckoutSession,
   config: StripeOfferMode,
+  options: ResolveOfferOptions = {},
 ): StripeOfferResult {
   if (session.livemode !== (config.mode === "live")) {
     return { ok: false, reason: "wrong_mode" };
@@ -119,6 +139,12 @@ export function resolveOfferFromStripeSession(
   }
 
   const identities = config.mode === "live" ? LIVE_IDENTITIES : config.testIdentities;
+  if (options.allowUnknownPaymentLink && paymentLinkId) {
+    const linkKnown = identities.some((entry) => entry.paymentLinkId === paymentLinkId);
+    if (!linkKnown) {
+      return resolveByPriceOrProduct(identities, priceId, productId, paymentLinkId);
+    }
+  }
   const byPrice = identities.filter((entry) => entry.priceId === priceId);
   const byProduct = identities.filter((entry) => entry.productId === productId);
   const byLink = paymentLinkId
@@ -137,4 +163,30 @@ export function resolveOfferFromStripeSession(
   }
 
   return { ok: true, offerId: match.offerId, paymentLinkId: paymentLinkId ?? null, priceId, productId };
+}
+
+function resolveByPriceOrProduct(
+  identities: readonly OfferIdentity[],
+  priceId: string,
+  productId: string,
+  paymentLinkId: string,
+): StripeOfferResult {
+  const byPrice = identities.filter((entry) => entry.priceId === priceId);
+  const byProduct = identities.filter((entry) => entry.productId === productId);
+  const candidates = new Set([...byPrice, ...byProduct].map((entry) => entry.offerId));
+  if (candidates.size === 0) {
+    return { ok: false, reason: "unrecognized_offer" };
+  }
+  if (candidates.size !== 1) {
+    return { ok: false, reason: "offer_mismatch" };
+  }
+  const [offerId] = [...candidates];
+  return {
+    ok: true,
+    offerId,
+    paymentLinkId,
+    priceId,
+    productId,
+    viaUnknownPaymentLink: true,
+  };
 }

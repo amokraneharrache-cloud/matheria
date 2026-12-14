@@ -1,9 +1,14 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { activateBetaAccess } from "@/actions/beta";
+import {
+  recoverPurchaseAccess,
+  resendPurchaseAccessEmail,
+} from "@/actions/purchaseRecovery";
+import type { RecoveredPurchase } from "@/lib/purchaseRecovery";
 import {
   resolvePostAuthRedirect,
   sanitizeAppReturnPath,
@@ -11,6 +16,34 @@ import {
 import { setStorageItem } from "@/lib/storageKeys";
 import { trackCompleteRegistration } from "@/lib/tracking";
 import { PurchaseTracker } from "@/components/tracking/PurchaseTracker";
+
+// Une action serveur dont la réponse se perd (réseau coupé, onglet en veille) ne doit jamais
+// laisser le formulaire bloqué : au-delà de ce délai, on rend la main à la personne.
+const ACTION_TIMEOUT_MS = 30_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+type RecoveryState = RecoveredPurchase | { status: "loading" } | { status: "none" };
+type ResendState =
+  | { status: "idle" }
+  | { status: "sending" }
+  | { status: "sent"; maskedEmail: string | null }
+  | { status: "too_soon" }
+  | { status: "failed" };
 
 function MerciContent() {
   const router = useRouter();
@@ -22,6 +55,66 @@ function MerciContent() {
   const [activatedWrongPackNotice, setActivatedWrongPackNotice] = useState<
     string | null
   >(null);
+
+  // L'identifiant de session ne sert qu'aux deux actions serveur ci-dessous : il n'est
+  // ni journalisé ni envoyé à la mesure depuis cette page.
+  const sessionId = searchParams.get("session_id");
+  const [recovery, setRecovery] = useState<RecoveryState>(
+    sessionId ? { status: "loading" } : { status: "none" },
+  );
+  const [resend, setResend] = useState<ResendState>({ status: "idle" });
+  const [accessCodeValue, setAccessCodeValue] = useState("");
+  const [recoveryAttempt, setRecoveryAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!sessionId) {
+      return;
+    }
+    let cancelled = false;
+    async function recover(id: string) {
+      let result: RecoveryState;
+      try {
+        result = await withTimeout(recoverPurchaseAccess(id), ACTION_TIMEOUT_MS);
+      } catch {
+        result = { status: "unavailable" };
+      }
+      if (cancelled) {
+        return;
+      }
+      setRecovery(result);
+      if (result.status === "ready") {
+        setAccessCodeValue((current) => current || result.accessCode);
+      }
+    }
+    void recover(sessionId);
+    return () => {
+      cancelled = true;
+    };
+  }, [sessionId, recoveryAttempt]);
+
+  const retryRecovery = () => {
+    setRecovery({ status: "loading" });
+    setRecoveryAttempt((value) => value + 1);
+  };
+
+  const handleResend = async () => {
+    if (!sessionId || resend.status === "sending") {
+      return;
+    }
+    setResend({ status: "sending" });
+    try {
+      const result = await withTimeout(resendPurchaseAccessEmail(sessionId), ACTION_TIMEOUT_MS);
+      if (result.status === "sent") {
+        setResend({ status: "sent", maskedEmail: result.maskedEmail });
+      } else if (result.status === "too_soon") {
+        setResend({ status: "too_soon" });
+      } else {
+        setResend({ status: "failed" });
+      }
+    } catch {
+      setResend({ status: "failed" });
+    }
+  };
 
   const connexionHref = safeNext
     ? `/connexion?next=${encodeURIComponent(safeNext)}`
@@ -45,13 +138,28 @@ function MerciContent() {
     ).trim();
     const accessCode = ((formData.get("accessCode") as string) || "").trim();
 
-    const result = await activateBetaAccess({
-      parentEmail,
-      studentPseudo,
-      examGoal: rawExamGoal || undefined,
-      currentLevel,
-      accessCode,
-    });
+    let result: Awaited<ReturnType<typeof activateBetaAccess>>;
+    try {
+      result = await withTimeout(
+        activateBetaAccess({
+          parentEmail,
+          studentPseudo,
+          examGoal: rawExamGoal || undefined,
+          currentLevel,
+          accessCode,
+        }),
+        ACTION_TIMEOUT_MS,
+      );
+    } catch {
+      // Réponse perdue : le serveur a peut-être créé l'espace. On rend la main au formulaire
+      // et on propose la connexion, qui aboutit si la création a eu lieu entre-temps.
+      setError(
+        "La connexion a été interrompue. Votre espace a peut-être déjà été créé : essayez de vous connecter avec le même e-mail et le même code, ou renvoyez le formulaire.",
+      );
+      setActivatedNeedsReconnect(true);
+      setLoading(false);
+      return;
+    }
 
     if (result.success) {
       trackCompleteRegistration({
@@ -109,6 +217,15 @@ function MerciContent() {
             Créez maintenant l’espace élève pour commencer les révisions.
           </p>
         </div>
+
+        <RecoveryPanel
+          recovery={recovery}
+          resend={resend}
+          connexionHref={connexionHref}
+          onUseCode={(code) => setAccessCodeValue(code)}
+          onResend={handleResend}
+          onRetry={retryRecovery}
+        />
 
         <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 text-sm text-blue-800">
           <strong>
@@ -247,6 +364,8 @@ function MerciContent() {
               required
               placeholder="MATH-XXXX"
               autoComplete="off"
+              value={accessCodeValue}
+              onChange={(event) => setAccessCodeValue(event.target.value)}
               className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 uppercase"
             />
             <p className="mt-2 text-xs text-gray-500">
@@ -285,6 +404,126 @@ function MerciContent() {
         </form>
       </div>
     </main>
+  );
+}
+
+function RecoveryPanel({
+  recovery,
+  resend,
+  connexionHref,
+  onUseCode,
+  onResend,
+  onRetry,
+}: {
+  recovery: RecoveryState;
+  resend: ResendState;
+  connexionHref: string;
+  onUseCode: (code: string) => void;
+  onResend: () => void;
+  onRetry: () => void;
+}) {
+  if (recovery.status === "none") {
+    return null;
+  }
+
+  if (recovery.status === "loading") {
+    return (
+      <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+        Vérification de votre paiement…
+      </div>
+    );
+  }
+
+  if (recovery.status === "pending") {
+    return (
+      <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+        <p>Votre paiement est en cours de confirmation. Votre code s&apos;affichera ici dès qu&apos;il sera validé.</p>
+        <button type="button" onClick={onRetry} className="font-semibold underline">
+          Vérifier à nouveau
+        </button>
+      </div>
+    );
+  }
+
+  if (recovery.status === "unavailable") {
+    return (
+      <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-2">
+        <p>
+          Nous n&apos;avons pas pu retrouver votre achat à l&apos;instant. Votre code vous est aussi envoyé par e-mail ;
+          sinon, écrivez à{" "}
+          <a href="mailto:contact@sprintmaths.com" className="font-semibold underline">
+            contact@sprintmaths.com
+          </a>
+          .
+        </p>
+        <button type="button" onClick={onRetry} className="font-semibold underline">
+          Réessayer
+        </button>
+      </div>
+    );
+  }
+
+  if (recovery.status === "unverified") {
+    return (
+      <div role="status" className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
+        Ce lien de retour ne correspond à aucun achat actif. Si vous avez payé, utilisez le code reçu par e-mail.
+      </div>
+    );
+  }
+
+  return (
+    <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 space-y-3">
+      <p className="font-semibold">Paiement confirmé : {recovery.offerLabel}</p>
+      <p>Votre code d&apos;accès personnel :</p>
+      <p
+        className="text-2xl font-extrabold tracking-widest text-indigo-700 select-all"
+        data-testid="recovered-access-code"
+      >
+        {recovery.accessCode}
+      </p>
+      {recovery.maskedEmail ? (
+        <p>
+          Pour créer l&apos;espace, saisissez l&apos;adresse utilisée au paiement ({recovery.maskedEmail}).
+        </p>
+      ) : null}
+      {recovery.alreadyActivated ? (
+        <p>
+          Cet accès est déjà activé.{" "}
+          <Link href={connexionHref} className="font-semibold underline">
+            Se connecter avec ce code
+          </Link>
+        </p>
+      ) : (
+        <button
+          type="button"
+          onClick={() => onUseCode(recovery.accessCode)}
+          className="font-semibold underline"
+        >
+          Utiliser ce code dans le formulaire
+        </button>
+      )}
+      <div className="space-y-1 border-t border-emerald-200 pt-3">
+        <button
+          type="button"
+          onClick={onResend}
+          disabled={resend.status === "sending"}
+          className="rounded-md bg-emerald-700 px-3 py-2 text-white font-semibold hover:bg-emerald-800 disabled:opacity-50"
+        >
+          {resend.status === "sending" ? "Envoi…" : "Renvoyer l’e-mail avec mon code"}
+        </button>
+        {resend.status === "sent" ? (
+          <p>
+            E-mail envoyé{resend.maskedEmail ? ` à ${resend.maskedEmail}` : ""}. Pensez à vérifier vos spams.
+          </p>
+        ) : null}
+        {resend.status === "too_soon" ? (
+          <p>Un e-mail vient d&apos;être envoyé. Patientez deux minutes avant d&apos;en demander un autre.</p>
+        ) : null}
+        {resend.status === "failed" ? (
+          <p>L&apos;envoi n&apos;a pas abouti. Votre code reste affiché ci-dessus ; vous pouvez aussi écrire à contact@sprintmaths.com.</p>
+        ) : null}
+      </div>
+    </div>
   );
 }
 

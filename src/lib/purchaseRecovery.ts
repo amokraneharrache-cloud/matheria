@@ -1,0 +1,240 @@
+import "server-only";
+
+import {
+  claimAccessCodeManualResend,
+  createAccessCodeForEmail,
+  findAccessCodeByStripeSessionId,
+  markAccessCodeEmailSent,
+  type ExistingAccessCode,
+} from "@/lib/accessCodes";
+import { sendAccessCodeEmail } from "@/lib/email/resend";
+import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
+import { alertPurchaseIssue } from "@/lib/opsAlerts";
+import { OFFERS, type OfferId } from "@/lib/serverOffers";
+import { stripe } from "@/lib/stripe";
+import { getStripeOfferMode, resolveOfferFromStripeSession } from "@/lib/stripeOffers";
+import { getCustomerEmail, maskEmail } from "@/lib/stripeSession";
+
+// Récupération d'un achat payé depuis la page de retour /merci?session_id=…
+// L'identifiant de session n'est jamais journalisé ni renvoyé : il sert uniquement à
+// interroger l'API Stripe authentifiée, qui prouve paiement, offre et adresse.
+
+export const SESSION_ID_PATTERN = /^cs_(live|test)_[a-zA-Z0-9]{8,200}$/;
+export const MANUAL_RESEND_COOLDOWN_MS = 2 * 60 * 1000;
+
+export type RecoveredPurchase =
+  | {
+      readonly status: "ready";
+      readonly offerId: OfferId;
+      readonly offerLabel: string;
+      readonly accessCode: string;
+      // true : l'espace élève est déjà créé avec ce code, il suffit de se connecter.
+      readonly alreadyActivated: boolean;
+      readonly maskedEmail: string | null;
+    }
+  | { readonly status: "pending" }
+  | { readonly status: "unverified" }
+  | { readonly status: "unavailable" };
+
+export type ResendPurchaseEmailResult =
+  | { readonly status: "sent"; readonly maskedEmail: string | null }
+  | { readonly status: "too_soon" }
+  | { readonly status: "unverified" }
+  | { readonly status: "unavailable" };
+
+type VerifiedPurchase = {
+  readonly sessionId: string;
+  readonly offerId: OfferId;
+  readonly email: string | null;
+  readonly livemode: boolean;
+  readonly unknownLink: boolean;
+  readonly session: Awaited<ReturnType<typeof stripe.checkout.sessions.retrieve>>;
+};
+
+type Verification =
+  | { readonly kind: "ok"; readonly purchase: VerifiedPurchase }
+  | { readonly kind: "pending" | "unverified" | "unavailable" };
+
+async function verifyPaidSession(rawSessionId: unknown): Promise<Verification> {
+  if (typeof rawSessionId !== "string" || !SESSION_ID_PATTERN.test(rawSessionId)) {
+    return { kind: "unverified" };
+  }
+  if (!process.env.STRIPE_SECRET_KEY) {
+    return { kind: "unavailable" };
+  }
+
+  const offerMode = getStripeOfferMode(process.env);
+  const expectedPrefix = offerMode.mode === "live" ? "cs_live_" : "cs_test_";
+  if (!rawSessionId.startsWith(expectedPrefix)) {
+    return { kind: "unverified" };
+  }
+
+  try {
+    const session = await stripe.checkout.sessions.retrieve(rawSessionId, {
+      expand: ["line_items"],
+    });
+    if (session.id !== rawSessionId) {
+      return { kind: "unverified" };
+    }
+    if (session.status === "complete" && session.payment_status === "unpaid") {
+      // Paiement différé (virement, prélèvement) : l'accès ne s'ouvre qu'une fois payé.
+      return { kind: "pending" };
+    }
+    const resolved = resolveOfferFromStripeSession(session, offerMode, {
+      allowUnknownPaymentLink: true,
+    });
+    if (!resolved.ok) {
+      return { kind: "unverified" };
+    }
+    return {
+      kind: "ok",
+      purchase: {
+        sessionId: session.id,
+        offerId: resolved.offerId,
+        email: getCustomerEmail(session),
+        livemode: session.livemode,
+        unknownLink: resolved.viaUnknownPaymentLink === true,
+        session,
+      },
+    };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+function toReady(code: ExistingAccessCode, offerId: OfferId, email: string | null): RecoveredPurchase {
+  return {
+    status: "ready",
+    offerId,
+    offerLabel: OFFERS[offerId].label,
+    accessCode: code.code,
+    alreadyActivated: code.status === "used",
+    maskedEmail: maskEmail(code.parentEmail ?? email),
+  };
+}
+
+export async function recoverPurchase(sessionId: unknown): Promise<RecoveredPurchase> {
+  const verification = await verifyPaidSession(sessionId);
+  if (verification.kind !== "ok") {
+    return { status: verification.kind };
+  }
+  const { purchase } = verification;
+
+  try {
+    let code = await findAccessCodeByStripeSessionId(purchase.sessionId);
+    if (code?.status === "revoked") {
+      // Remboursé ou révoqué : la page de retour ne rouvre rien.
+      return { status: "unverified" };
+    }
+    if (!code) {
+      if (!purchase.email) {
+        await alertPurchaseIssue({
+          kind: "access_code_not_created",
+          stripeSessionId: purchase.sessionId,
+          offerId: purchase.offerId,
+          detail: "Retour sur /merci : aucune adresse e-mail dans la session Stripe.",
+        });
+        return { status: "unavailable" };
+      }
+      // Le webhook n'a pas (encore) créé le code : la session Stripe vérifiée suffit.
+      // Statut d'envoi « failed » : si le webhook arrive ensuite, il réclame la tentative
+      // et envoie l'e-mail ; la création reste idempotente (index unique sur la session).
+      const created = await createAccessCodeForEmail({
+        parentEmail: purchase.email,
+        source: "stripe",
+        offerId: purchase.offerId,
+        stripeSessionId: purchase.sessionId,
+        stripePaymentIntentId:
+          typeof purchase.session.payment_intent === "string"
+            ? purchase.session.payment_intent
+            : purchase.session.payment_intent?.id ?? null,
+        amountTotal: purchase.session.amount_total,
+        currency: purchase.session.currency,
+        emailDeliveryStatus: "failed",
+      });
+      code = created;
+      if (!created.alreadyExisted) {
+        // Même mesure serveur que le webhook, qui ne la rejouera pas (code déjà existant).
+        await sendServerPurchaseToGa4({
+          event: { livemode: purchase.livemode, created: Math.floor(Date.now() / 1000) },
+          session: purchase.session,
+          offerId: purchase.offerId,
+        });
+        if (purchase.unknownLink) {
+          await alertPurchaseIssue({
+            kind: "unknown_payment_link",
+            stripeSessionId: purchase.sessionId,
+            offerId: purchase.offerId,
+            detail: "Lien de paiement absent de src/lib/serverOffers.ts ; accès créé grâce au prix/produit.",
+          });
+        }
+      }
+    }
+    if (code.status === "revoked") {
+      return { status: "unverified" };
+    }
+    return toReady(code, purchase.offerId, purchase.email);
+  } catch {
+    return { status: "unavailable" };
+  }
+}
+
+export async function resendPurchaseEmail(sessionId: unknown): Promise<ResendPurchaseEmailResult> {
+  const verification = await verifyPaidSession(sessionId);
+  if (verification.kind === "pending" || verification.kind === "unverified") {
+    return { status: "unverified" };
+  }
+  if (verification.kind !== "ok") {
+    return { status: "unavailable" };
+  }
+  const { purchase } = verification;
+
+  try {
+    const code = await findAccessCodeByStripeSessionId(purchase.sessionId);
+    if (!code || code.status === "revoked") {
+      return { status: "unverified" };
+    }
+    // Toujours l'adresse de la session Stripe / du code : jamais une adresse fournie par le navigateur.
+    const to = code.parentEmail ?? purchase.email;
+    if (!to) {
+      return { status: "unavailable" };
+    }
+
+    const reserved = await claimAccessCodeManualResend({
+      accessCodeId: code.id,
+      cooldownMs: MANUAL_RESEND_COOLDOWN_MS,
+    });
+    if (!reserved) {
+      return { status: "too_soon" };
+    }
+
+    const result = await sendAccessCodeEmail({
+      to,
+      customerEmail: to,
+      accessCode: code.code,
+      siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.sprintmaths.com").replace(/\/+$/, ""),
+      offerId: code.offerId ?? purchase.offerId,
+    });
+    if (result.error || !result.data?.id) {
+      await alertPurchaseIssue({
+        kind: "access_email_failed",
+        stripeSessionId: purchase.sessionId,
+        offerId: purchase.offerId,
+        customerEmail: to,
+        detail: "Renvoi manuel depuis /merci refusé par le service d'e-mail.",
+      });
+      return { status: "unavailable" };
+    }
+
+    if (code.emailDeliveryStatus !== "sent") {
+      try {
+        await markAccessCodeEmailSent({ accessCodeId: code.id, providerEmailId: result.data.id });
+      } catch {
+        // L'e-mail est parti : la preuve d'envoi est au mieux, un échec ici ne doit pas l'annuler.
+      }
+    }
+    return { status: "sent", maskedEmail: maskEmail(to) };
+  } catch {
+    return { status: "unavailable" };
+  }
+}

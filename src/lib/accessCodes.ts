@@ -4,6 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export type AccessCodeSource = "manual" | "stripe";
 export type AccessCodeEmailDeliveryStatus = "pending" | "sent" | "failed";
+export type AccessCodeStatus = "unused" | "used" | "revoked";
 
 export type ExistingAccessCode = {
   id: string;
@@ -11,6 +12,7 @@ export type ExistingAccessCode = {
   offerId: OfferId | null;
   parentEmail: string | null;
   createdAt: string | null;
+  status: AccessCodeStatus | null;
   emailDeliveryStatus: AccessCodeEmailDeliveryStatus | null;
   emailSentAt: string | null;
   emailProviderId: string | null;
@@ -36,7 +38,7 @@ export type CreateAccessCodeForEmailParams = {
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const UNIQUE_VIOLATION_CODE = "23505";
 const ACCESS_CODE_SELECT_COLUMNS =
-  "id, code, offer_id, parent_email, created_at, email_delivery_status, email_sent_at, email_provider_id, email_last_attempt_at";
+  "id, code, offer_id, parent_email, created_at, status, email_delivery_status, email_sent_at, email_provider_id, email_last_attempt_at";
 
 const VALID_EMAIL_DELIVERY_STATUSES = new Set<string>(["pending", "sent", "failed"]);
 
@@ -64,6 +66,10 @@ export function isAccessCodeEmailDeliveryStatus(
   return typeof value === "string" && VALID_EMAIL_DELIVERY_STATUSES.has(value);
 }
 
+function normalizeStoredStatus(value: unknown): AccessCodeStatus | null {
+  return value === "unused" || value === "used" || value === "revoked" ? value : null;
+}
+
 function normalizeStoredEmailDeliveryStatus(
   value: unknown,
 ): AccessCodeEmailDeliveryStatus | null {
@@ -88,6 +94,7 @@ function mapAccessCodeRow(row: Record<string, unknown>): ExistingAccessCode {
     offerId: normalizeStoredOfferId(row.offer_id),
     parentEmail: normalizeStoredString(row.parent_email),
     createdAt: normalizeStoredString(row.created_at),
+    status: normalizeStoredStatus(row.status),
     emailDeliveryStatus: normalizeStoredEmailDeliveryStatus(row.email_delivery_status),
     emailSentAt: normalizeStoredString(row.email_sent_at),
     emailProviderId: normalizeStoredString(row.email_provider_id),
@@ -339,4 +346,51 @@ export async function markAccessCodeEmailFailed(params: {
   if (error) {
     throw createSafeAccessCodeError("Impossible d'enregistrer l'échec d'envoi d'e-mail.", error);
   }
+}
+
+/**
+ * Réserve un renvoi manuel d'e-mail (page /merci) : au plus un par fenêtre de
+ * `cooldownMs` et par code. Compare-and-swap sur email_last_attempt_at, donc deux
+ * demandes simultanées ne passent pas ensemble. Renvoie false si trop tôt.
+ */
+export async function claimAccessCodeManualResend(params: {
+  accessCodeId: string;
+  cooldownMs: number;
+  nowMs?: number;
+}): Promise<boolean> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible de réserver le renvoi.");
+  }
+
+  const nowMs = params.nowMs ?? Date.now();
+  const { data: row, error: readError } = await supabaseAdmin
+    .from("access_codes")
+    .select("email_last_attempt_at")
+    .eq("id", params.accessCodeId)
+    .maybeSingle();
+  if (readError) {
+    throw createSafeAccessCodeError("Impossible de lire la dernière tentative d'envoi.", readError);
+  }
+  if (!row) {
+    return false;
+  }
+
+  const previous = normalizeStoredString(row.email_last_attempt_at);
+  const previousMs = previous ? Date.parse(previous) : NaN;
+  if (Number.isFinite(previousMs) && nowMs - previousMs < params.cooldownMs) {
+    return false;
+  }
+
+  let query = supabaseAdmin
+    .from("access_codes")
+    .update({ email_last_attempt_at: new Date(nowMs).toISOString() })
+    .eq("id", params.accessCodeId);
+  query = previous === null ? query.is("email_last_attempt_at", null) : query.eq("email_last_attempt_at", previous);
+
+  const { data, error } = await query.select("id").maybeSingle();
+  if (error) {
+    throw createSafeAccessCodeError("Impossible de réserver le renvoi d'e-mail.", error);
+  }
+  return Boolean(data?.id);
 }

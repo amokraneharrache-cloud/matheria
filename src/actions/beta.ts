@@ -119,6 +119,8 @@ type ActivationDbResult =
   | {
       readonly ok: false;
       readonly message: string;
+      // Vrai quand le code a déjà servi à créer un espace : la personne doit se connecter.
+      readonly activated?: boolean;
     };
 
 type ActivationInputs = {
@@ -191,6 +193,7 @@ async function activateViaRpc(
     case "already_used":
       return {
         ok: false,
+        activated: true,
         message:
           "Ce code a déjà été utilisé. Si vous avez déjà créé un espace, connectez-vous.",
       };
@@ -301,6 +304,7 @@ async function activateViaConditionalUpdate(
   if (codeRow.status === "used") {
     return {
       ok: false,
+      activated: true,
       message:
         "Ce code a déjà été utilisé. Si vous avez déjà créé un espace, connectez-vous.",
     };
@@ -456,6 +460,7 @@ async function activateViaConditionalUpdate(
 
     return {
       ok: false,
+      activated: true,
       message:
         "Ce code a déjà été utilisé. Si vous avez déjà créé un espace, connectez-vous.",
     };
@@ -596,7 +601,11 @@ export async function activateBetaAccess(data: {
         : rpcOutcome;
 
     if (!dbOutcome.ok) {
-      return { success: false, message: dbOutcome.message };
+      return {
+        success: false,
+        message: dbOutcome.message,
+        ...(dbOutcome.activated ? { activated: true } : {}),
+      };
     }
 
     const offerLabel = dbOutcome.offerId

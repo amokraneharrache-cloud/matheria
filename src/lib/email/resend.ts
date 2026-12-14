@@ -240,3 +240,18 @@ L'équipe SprintMaths`;
 
   return getResendClient().emails.send(payload);
 }
+
+/**
+ * Alerte interne (boîte de l'équipe) : texte seul, aucun contenu client dans le sujet.
+ * Peut lever : l'appelant (src/lib/opsAlerts.ts) garantit qu'elle n'échoue jamais en cascade.
+ */
+export async function sendInternalAlertEmail(params: { subject: string; text: string }) {
+  const { from, replyTo } = getEmailConfig();
+  return getResendClient().emails.send({
+    from,
+    to: CONTACT_EMAIL,
+    replyTo,
+    subject: params.subject,
+    text: params.text,
+  });
+}

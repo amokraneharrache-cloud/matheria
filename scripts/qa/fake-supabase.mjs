@@ -218,6 +218,7 @@ class Query {
           offer_id: row.offer_id,
           parent_email: row.parent_email ?? null,
           created_at: row.created_at,
+          status: row.status ?? null,
           email_delivery_status: row.email_delivery_status,
           email_sent_at: row.email_sent_at,
           email_provider_id: row.email_provider_id,
