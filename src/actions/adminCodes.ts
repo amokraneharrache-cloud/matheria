@@ -158,19 +158,17 @@ export async function revokeAccessCode(data: {
     return { success: false as const, message: "Code introuvable." };
   }
 
-  if (existing.status === "used") {
-    return { success: false as const, message: "Impossible de révoquer un code déjà utilisé." };
-  }
-
   if (existing.status === "revoked") {
     return { success: true as const };
   }
 
+  // Un code déjà activé se révoque aussi (remboursement) : la garde serveur relit la base à
+  // chaque page, l'espace élève se ferme donc à la prochaine requête, cookie ou non.
   const { error } = await supabaseAdmin
     .from("access_codes")
     .update({ status: "revoked" })
     .eq("code", code)
-    .eq("status", "unused");
+    .neq("status", "revoked");
 
   if (error) {
     return {

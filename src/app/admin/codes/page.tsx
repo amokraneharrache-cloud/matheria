@@ -89,7 +89,15 @@ export default function AdminCodesPage() {
     setMessage("Email client + code copiés.");
   };
 
-  const handleRevoke = async (code: string) => {
+  const handleRevoke = async (code: string, status: AdminAccessCodeRow["status"]) => {
+    if (
+      status === "used" &&
+      !window.confirm(
+        `Le code ${code} est déjà activé : le révoquer ferme l'espace élève correspondant dès la prochaine page. Confirmer ?`,
+      )
+    ) {
+      return;
+    }
     setLoading(true);
     setError("");
     setMessage("");
@@ -263,10 +271,10 @@ export default function AdminCodesPage() {
                           >
                             Copier
                           </button>
-                          {row.status === "unused" ? (
+                          {row.status === "unused" || row.status === "used" ? (
                             <button
                               type="button"
-                              onClick={() => handleRevoke(row.code)}
+                              onClick={() => handleRevoke(row.code, row.status)}
                               disabled={loading}
                               className="rounded-lg border border-red-800 px-3 py-2 text-xs font-bold text-red-200 hover:bg-red-950 disabled:opacity-50"
                             >

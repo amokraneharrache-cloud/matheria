@@ -33,6 +33,9 @@ export type CreateAccessCodeForEmailParams = {
   currency?: string | null;
   emailDeliveryStatus?: AccessCodeEmailDeliveryStatus | null;
   emailLastAttemptAt?: string | null;
+  // « revoked » : pierre tombale créée par un remboursement arrivé avant le code (le webhook
+  // d'achat qui suivra retrouve ce code révoqué et n'envoie rien).
+  initialStatus?: "unused" | "revoked";
 };
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -136,6 +139,51 @@ export async function findAccessCodeByStripeSessionId(
   return mapAccessCodeRow(data as Record<string, unknown>);
 }
 
+export async function findAccessCodeByPaymentIntentId(
+  paymentIntentId: string,
+): Promise<ExistingAccessCode | null> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible de retrouver le paiement.");
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("access_codes")
+    .select(ACCESS_CODE_SELECT_COLUMNS)
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    throw createSafeAccessCodeError("Impossible de retrouver le code lié au paiement.", error);
+  }
+  return data ? mapAccessCodeRow(data as Record<string, unknown>) : null;
+}
+
+/**
+ * Révoque un code, activé ou non (le droit s'arrête à la requête suivante : la garde relit la
+ * base à chaque page). Idempotent : renvoie false si le code était déjà révoqué ou n'existe pas.
+ */
+export async function revokeAccessCodeById(accessCodeId: string): Promise<boolean> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible de révoquer le code.");
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("access_codes")
+    .update({ status: "revoked" })
+    .eq("id", accessCodeId)
+    .neq("status", "revoked")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw createSafeAccessCodeError("Impossible de révoquer le code d'accès.", error);
+  }
+  return Boolean(data?.id);
+}
+
 export async function createAccessCodeForEmail(
   params: CreateAccessCodeForEmailParams,
 ): Promise<CreatedAccessCode> {
@@ -188,7 +236,7 @@ export async function createAccessCodeForEmail(
       .insert({
         code,
         parent_email: parentEmail,
-        status: "unused",
+        status: params.initialStatus ?? "unused",
         source: params.source,
         ...offerField,
         ...emailDeliveryFields,

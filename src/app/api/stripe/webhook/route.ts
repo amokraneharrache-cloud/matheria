@@ -15,6 +15,7 @@ import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
 import { alertPurchaseIssue } from "@/lib/opsAlerts";
 import { getCustomerEmail, truncateSessionId } from "@/lib/stripeSession";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
+import { processRefundEvent, REFUND_EVENT_TYPES } from "@/lib/refunds";
 import type { OfferId } from "@/lib/serverOffers";
 import { stripe } from "@/lib/stripe";
 import {
@@ -454,6 +455,15 @@ async function handleExistingAccessCode(params: {
 }) {
   const { existingCode, session, event } = params;
 
+  // Accès révoqué (remboursement, révocation manuelle) : jamais d'e-mail ni de reprise d'envoi.
+  if (existingCode.status === "revoked") {
+    console.info("Stripe webhook ignored, access code revoked:", {
+      sessionId: truncateSessionId(session.id),
+      accessCodeId: existingCode.id,
+    });
+    return Response.json({ received: true, ignored: true, reason: "access_revoked" });
+  }
+
   // Statut `sent` (livraison prouvée) ou NULL (code historique/manuel, livraison inconnue) :
   // un rejeu n'envoie rien, sauf renvoi voulu par l'opérateur via le drapeau historique.
   if (existingCode.emailDeliveryStatus === "sent" || existingCode.emailDeliveryStatus === null) {
@@ -565,6 +575,26 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Stripe webhook signature verification failed:", getSafeErrorLogDetails(error));
     return Response.json({ error: "Invalid Stripe signature" }, { status: 400 });
+  }
+
+  if (REFUND_EVENT_TYPES.has(event.type)) {
+    try {
+      const outcome = await processRefundEvent(event);
+      if (outcome.kind === "revoked") {
+        console.info("access_revoked_after_refund", {
+          eventType: event.type,
+          alreadyRevoked: outcome.alreadyRevoked,
+          beforeCodeCreation: outcome.beforeCodeCreation,
+        });
+        return Response.json({ received: true, revoked: true, duplicate: outcome.alreadyRevoked });
+      }
+      console.info("refund_event_ignored", { eventType: event.type, reason: outcome.reason });
+      return Response.json({ received: true, ignored: true, reason: outcome.reason });
+    } catch (error) {
+      // 5xx : Stripe réessaiera (sinon un remboursement pourrait laisser l'accès ouvert).
+      console.error("Stripe webhook refund error:", getSafeErrorLogDetails(error));
+      return Response.json({ error: "Stripe webhook internal error" }, { status: 500 });
+    }
   }
 
   if (!HANDLED_EVENTS.has(event.type)) {
