@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
 import { PACK_PREMIERE_PATH, PACK_PREMIERE_PRICE } from "@/lib/premiereOffer";
+import { COPIE_PATH, STAGE_PATH } from "@/lib/teacherOffers";
 import { cn } from "@/lib/utils";
 
 type PackFooterLinksProps = {
@@ -12,7 +13,7 @@ type PackFooterLinksProps = {
 export function PackFooterLinks({ className, linkClassName }: PackFooterLinksProps) {
   return (
     <nav
-      aria-label="Les deux packs"
+      aria-label="Les packs et offres avec un professeur"
       className={cn("flex flex-wrap items-center justify-center gap-4 text-sm", className)}
     >
       <Link href={PACK_PREMIERE_PATH} className={linkClassName}>
@@ -20,6 +21,12 @@ export function PackFooterLinks({ className, linkClassName }: PackFooterLinksPro
       </Link>
       <Link href="/bac-maths-2027" className={linkClassName}>
         Pack Terminale · {PACK_REVISION_EXPRESS_PRICE} €
+      </Link>
+      <Link href={STAGE_PATH} className={linkClassName}>
+        Stage en visio · 2 et 3 janvier
+      </Link>
+      <Link href={COPIE_PATH} className={linkClassName}>
+        Copie corrigée par un professeur
       </Link>
     </nav>
   );

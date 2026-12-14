@@ -12,6 +12,7 @@ import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { GuaranteeNote } from "@/components/marketing/GuaranteeNote";
 import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
+import { TeacherOffersBlock } from "@/components/marketing/TeacherOffersBlock";
 import { ShareWithParent } from "@/components/marketing/ShareWithParent";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { OfferViewTracker } from "@/components/tracking/OfferViewTracker";
@@ -377,6 +378,8 @@ export default function PackEpreuveAnticipeeMathsPremierePage() {
           <PremiereWaitlist sourcePage={pagePath} />
         </div>
       )}
+
+      <TeacherOffersBlock sourcePage={pagePath} ctaLocation="pack_premiere_avec_professeur" offers={["copie"]} />
 
       <section className="px-4 py-10">
         <div className="mx-auto max-w-4xl min-w-0">

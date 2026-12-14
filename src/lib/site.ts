@@ -79,6 +79,8 @@ export const publicSeoRoutes = [
   "/sujet-epreuve-anticipee-maths-2026-corrige",
   "/sujet-blanc-epreuve-anticipee-maths-premiere-2027",
   "/pack-epreuve-anticipee-maths-premiere",
+  "/stage-bac-blanc-maths-terminale",
+  "/copie-corrigee-professeur-maths",
   "/maitrise-langue-epreuve-anticipee-maths-premiere",
   "/brevet-maths",
   "/programme-maths-terminale",

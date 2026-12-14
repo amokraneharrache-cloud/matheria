@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { GuaranteeNote } from "@/components/marketing/GuaranteeNote";
+import { TeacherOffersBlock } from "@/components/marketing/TeacherOffersBlock";
 import { InternalLinks } from "@/components/marketing/InternalLinks";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { ShareWithParent } from "@/components/marketing/ShareWithParent";
@@ -925,6 +926,13 @@ export default function BacMaths2027Page() {
               </article>
             </div>
           </section>
+
+          <TeacherOffersBlock
+            sourcePage={pagePath}
+            ctaLocation="bac2027_avec_professeur"
+            offers={["stage", "copie"]}
+            className="!px-0"
+          />
 
           <FaqAccordion items={faqItems} sourcePage={pagePath} />
 

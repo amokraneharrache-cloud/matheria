@@ -25,6 +25,7 @@ import {
 } from "@/lib/premiereOffer";
 import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { PackFooterLinks } from "@/components/marketing/PackFooterLinks";
+import { TeacherOffersBlock } from "@/components/marketing/TeacherOffersBlock";
 
 const premiereSaleOpen = isPremiereSaleOpen();
 
@@ -159,6 +160,8 @@ export default function Home() {
           ctaLocation="accueil_offre_haut"
           context="Organise tes révisions de Terminale spécialité maths autour des chapitres à revoir."
         />
+
+        <TeacherOffersBlock sourcePage="/" ctaLocation="accueil_avec_professeur" offers={["stage", "copie"]} />
 
         {/* SEO Internal Links Section */}
         <section className="px-4 py-16 bg-white">

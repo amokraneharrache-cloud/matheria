@@ -175,7 +175,7 @@ test("pack-premiere: route dans le sitemap et la liste d’alerte, lien depuis l
   assert.ok(Object.hasOwn(premiereWaitlistLocations, PACK_PREMIERE_PATH));
 
   const sitemapSrc = await readFile("src/app/sitemap.ts", "utf8");
-  assert.ok(sitemapSrc.includes(`"${PACK_PREMIERE_PATH}", new Date("2026-12-13T00:00:00.000Z")`));
+  assert.ok(sitemapSrc.includes(`"${PACK_PREMIERE_PATH}", new Date("2026-12-14T00:00:00.000Z")`));
 
   // Le lien vers le pack vit dans PremiereWaitlist, présent sur les pages Première.
   const waitlistSrc = await readFile("src/components/marketing/PremiereWaitlist.tsx", "utf8");
@@ -232,7 +232,7 @@ test("pack-premiere: les 5 pages Première restantes portent l’encart et sont 
     const src = await readFile(file, "utf8");
     assert.ok(src.includes("<PremiereWaitlist sourcePage="), `${route} doit porter PremiereWaitlist`);
   }
-  assert.ok(sitemapSrc.includes('["/", new Date("2026-12-13T00:00:00.000Z")]'));
+  assert.ok(sitemapSrc.includes('["/", new Date("2026-12-14T00:00:00.000Z")]'));
 });
 
 test("accueil: les deux packs sont exposés avec leurs liens Stripe séparés et gardés", async () => {
