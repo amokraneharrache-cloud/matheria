@@ -26,7 +26,7 @@
     "test:sujet-blanc-2": "node --import ./scripts/qa/register.mjs ./scripts/qa/premiere-sujet-blanc-2.test.mjs",
     "test:sujet-blanc-3": "node --import ./scripts/qa/register.mjs ./scripts/qa/premiere-sujet-blanc-3.test.mjs",
     "test:stripe-offers": "node --import ./scripts/qa/register.mjs --test ./scripts/qa/stripe-offers.test.mjs",
-    "test:tracking": "node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-tracking.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-server-mp.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/audience-consent.test.mjs"
+    "test:tracking": "node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-tracking.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/purchase-server-mp.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/audience-consent.test.mjs && node --import ./scripts/qa/register.mjs ./scripts/qa/internal-mode.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.104.1",

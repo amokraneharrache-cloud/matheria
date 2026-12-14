@@ -19,6 +19,7 @@ type Consent = {
 let consent: Consent | null | undefined;
 let decisionInMemory: "denied" | "undecided" | undefined;
 let googleScript: HTMLScriptElement | undefined;
+let internalInMemory = false;
 let reloading = false;
 let reloadRequested = false;
 let expiryTimer: ReturnType<typeof setTimeout>;
@@ -89,8 +90,40 @@ export function getConsentStatus() {
   return decisionInMemory ?? getStoredConsentStatus();
 }
 
+// Mode interne : appareil de l'équipe, exclu de toute mesure quel que soit le
+// consentement. Condition bloquante au même endroit que le consentement.
+export function isInternalDevice() {
+  if (internalInMemory) return true;
+  try {
+    return window.localStorage.getItem(storageKeys.internalDevice) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setInternalDevice(internal: boolean) {
+  // L'exclusion vaut au moins pour ce document, même si le stockage est indisponible.
+  internalInMemory = internal;
+  let saved = false;
+  try {
+    const storage = window.localStorage;
+    if (internal) {
+      storage.setItem(storageKeys.internalDevice, "1");
+      saved = storage.getItem(storageKeys.internalDevice) === "1";
+    } else {
+      storage.removeItem(storageKeys.internalDevice);
+      storage.removeItem(legacyStorageKeys.internalDevice);
+      saved = storage.getItem(storageKeys.internalDevice) === null;
+    }
+  } catch {
+    // Le stockage est facultatif : l'état en mémoire reste appliqué.
+  }
+  refreshAudienceConsent();
+  return saved;
+}
+
 export function hasAudienceConsent() {
-  return !reloading && !decisionInMemory && consent?.status === "granted"
+  return !reloading && !isInternalDevice() && !decisionInMemory && consent?.status === "granted"
     && readConsent()?.status === "granted";
 }
 
@@ -181,7 +214,7 @@ export function refreshAudienceConsent() {
   consent = readConsent();
   clearTimeout(expiryTimer);
 
-  if (getConsentStatus() !== "granted" || getTrackingMode() === "off") {
+  if (getConsentStatus() !== "granted" || getTrackingMode() === "off" || isInternalDevice()) {
     stopGoogle();
     if (!googleScript && window.dataLayer) {
       // In internal mode, retain only the local consent defaults.
@@ -199,7 +232,7 @@ export function refreshAudienceConsent() {
   notifyListeners();
   // If the browser refused the write and still returns a previous grant,
   // keep this document disabled instead of reloading into that old grant.
-  if (reloading && consent?.status !== "granted") reloadDocument();
+  if (reloading && (consent?.status !== "granted" || isInternalDevice())) reloadDocument();
 }
 
 export function saveAudienceConsent(status: Decision, onSaved?: (willReload: boolean) => void) {
@@ -240,7 +273,7 @@ export function subscribeToAudienceConsent(listener: () => void) {
 
 export function observeAudienceConsent() {
   const onStorage = ({ key }: StorageEvent) => {
-    if (key === null || key === storageKeys.cookieConsent || key === storageKeys.trackingPreference
+    if (key === null || key === storageKeys.cookieConsent || key === storageKeys.internalDevice || key === storageKeys.trackingPreference
       || key === legacyStorageKeys.trackingPreference) refreshAudienceConsent();
   };
   const onVisible = () => {

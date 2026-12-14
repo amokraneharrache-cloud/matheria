@@ -221,6 +221,7 @@ export default function PolitiqueConfidentialitePage() {
           <li><code>sprintmaths_tracking_debug</code> pour un journal local des événements de mesure.</li>
           <li><code>sprintmaths_verified_purchases</code> pour limiter les envois répétés d’une même confirmation d’achat.</li>
           <li><code>sprintmaths_qa_session</code> dans le stockage de session pour reconnaître les visites de test et les écarter de la mesure de production.</li>
+          <li><code>sprintmaths_internal_device</code> dans le stockage local sert à exclure de la mesure d’audience les appareils de l’équipe SprintMaths ; elle n’est créée que par une action volontaire et n’est jamais posée lors d’une visite ordinaire.</li>
         </ul>
         <p className="break-words">
           L’espace élève utilise le stockage local pour conserver le profil (<code>sprintmaths_student_profile</code>), l’historique des sessions (<code>sprintmaths_session_history</code>), la configuration du plan de révision (<code>sprintmaths_next_test_plan_config</code>), l’historique des exercices guidés (<code>sprintmaths_guided_exercise_history</code>), celui des examens blancs (<code>sprintmaths_bac_mock_exam_history</code>) et le dernier résultat de session (<code>sprintmaths_last_session_result</code>).

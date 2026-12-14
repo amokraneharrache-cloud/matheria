@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useTrackingConsent } from "@/components/tracking/useTrackingConsent";
 import { canTrack, observeAudienceConsent, refreshAudienceConsent } from "@/lib/audienceConsent";
 import { canTrackPageView, loadGoogleTagManager } from "@/lib/googleTagManager";
+import { applyInternalModeParam } from "@/lib/internalMode";
 import { readPurchaseReturn } from "@/lib/purchaseReturn";
 import { trackPageView } from "@/lib/tracking";
 import { captureUtmContext } from "@/lib/utm";
@@ -17,6 +18,7 @@ export function GoogleTagManager() {
   useEffect(observeAudienceConsent, []);
 
   useEffect(() => {
+    applyInternalModeParam();
     readPurchaseReturn();
     refreshAudienceConsent();
   }, [pathname]);

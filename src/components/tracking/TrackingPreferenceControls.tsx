@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useStoredTrackingConsent, useTrackingConsent } from "@/components/tracking/useTrackingConsent";
-import { CONSENT_STORAGE_ERROR, saveAudienceConsent } from "@/lib/audienceConsent";
+import { useInternalDevice, useStoredTrackingConsent, useTrackingConsent } from "@/components/tracking/useTrackingConsent";
+import { CONSENT_STORAGE_ERROR, saveAudienceConsent, setInternalDevice } from "@/lib/audienceConsent";
 
 export const consentButtonClass = "rounded-lg border border-slate-500 bg-white px-3 py-2.5 text-sm font-bold text-slate-950 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800";
 export const consentLinkClass = "font-semibold text-blue-900 underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800";
@@ -124,8 +124,26 @@ function Preferences({ onClose, status }: ControlsProps & { status: ReturnType<t
   );
 }
 
+export function InternalDeviceNotice() {
+  const internal = useInternalDevice();
+  if (!internal) return null;
+  return (
+    <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-slate-900" role="status">
+      <p className="font-semibold">Cet appareil est exclu des statistiques de SprintMaths (mode interne).</p>
+      <button type="button" className={`${consentButtonClass} mt-2`} onClick={() => setInternalDevice(false)}>
+        Réactiver les statistiques sur cet appareil
+      </button>
+    </div>
+  );
+}
+
 export function TrackingPreferenceControls({ onClose }: ControlsProps) {
   const status = useTrackingConsent();
   if (status === "loading") return null;
-  return <Preferences status={status} onClose={onClose} />;
+  return (
+    <>
+      {!onClose && <InternalDeviceNotice />}
+      <Preferences status={status} onClose={onClose} />
+    </>
+  );
 }

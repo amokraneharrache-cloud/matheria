@@ -192,7 +192,8 @@ test("sans accord, aucun accès aux clés de mesure, avant ou après un refus", 
     assert.equal(trackVerifiedPurchase(purchase), false);
     captureUtmContext();
     assert.deepEqual(window.dataLayer, []);
-    assert.deepEqual(reads, []);
+    // Seule la clé d’exclusion interne (non liée à la mesure) peut être lue.
+    assert.deepEqual(reads.filter((key) => key !== storageKeys.internalDevice), []);
     assert.deepEqual(writes, []);
   }
   assert.equal(saveAudienceConsent("granted"), true);

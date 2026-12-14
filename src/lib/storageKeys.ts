@@ -10,6 +10,7 @@ export const storageKeys = {
   trackingPreference: "sprintmaths_tracking_preference",
   verifiedPurchases: "sprintmaths_verified_purchases",
   cookieConsent: "sprintmaths_cookie_consent",
+  internalDevice: "sprintmaths_internal_device",
 } as const;
 
 export type StorageKeyName = keyof typeof storageKeys;
@@ -26,6 +27,7 @@ export const legacyStorageKeys: Record<StorageKeyName, string> = {
   trackingPreference: "matheria_tracking_preference",
   verifiedPurchases: "matheria_verified_purchases",
   cookieConsent: "matheria_cookie_consent",
+  internalDevice: "matheria_internal_device",
 };
 
 export const sessionStorageKeys = {
