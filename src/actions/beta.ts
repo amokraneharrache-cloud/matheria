@@ -12,7 +12,7 @@ import {
   setAppSessionCookie,
 } from "@/lib/appSession";
 import { isOfferSessionRequired } from "@/lib/paidAccess";
-import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
+import { isOfferAccessEnded, isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { getSupabaseAdmin, isLocalDevRuntime } from "@/lib/supabaseAdmin";
 
 const DEV_ACCESS_CODE =
@@ -795,6 +795,15 @@ export async function restoreBetaAccess(data: {
     const offerId: OfferId | null = isOfferId(codeRow.offer_id)
       ? codeRow.offer_id
       : null;
+
+    // Échéance de l'offre (CGV) : même règle que la garde serveur, avec un message clair.
+    if (offerId !== null && isOfferAccessEnded(offerId)) {
+      return {
+        success: false,
+        message:
+          "L'accès à ce pack est arrivé à son terme (voir les conditions générales de vente). Pour toute question, écrivez à contact@sprintmaths.com.",
+      };
+    }
 
     const sessionConfigured = isAppSessionConfigured();
     if (isOfferSessionRequired(offerId) && !sessionConfigured) {

@@ -288,3 +288,66 @@ describe("analyse statique : frontière gratuit / payant", () => {
     }
   });
 });
+
+// ---------------------------------------------------------------------------
+const offers = await import("@/lib/serverOffers");
+const actions = await import("@/actions/beta");
+
+describe("échéance d'accès par offre (CGV)", () => {
+  const END_PREMIERE = Date.parse("2027-06-22T00:00:00+02:00");
+
+  it("Première : ouvert toute la journée du 21 juin 2027, fermé dès minuit ; Terminale : aucune date tant que le Main n'en fixe pas", () => {
+    assert.equal(offers.OFFERS[PREMIERE].accessEndsAtMs, END_PREMIERE);
+    assert.equal(offers.isOfferAccessEnded(PREMIERE, END_PREMIERE - 1), false);
+    assert.equal(offers.isOfferAccessEnded(PREMIERE, Date.parse("2027-06-21T23:59:59+02:00")), false);
+    assert.equal(offers.isOfferAccessEnded(PREMIERE, END_PREMIERE), true);
+    assert.equal(offers.OFFERS[TERMINALE].accessEndsAtMs, null);
+    assert.equal(offers.isOfferAccessEnded(TERMINALE, Date.parse("2040-01-01T00:00:00Z")), false);
+  });
+
+  it("Première : la garde ferme l'espace à l'échéance, avec le motif offer_ended", async () => {
+    const owner = seed({ offerId: PREMIERE, examGoal: "bac-premiere" });
+    const before = Math.floor((END_PREMIERE - 3_600_000) / 1000);
+    const after = Math.floor((END_PREMIERE + 1000) / 1000);
+    const token = (nowSeconds) =>
+      session.signAppSessionToken({ betaAccessId: owner.betaId, accessCodeId: owner.code.id, nowSeconds });
+    jar().cookies.set(COOKIE, { value: token(before) });
+    assert.equal((await guards.checkPackPremiereAccess({ nowSeconds: before })).allowed, true);
+    const ended = await guards.checkPackPremiereAccess({ nowSeconds: after });
+    assert.deepEqual(ended, { allowed: false, reason: "offer_ended" });
+    assert.equal(guards.mapDenialReasonToRedirectReason("offer_ended"), "offer_ended");
+  });
+
+  it("Terminale : la garde /app applique l'échéance dès qu'elle est fixée ; les anciens codes n'ont pas d'échéance", async () => {
+    const owner = seed({ offerId: TERMINALE });
+    signIn(owner);
+    const original = offers.OFFERS[TERMINALE].accessEndsAtMs;
+    try {
+      offers.OFFERS[TERMINALE].accessEndsAtMs = Date.now() - 1000;
+      assert.deepEqual(await guards.checkTerminaleAppAccess(), { allowed: false, reason: "offer_ended" });
+      assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=offer_ended/);
+      resetDb();
+      signIn(seed({ offerId: null, examGoal: "terminale" }));
+      assert.equal((await guards.checkTerminaleAppAccess()).allowed, true);
+    } finally {
+      offers.OFFERS[TERMINALE].accessEndsAtMs = original;
+    }
+  });
+
+  it("reconnexion : un code d'offre échue ne rouvre pas d'espace (message clair)", async () => {
+    const owner = seed({ offerId: TERMINALE });
+    const original = offers.OFFERS[TERMINALE].accessEndsAtMs;
+    jar().headers.set("x-forwarded-for", "10.77.0.1");
+    try {
+      offers.OFFERS[TERMINALE].accessEndsAtMs = Date.now() - 1000;
+      const result = await actions.restoreBetaAccess({ parentEmail: owner.code.parent_email, accessCode: owner.code.code });
+      assert.equal(result.success, false);
+      assert.match(result.message, /arrivé à son terme/);
+      assert.equal(jar().cookies.has(COOKIE), false);
+      offers.OFFERS[TERMINALE].accessEndsAtMs = null;
+      assert.equal((await actions.restoreBetaAccess({ parentEmail: owner.code.parent_email, accessCode: owner.code.code })).success, true);
+    } finally {
+      offers.OFFERS[TERMINALE].accessEndsAtMs = original;
+    }
+  });
+});

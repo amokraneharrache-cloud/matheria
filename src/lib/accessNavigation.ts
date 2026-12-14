@@ -17,6 +17,7 @@ export const PAID_ACCESS_REDIRECT_REASONS = [
   "revoked",
   "legacy_no_offer",
   "wrong_offer",
+  "offer_ended",
   "unavailable",
 ] as const;
 
@@ -186,6 +187,12 @@ export function getConnexionNotice(params: {
       return {
         title: "Vous êtes connecté sur un autre pack",
         body: `L’espace actuellement ouvert correspond à un autre pack. Saisissez votre email parent et le code du ${packName} pour basculer vers cet espace.`,
+        tone: "info",
+      };
+    case "offer_ended":
+      return {
+        title: "Accès arrivé à son terme",
+        body: "L’accès à ce pack était valable jusqu’à la fin de l’épreuve visée, comme indiqué dans les conditions générales de vente. Pour toute question, écrivez à contact@sprintmaths.com.",
         tone: "info",
       };
     case "unavailable":

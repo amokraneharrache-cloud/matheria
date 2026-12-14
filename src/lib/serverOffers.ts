@@ -28,6 +28,9 @@ type OfferConfig = {
   readonly examGoal: "terminale" | "bac-premiere";
   readonly paymentLinkUrl: string;
   readonly publicActive: boolean;
+  // Fin d'accès (instant exclusif, ms depuis l'epoch) ; null = pas d'échéance appliquée.
+  // Même règle pour la garde serveur et la reconnexion : voir isOfferAccessEnded.
+  readonly accessEndsAtMs: number | null;
   readonly stripeLive: readonly StripeOfferIdentity[];
 };
 
@@ -40,6 +43,11 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
     examGoal: "terminale",
     paymentLinkUrl: PACK_REVISION_EXPRESS_PAYMENT_LINK,
     publicActive: Boolean(PACK_REVISION_EXPRESS_PAYMENT_LINK),
+    // CGV : « jusqu'à la fin des épreuves du baccalauréat 2027 ». Aucune date n'est écrite dans
+    // les CGV ni dans le code : à FIXER par le Main (calendrier officiel : écrits de spécialité
+    // du 16 au 18 juin 2027, puis Grand Oral et rattrapage). Tant que c'est null, rien ne coupe.
+    // Exemple : Date.parse("2027-07-10T00:00:00+02:00") pour couper le 10 juillet 2027 à minuit (Paris).
+    accessEndsAtMs: null,
     // Associations relevées dans docs/produit/j123/stripe-lien-19eur.md.
     stripeLive: [
       {
@@ -62,6 +70,9 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
     // Lien et ouverture lus dans premiereOffer.ts : un seul point de vérité.
     paymentLinkUrl: PACK_PREMIERE_PAYMENT_LINK,
     publicActive: isPremiereSaleOpen(),
+    // CGV : « jusqu'à la fin de l'épreuve anticipée du 21 juin 2027 » : accès conservé toute
+    // la journée du 21 juin, fermé dès minuit (Europe/Paris, UTC+2 en juin) le 22.
+    accessEndsAtMs: Date.parse("2027-06-22T00:00:00+02:00"),
     // Ouverture du 13/12/2026 (décision d192) ; compte `acct_1D2l9wJEQ8e94pSZ`.
     stripeLive: [
       {
@@ -75,4 +86,10 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
 
 export function isOfferId(value: unknown): value is OfferId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(OFFERS, value);
+}
+
+/** Vrai quand l'échéance d'accès de l'offre est atteinte (un seul calcul pour garde et reconnexion). */
+export function isOfferAccessEnded(offerId: OfferId, nowMs: number = Date.now()): boolean {
+  const endsAtMs = OFFERS[offerId].accessEndsAtMs;
+  return endsAtMs !== null && nowMs >= endsAtMs;
 }

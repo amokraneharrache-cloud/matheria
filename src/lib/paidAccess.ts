@@ -16,7 +16,7 @@ import {
   verifyAppSessionToken,
   type VerifyAppSessionTokenResult,
 } from "@/lib/appSession";
-import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
+import { isOfferAccessEnded, isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 
 export { PACK_PREMIERE_OFFER_ID, PACK_TERMINALE_OFFER_ID };
@@ -31,7 +31,8 @@ export type PaidAccessDenialReason =
   | "not_activated"
   | "revoked"
   | "legacy_no_offer"
-  | "wrong_offer";
+  | "wrong_offer"
+  | "offer_ended";
 
 // DTO minimal côté serveur : ni email parent, ni code d'accès, ni secret.
 export type VerifiedOfferAccess = {
@@ -88,6 +89,8 @@ export function mapDenialReasonToRedirectReason(
       return "legacy_no_offer";
     case "wrong_offer":
       return "wrong_offer";
+    case "offer_ended":
+      return "offer_ended";
     case "server_misconfigured":
     case "db_error":
       return "unavailable";
@@ -215,6 +218,7 @@ async function loadVerifiedRecords(
 
 async function verifyAppAccessFromVerifiedToken(
   tokenResult: VerifyAppSessionTokenResult,
+  nowMs: number = Date.now(),
 ): Promise<AppAccessCheckResult> {
   const loaded = await loadVerifiedRecords(tokenResult);
   if (!loaded.ok) {
@@ -232,6 +236,9 @@ async function verifyAppAccessFromVerifiedToken(
     }
     examGoal = accessRow.exam_goal;
   } else if (rawOffer === PACK_TERMINALE_OFFER_ID) {
+    if (isOfferAccessEnded(PACK_TERMINALE_OFFER_ID, nowMs)) {
+      return { allowed: false, reason: "offer_ended" };
+    }
     offerId = PACK_TERMINALE_OFFER_ID;
     examGoal = OFFERS[PACK_TERMINALE_OFFER_ID].examGoal;
   } else if (isOfferId(rawOffer)) {
@@ -258,6 +265,7 @@ async function verifyAppAccessFromVerifiedToken(
 async function verifyOfferAccessFromVerifiedToken(
   requiredOfferId: OfferId,
   tokenResult: VerifyAppSessionTokenResult,
+  nowMs: number = Date.now(),
 ): Promise<OfferAccessCheckResult> {
   if (!isOfferId(requiredOfferId)) {
     return { allowed: false, reason: "wrong_offer" };
@@ -316,6 +324,11 @@ async function verifyOfferAccessFromVerifiedToken(
     return { allowed: false, reason: "wrong_offer" };
   }
 
+  // Échéance de l'offre (CGV) : appliquée ici, là où chaque page relit le droit en base.
+  if (isOfferAccessEnded(requiredOfferId, nowMs)) {
+    return { allowed: false, reason: "offer_ended" };
+  }
+
   const { data: accessRow, error: accessError } = await supabaseAdmin
     .from("beta_access")
     .select("id, student_pseudo, current_level, access_code")
@@ -363,7 +376,11 @@ export async function verifyOfferAccessFromToken(
   options: { nowSeconds?: number } = {},
 ): Promise<OfferAccessCheckResult> {
   const tokenResult = verifyAppSessionToken(rawToken, options);
-  return verifyOfferAccessFromVerifiedToken(requiredOfferId, tokenResult);
+  return verifyOfferAccessFromVerifiedToken(
+    requiredOfferId,
+    tokenResult,
+    options.nowSeconds !== undefined ? options.nowSeconds * 1000 : Date.now(),
+  );
 }
 
 async function checkOfferAccessUncached(
@@ -371,7 +388,11 @@ async function checkOfferAccessUncached(
   options: { nowSeconds?: number } = {},
 ): Promise<OfferAccessCheckResult> {
   const tokenResult = await readAppSessionCookie(options);
-  return verifyOfferAccessFromVerifiedToken(requiredOfferId, tokenResult);
+  return verifyOfferAccessFromVerifiedToken(
+    requiredOfferId,
+    tokenResult,
+    options.nowSeconds !== undefined ? options.nowSeconds * 1000 : Date.now(),
+  );
 }
 
 const checkOfferAccessForRequest = cache(async (requiredOfferId: OfferId) =>
@@ -407,7 +428,7 @@ export async function checkTerminaleAppAccess(
 ): Promise<AppAccessCheckResult> {
   if (options?.nowSeconds !== undefined) {
     const tokenResult = await readAppSessionCookie(options);
-    return verifyAppAccessFromVerifiedToken(tokenResult);
+    return verifyAppAccessFromVerifiedToken(tokenResult, options.nowSeconds * 1000);
   }
   return checkAppAccessForRequest();
 }
