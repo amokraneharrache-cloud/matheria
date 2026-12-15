@@ -396,49 +396,78 @@ export async function markAccessCodeEmailFailed(params: {
   }
 }
 
+const UNDEFINED_COLUMN_CODE = "42703";
+
+export type ManualResendClaim = "reserved" | "too_soon" | "limit_reached";
+
 /**
  * Réserve un renvoi manuel d'e-mail (page /merci) : au plus un par fenêtre de
- * `cooldownMs` et par code. Compare-and-swap sur email_last_attempt_at, donc deux
- * demandes simultanées ne passent pas ensemble. Renvoie false si trop tôt.
+ * `cooldownMs` et `maxResends` au total par code. Compare-and-swap sur
+ * email_last_attempt_at et sur le compteur, donc deux demandes simultanées ne passent
+ * pas ensemble. Le compteur vit dans `email_manual_resend_count`
+ * (migration 2026-12-15-access-codes-manual-resend-count.sql) ; tant que cette colonne
+ * n'existe pas en base, seul le délai s'applique.
  */
 export async function claimAccessCodeManualResend(params: {
   accessCodeId: string;
   cooldownMs: number;
+  maxResends?: number;
   nowMs?: number;
-}): Promise<boolean> {
+}): Promise<ManualResendClaim> {
   const supabaseAdmin = getSupabaseAdmin();
   if (!supabaseAdmin) {
     throw new Error("Supabase Service Role non configuré. Impossible de réserver le renvoi.");
   }
 
   const nowMs = params.nowMs ?? Date.now();
-  const { data: row, error: readError } = await supabaseAdmin
+  let countColumn = true;
+  let { data: row, error: readError } = await supabaseAdmin
     .from("access_codes")
-    .select("email_last_attempt_at")
+    .select("email_last_attempt_at, email_manual_resend_count")
     .eq("id", params.accessCodeId)
     .maybeSingle();
+  if (readError?.code === UNDEFINED_COLUMN_CODE) {
+    countColumn = false;
+    ({ data: row, error: readError } = await supabaseAdmin
+      .from("access_codes")
+      .select("email_last_attempt_at")
+      .eq("id", params.accessCodeId)
+      .maybeSingle());
+  }
   if (readError) {
     throw createSafeAccessCodeError("Impossible de lire la dernière tentative d'envoi.", readError);
   }
   if (!row) {
-    return false;
+    return "too_soon";
   }
 
   const previous = normalizeStoredString(row.email_last_attempt_at);
   const previousMs = previous ? Date.parse(previous) : NaN;
+  const rawCount = countColumn ? Number((row as Record<string, unknown>).email_manual_resend_count) : 0;
+  const previousCount = Number.isInteger(rawCount) && rawCount > 0 ? rawCount : 0;
+
+  if (countColumn && params.maxResends !== undefined && previousCount >= params.maxResends) {
+    return "limit_reached";
+  }
   if (Number.isFinite(previousMs) && nowMs - previousMs < params.cooldownMs) {
-    return false;
+    return "too_soon";
   }
 
   let query = supabaseAdmin
     .from("access_codes")
-    .update({ email_last_attempt_at: new Date(nowMs).toISOString() })
+    .update({
+      email_last_attempt_at: new Date(nowMs).toISOString(),
+      ...(countColumn ? { email_manual_resend_count: previousCount + 1 } : {}),
+    })
     .eq("id", params.accessCodeId);
   query = previous === null ? query.is("email_last_attempt_at", null) : query.eq("email_last_attempt_at", previous);
+  if (countColumn) {
+    query = query.eq("email_manual_resend_count", previousCount);
+  }
 
   const { data, error } = await query.select("id").maybeSingle();
   if (error) {
     throw createSafeAccessCodeError("Impossible de réserver le renvoi d'e-mail.", error);
   }
-  return Boolean(data?.id);
+  return data?.id ? "reserved" : "too_soon";
 }

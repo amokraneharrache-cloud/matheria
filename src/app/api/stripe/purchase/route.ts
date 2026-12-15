@@ -1,5 +1,6 @@
 import { OFFERS } from "@/lib/serverOffers";
 import { verifiedPurchaseFromResolvedSession } from "@/lib/purchase";
+import { purchaseTransactionId } from "@/lib/purchaseFingerprint";
 import { stripe } from "@/lib/stripe";
 import { getStripeOfferMode, resolveOfferFromStripeSession } from "@/lib/stripeOffers";
 
@@ -47,7 +48,12 @@ export async function POST(request: Request) {
       id: resolved.offerId,
       label: OFFERS[resolved.offerId].label,
     });
-    return reply(purchase ? { verified: true, purchase } : { verified: false });
+    // L'identifiant de session ne repart jamais vers le navigateur ni la mesure : empreinte stable.
+    return reply(
+      purchase
+        ? { verified: true, purchase: { ...purchase, transaction_id: purchaseTransactionId(session.id) } }
+        : { verified: false },
+    );
   } catch {
     // No email, access code, Stripe secret or raw Stripe error reaches the client/log.
     return reply({ verified: false }, 502);

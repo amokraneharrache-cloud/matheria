@@ -23,6 +23,7 @@ export function store() {
       accessCodesSelectError: null,
       accessCodesInsertError: null,
       accessCodesUpdateError: null,
+      accessCodesNoResendCountColumn: false,
       // Contrôle de test : simuler une erreur sur un insert email_sequence_sends.
       sequenceInsertError: null,
       // Contrôles de test : simuler un échec ou une latence Resend sur emails.send

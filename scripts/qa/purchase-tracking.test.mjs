@@ -8,6 +8,7 @@ import {
 import { verifiedPurchaseFromResolvedSession } from "@/lib/purchase";
 import { stripe } from "@/lib/stripe";
 import { POST } from "@/app/api/stripe/purchase/route";
+import { purchaseTransactionId } from "@/lib/purchaseFingerprint";
 import { trackEvent } from "@/lib/tracking";
 import { trackVerifiedPurchase } from "@/lib/purchaseTracking";
 import { isQaSearch, initializeQaTracking } from "@/lib/qaTracking";
@@ -204,7 +205,7 @@ test("purchase endpoint: retrieves Stripe, exposes only verified non-PII paramet
     assert.deepEqual(body, {
       verified: true,
       purchase: {
-        transaction_id: fixture.id,
+        transaction_id: purchaseTransactionId(fixture.id),
         value: 19,
         currency: "EUR",
         offer: TERMINALE,
@@ -294,7 +295,7 @@ test("purchase endpoint: validates Terminale historical live and both packs at 1
     assert.deepEqual(rTerm, {
       verified: true,
       purchase: {
-        transaction_id: termTest.id,
+        transaction_id: purchaseTransactionId(termTest.id),
         value: 19,
         currency: "EUR",
         offer: TERMINALE,
@@ -308,7 +309,7 @@ test("purchase endpoint: validates Terminale historical live and both packs at 1
     assert.deepEqual(rPrem, {
       verified: true,
       purchase: {
-        transaction_id: premTest.id,
+        transaction_id: purchaseTransactionId(premTest.id),
         value: 19,
         currency: "EUR",
         offer: PREMIERE,
@@ -400,10 +401,13 @@ test.after(() => {
 });
 
 test("purchase: refresh/remount deduplication and device tracking preference", () => {
-  const purchase = verifiedPurchaseFromResolvedSession(fixture, {
-    id: TERMINALE,
-    label: PACK_REVISION_EXPRESS_LABEL,
-  });
+  const purchase = {
+    ...verifiedPurchaseFromResolvedSession(fixture, {
+      id: TERMINALE,
+      label: PACK_REVISION_EXPRESS_LABEL,
+    }),
+    transaction_id: purchaseTransactionId(fixture.id),
+  };
   window.dataLayer.length = 0;
   assert.equal(trackVerifiedPurchase(purchase), false);
   assert.equal(saveAudienceConsent("granted"), true);
@@ -413,14 +417,17 @@ test("purchase: refresh/remount deduplication and device tracking preference", (
   assert.equal(calls.length, 1);
   assert.equal(calls[0][0], "event");
   assert.equal(calls[0][1], "purchase");
-  assert.equal(calls[0][2].transaction_id, fixture.id);
+  assert.equal(calls[0][2].transaction_id, purchaseTransactionId(fixture.id));
+  assert.equal(JSON.stringify(window.dataLayer).includes(fixture.id), false, "l'identifiant de session n'est jamais envoyé à la mesure");
+  assert.equal(window.localStorage.getItem("sprintmaths_verified_purchases").includes(fixture.id), false, "ni stocké en clair");
+  assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: fixture.id }), false, "un identifiant de session brut est refusé");
   assert.equal(calls[0][2].value, 19);
   assert.equal(calls[0][2].currency, "EUR");
   assert.equal(calls[0][2].offer, TERMINALE);
-  window.localStorage.setItem("sprintmaths_verified_purchases", JSON.stringify(["cs_live_previouslySent"]));
-  assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: "cs_live_previouslySent" }), false);
+  window.localStorage.setItem("sprintmaths_verified_purchases", JSON.stringify(["0123456789abcdef"]));
+  assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: "0123456789abcdef" }), false);
   assert.equal(saveAudienceConsent("denied"), true);
-  assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: "cs_live_disabled" }), false);
+  assert.equal(trackVerifiedPurchase({ ...purchase, transaction_id: "fedcba9876543210" }), false);
   assert.equal(saveAudienceConsent("granted"), true);
 });
 
@@ -484,7 +491,7 @@ test("purchase: test receipts cannot collect a fake production sale even without
   window.dataLayer.length = 0;
   assert.equal(
     trackVerifiedPurchase({
-      transaction_id: "cs_test_J66isolated123",
+      transaction_id: purchaseTransactionId("cs_test_J66isolated123"),
       value: 19,
       currency: "EUR",
       offer: PREMIERE,
@@ -497,4 +504,12 @@ test("purchase: test receipts cannot collect a fake production sale even without
   assert.equal(event, "purchase");
   assert.equal(params.traffic_type, "internal");
   assert.equal(params.offer, PREMIERE);
+});
+
+test("empreinte d'achat : stable, 16 hexadécimaux, sans l'identifiant de session, distincte par session", () => {
+  const first = purchaseTransactionId("cs_live_J66fixture123");
+  assert.match(first, /^[a-f0-9]{16}$/);
+  assert.equal(first, purchaseTransactionId("cs_live_J66fixture123"));
+  assert.notEqual(first, purchaseTransactionId("cs_live_J66fixture124"));
+  assert.equal(first.includes("cs_live"), false);
 });

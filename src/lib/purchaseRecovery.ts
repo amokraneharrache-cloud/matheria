@@ -21,6 +21,11 @@ import { getCustomerEmail, maskEmail } from "@/lib/stripeSession";
 
 export const SESSION_ID_PATTERN = /^cs_(live|test)_[a-zA-Z0-9]{8,200}$/;
 export const MANUAL_RESEND_COOLDOWN_MS = 2 * 60 * 1000;
+// Plafond TOTAL de renvois manuels par code (en plus du délai ci-dessus), compté en base.
+export const MANUAL_RESEND_MAX_PER_CODE = 5;
+// Au-delà de cet âge de la session Stripe, ou dès que l'espace est activé, la page de retour
+// ne montre plus le code en clair : l'identifiant de session ne vaut pas preuve perpétuelle.
+export const CODE_DISPLAY_MAX_AGE_MS = 48 * 60 * 60 * 1000;
 
 export type RecoveredPurchase =
   | {
@@ -28,8 +33,15 @@ export type RecoveredPurchase =
       readonly offerId: OfferId;
       readonly offerLabel: string;
       readonly accessCode: string;
-      // true : l'espace élève est déjà créé avec ce code, il suffit de se connecter.
-      readonly alreadyActivated: boolean;
+      readonly maskedEmail: string | null;
+    }
+  // Code non affiché : espace déjà activé, ou achat de plus de 48 h. Seuls la connexion
+  // (e-mail + code) et le renvoi d'e-mail restent proposés.
+  | {
+      readonly status: "hidden";
+      readonly reason: "activated" | "expired";
+      readonly offerId: OfferId;
+      readonly offerLabel: string;
       readonly maskedEmail: string | null;
     }
   | { readonly status: "pending" }
@@ -39,6 +51,7 @@ export type RecoveredPurchase =
 export type ResendPurchaseEmailResult =
   | { readonly status: "sent"; readonly maskedEmail: string | null }
   | { readonly status: "too_soon" }
+  | { readonly status: "limit_reached" }
   | { readonly status: "unverified" }
   | { readonly status: "unavailable" };
 
@@ -102,15 +115,26 @@ async function verifyPaidSession(rawSessionId: unknown): Promise<Verification> {
   }
 }
 
-function toReady(code: ExistingAccessCode, offerId: OfferId, email: string | null): RecoveredPurchase {
-  return {
-    status: "ready",
+function toReady(
+  code: ExistingAccessCode,
+  offerId: OfferId,
+  email: string | null,
+  sessionCreatedSeconds: number | null | undefined,
+  nowMs: number,
+): RecoveredPurchase {
+  const base = {
     offerId,
     offerLabel: OFFERS[offerId].label,
-    accessCode: code.code,
-    alreadyActivated: code.status === "used",
     maskedEmail: maskEmail(code.parentEmail ?? email),
   };
+  if (code.status === "used") {
+    return { status: "hidden", reason: "activated", ...base };
+  }
+  const createdMs = typeof sessionCreatedSeconds === "number" ? sessionCreatedSeconds * 1000 : NaN;
+  if (!Number.isFinite(createdMs) || nowMs - createdMs >= CODE_DISPLAY_MAX_AGE_MS) {
+    return { status: "hidden", reason: "expired", ...base };
+  }
+  return { status: "ready", accessCode: code.code, ...base };
 }
 
 export async function recoverPurchase(sessionId: unknown): Promise<RecoveredPurchase> {
@@ -173,7 +197,7 @@ export async function recoverPurchase(sessionId: unknown): Promise<RecoveredPurc
     if (code.status === "revoked") {
       return { status: "unverified" };
     }
-    return toReady(code, purchase.offerId, purchase.email);
+    return toReady(code, purchase.offerId, purchase.email, purchase.session.created, Date.now());
   } catch {
     return { status: "unavailable" };
   }
@@ -203,9 +227,10 @@ export async function resendPurchaseEmail(sessionId: unknown): Promise<ResendPur
     const reserved = await claimAccessCodeManualResend({
       accessCodeId: code.id,
       cooldownMs: MANUAL_RESEND_COOLDOWN_MS,
+      maxResends: MANUAL_RESEND_MAX_PER_CODE,
     });
-    if (!reserved) {
-      return { status: "too_soon" };
+    if (reserved !== "reserved") {
+      return { status: reserved };
     }
 
     const result = await sendAccessCodeEmail({

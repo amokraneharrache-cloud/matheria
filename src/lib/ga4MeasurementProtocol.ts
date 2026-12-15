@@ -3,6 +3,7 @@ import type Stripe from "stripe";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { GA4_MEASUREMENT_ID } from "@/lib/googleTag";
+import { purchaseTransactionId } from "@/lib/purchaseFingerprint";
 
 // Server-side GA4 `purchase` (Measurement Protocol), sent once from the Stripe
 // webhook. Requires explicit enablement, the API secret, a live Stripe event
@@ -74,7 +75,7 @@ export function buildServerPurchasePayload(
       {
         name: "purchase",
         params: {
-          transaction_id: session.id,
+          transaction_id: purchaseTransactionId(session.id),
           value,
           currency: "EUR",
           payment_provider: "stripe",

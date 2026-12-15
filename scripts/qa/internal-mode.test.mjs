@@ -140,7 +140,7 @@ test("mode interne : aucun GTM, aucun événement, aucun achat, aucun cookie _ga
   assert.equal(values.has(storageKeys.utmContext), false);
   assert.deepEqual(getStoredUtmEventParams(), {});
   assert.equal(trackVerifiedPurchase({
-    transaction_id: "cs_live_Interne", value: 19, currency: "EUR",
+    transaction_id: "0123456789abcdef", value: 19, currency: "EUR",
   }), false);
   assert.equal(values.has(storageKeys.verifiedPurchases), false);
   assert.equal(cookies.size, 0);

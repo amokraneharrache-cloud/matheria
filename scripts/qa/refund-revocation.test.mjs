@@ -112,7 +112,8 @@ function refuseRealApiListExpand(params) {
   }
 }
 function withoutLineItems(session) {
-  const { line_items: _omitted, ...rest } = session;
+  const rest = { ...session };
+  delete rest.line_items;
   return rest;
 }
 

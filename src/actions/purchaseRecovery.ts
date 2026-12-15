@@ -9,7 +9,8 @@ import {
 } from "@/lib/purchaseRecovery";
 
 // Limiteur par adresse IP, en mémoire d'instance (même principe que l'activation des codes).
-// Le plafond par code du renvoi d'e-mail, lui, est en base (voir claimAccessCodeManualResend).
+// Ce limiteur est par instance serverless : il ne borne rien de durable. Les vraies bornes du renvoi d'e-mail
+// sont par code et en base (délai de 2 minutes et 5 renvois au total : voir claimAccessCodeManualResend).
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_CALLS_PER_WINDOW = 30;
 const callStore = new Map<string, { count: number; resetAt: number }>();

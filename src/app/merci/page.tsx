@@ -43,6 +43,7 @@ type ResendState =
   | { status: "sending" }
   | { status: "sent"; maskedEmail: string | null }
   | { status: "too_soon" }
+  | { status: "limit_reached" }
   | { status: "failed" };
 
 function MerciContent() {
@@ -56,9 +57,12 @@ function MerciContent() {
     string | null
   >(null);
 
-  // L'identifiant de session ne sert qu'aux deux actions serveur ci-dessous : il n'est
-  // ni journalisé ni envoyé à la mesure depuis cette page.
-  const sessionId = searchParams.get("session_id");
+  // L'identifiant de session (`cs_live_…`) ne sert qu'aux deux actions serveur ci-dessous. Il n'est
+  // ni journalisé ni transmis tel quel à la mesure : <PurchaseTracker /> le retire de la barre
+  // d'adresse dès le premier rendu (history.replaceState) et ne transmet à GTM/GA4 et au
+  // stockage local qu'une empreinte SHA-256 tronquée, calculée côté serveur. On le fige donc au
+  // premier rendu : une fois l'URL nettoyée, useSearchParams ne le renverrait plus.
+  const [sessionId] = useState(() => searchParams.get("session_id"));
   const [recovery, setRecovery] = useState<RecoveryState>(
     sessionId ? { status: "loading" } : { status: "none" },
   );
@@ -108,6 +112,8 @@ function MerciContent() {
         setResend({ status: "sent", maskedEmail: result.maskedEmail });
       } else if (result.status === "too_soon") {
         setResend({ status: "too_soon" });
+      } else if (result.status === "limit_reached") {
+        setResend({ status: "limit_reached" });
       } else {
         setResend({ status: "failed" });
       }
@@ -471,6 +477,62 @@ function RecoveryPanel({
     );
   }
 
+  const resendBlock = (
+    <div className="space-y-1 border-t border-emerald-200 pt-3">
+      <button
+        type="button"
+        onClick={onResend}
+        disabled={resend.status === "sending"}
+        className="rounded-md bg-emerald-700 px-3 py-2 text-white font-semibold hover:bg-emerald-800 disabled:opacity-50"
+      >
+        {resend.status === "sending" ? "Envoi…" : "Renvoyer l’e-mail avec mon code"}
+      </button>
+      {resend.status === "sent" ? (
+        <p>
+          E-mail envoyé{resend.maskedEmail ? ` à ${resend.maskedEmail}` : ""}. Pensez à vérifier vos spams.
+        </p>
+      ) : null}
+      {resend.status === "too_soon" ? (
+        <p>Un e-mail vient d&apos;être envoyé. Patientez deux minutes avant d&apos;en demander un autre.</p>
+      ) : null}
+      {resend.status === "limit_reached" ? (
+        <p>
+          Le nombre maximal de renvois est atteint pour ce code. Écrivez à{" "}
+          <a href="mailto:contact@sprintmaths.com" className="font-semibold underline">
+            contact@sprintmaths.com
+          </a>
+          .
+        </p>
+      ) : null}
+      {resend.status === "failed" ? (
+        <p>L&apos;envoi n&apos;a pas abouti. Vous pouvez réessayer ou écrire à contact@sprintmaths.com.</p>
+      ) : null}
+    </div>
+  );
+
+  if (recovery.status === "hidden") {
+    return (
+      <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 space-y-3">
+        <p className="font-semibold">Paiement confirmé : {recovery.offerLabel}</p>
+        {recovery.reason === "activated" ? (
+          <p>
+            Votre accès est déjà activé : connectez-vous avec votre adresse e-mail et votre code.{" "}
+            <Link href={connexionHref} className="font-semibold underline">
+              Se connecter
+            </Link>
+          </p>
+        ) : (
+          <p>
+            Pour votre sécurité, le code n&apos;est plus affiché sur cette page. Il vous a été envoyé par e-mail
+            {recovery.maskedEmail ? ` (${recovery.maskedEmail})` : ""} : utilisez le bouton ci-dessous pour le
+            recevoir de nouveau.
+          </p>
+        )}
+        {resendBlock}
+      </div>
+    );
+  }
+
   return (
     <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950 space-y-3">
       <p className="font-semibold">Paiement confirmé : {recovery.offerLabel}</p>
@@ -486,43 +548,14 @@ function RecoveryPanel({
           Pour créer l&apos;espace, saisissez l&apos;adresse utilisée au paiement ({recovery.maskedEmail}).
         </p>
       ) : null}
-      {recovery.alreadyActivated ? (
-        <p>
-          Cet accès est déjà activé.{" "}
-          <Link href={connexionHref} className="font-semibold underline">
-            Se connecter avec ce code
-          </Link>
-        </p>
-      ) : (
-        <button
-          type="button"
-          onClick={() => onUseCode(recovery.accessCode)}
-          className="font-semibold underline"
-        >
-          Utiliser ce code dans le formulaire
-        </button>
-      )}
-      <div className="space-y-1 border-t border-emerald-200 pt-3">
-        <button
-          type="button"
-          onClick={onResend}
-          disabled={resend.status === "sending"}
-          className="rounded-md bg-emerald-700 px-3 py-2 text-white font-semibold hover:bg-emerald-800 disabled:opacity-50"
-        >
-          {resend.status === "sending" ? "Envoi…" : "Renvoyer l’e-mail avec mon code"}
-        </button>
-        {resend.status === "sent" ? (
-          <p>
-            E-mail envoyé{resend.maskedEmail ? ` à ${resend.maskedEmail}` : ""}. Pensez à vérifier vos spams.
-          </p>
-        ) : null}
-        {resend.status === "too_soon" ? (
-          <p>Un e-mail vient d&apos;être envoyé. Patientez deux minutes avant d&apos;en demander un autre.</p>
-        ) : null}
-        {resend.status === "failed" ? (
-          <p>L&apos;envoi n&apos;a pas abouti. Votre code reste affiché ci-dessus ; vous pouvez aussi écrire à contact@sprintmaths.com.</p>
-        ) : null}
-      </div>
+      <button
+        type="button"
+        onClick={() => onUseCode(recovery.accessCode)}
+        className="font-semibold underline"
+      >
+        Utiliser ce code dans le formulaire
+      </button>
+      {resendBlock}
     </div>
   );
 }

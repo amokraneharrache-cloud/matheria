@@ -11,6 +11,7 @@ import { store } from "./store.mjs";
 
 const SECRET = "whsec_qa_dummy_secret";
 const PREMIERE = "pack_premiere_maths_2027";
+const TERMINALE = "pack_revision_express_bac_2027";
 const PREMIERE_LIVE = {
   paymentLinkId: "plink_1Um7DnJEQ8e94pSZieVpfgdd",
   priceId: "price_1Um7CJJEQ8e94pSZb3Hrk5Eh",
@@ -38,6 +39,7 @@ function resetStore() {
   s.accessCodesSelectError = null;
   s.accessCodesInsertError = null;
   s.accessCodesUpdateError = null;
+  s.accessCodesNoResendCountColumn = false;
   s.emailsSendError = null;
   s.emailsSendErrorWhen = null;
   s.emailsSendThrow = null;
@@ -64,6 +66,7 @@ function session({ id, identity, email = "parent.qa@sprintmaths.test", price, pr
   return {
     id,
     object: "checkout.session",
+    created: Math.floor(Date.now() / 1000),
     livemode: true,
     mode: "payment",
     status: "complete",
@@ -130,7 +133,7 @@ test("1. /merci : achat payé sans code → code créé depuis la session Stripe
     assert.equal(first.status, "ready");
     assert.equal(first.offerId, PREMIERE);
     assert.match(first.accessCode, /^MATH-[A-Z0-9]{4}$/);
-    assert.equal(first.alreadyActivated, false);
+    assert.equal("alreadyActivated" in first, false);
     assert.equal(first.maskedEmail, "p******@sprintmaths.test");
     assert.equal(JSON.stringify(first).includes("parent.qa"), false, "l'adresse complète ne revient jamais au navigateur");
     assert.equal(JSON.stringify(first).includes(paid.id), false, "l'identifiant de session ne revient jamais au navigateur");
@@ -186,18 +189,35 @@ test("2. /merci : identifiants invalides, session non payée, offre inconnue ou 
   });
 });
 
-test("3. /merci : espace déjà activé → le code est rendu avec alreadyActivated, sans création", async (t) => {
+test("3. /merci : espace déjà activé ou achat de plus de 48 h → le code n'est PAS rendu en clair, sans création", async (t) => {
   resetStore();
   await withLive(async () => {
     const paid = session({ id: "cs_live_Activated0001", identity: TERMINALE_LIVE });
     mockStripe(t, [paid]);
     const first = await recovery.recoverPurchase(paid.id);
+    assert.equal(first.status, "ready");
     store().accessCodes[0].status = "used";
     const again = await recovery.recoverPurchase(paid.id);
-    assert.equal(again.status, "ready");
-    assert.equal(again.accessCode, first.accessCode);
-    assert.equal(again.alreadyActivated, true);
+    assert.equal(again.status, "hidden");
+    assert.equal(again.reason, "activated");
+    assert.equal(again.offerId, TERMINALE);
+    assert.equal(JSON.stringify(again).includes(first.accessCode), false, "le code ne revient pas au navigateur");
     assert.equal(store().accessCodes.length, 1);
+    // Le renvoi d'e-mail reste possible pour un espace activé.
+    assert.equal((await recovery.resendPurchaseEmail(paid.id)).status, "sent");
+
+    // Code non activé mais session plus vieille que 48 h : masqué aussi ; juste avant 48 h : affiché.
+    resetStore();
+    const old = session({ id: "cs_live_OldSession0001", identity: TERMINALE_LIVE, overrides: { created: Math.floor((Date.now() - 48 * 3600 * 1000 - 5000) / 1000) } });
+    const recent = session({ id: "cs_live_RecentSess001", identity: TERMINALE_LIVE, overrides: { created: Math.floor((Date.now() - 47 * 3600 * 1000) / 1000) } });
+    const missing = session({ id: "cs_live_NoCreated0001", identity: TERMINALE_LIVE, overrides: { created: undefined } });
+    mockStripe(t, [old, recent, missing]);
+    const oldResult = await recovery.recoverPurchase(old.id);
+    assert.equal(oldResult.status, "hidden");
+    assert.equal(oldResult.reason, "expired");
+    assert.equal(JSON.stringify(oldResult).includes(store().accessCodes[0].code), false);
+    assert.equal((await recovery.recoverPurchase(recent.id)).status, "ready");
+    assert.equal((await recovery.recoverPurchase(missing.id)).status, "hidden", "âge inconnu : prudence");
   });
 });
 
@@ -222,6 +242,35 @@ test("4. renvoi d'e-mail : adresse de la session Stripe seulement, une fois par 
     store().accessCodes[0].email_last_attempt_at = new Date(Date.now() - recovery.MANUAL_RESEND_COOLDOWN_MS - 1000).toISOString();
     assert.equal((await recovery.resendPurchaseEmail(paid.id)).status, "sent");
     assert.equal(store().emails.length, 2);
+  });
+});
+
+test("4b. renvoi d'e-mail : plafond de 5 renvois au total par code, même en respectant le délai", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    const paid = session({ id: "cs_live_ResendCap0001", identity: TERMINALE_LIVE });
+    mockStripe(t, [paid]);
+    await recovery.recoverPurchase(paid.id);
+    for (let index = 1; index <= recovery.MANUAL_RESEND_MAX_PER_CODE; index += 1) {
+      store().accessCodes[0].email_last_attempt_at = new Date(Date.now() - recovery.MANUAL_RESEND_COOLDOWN_MS - 1000).toISOString();
+      assert.equal((await recovery.resendPurchaseEmail(paid.id)).status, "sent", `renvoi ${index}`);
+    }
+    store().accessCodes[0].email_last_attempt_at = new Date(Date.now() - recovery.MANUAL_RESEND_COOLDOWN_MS - 1000).toISOString();
+    assert.deepEqual(await recovery.resendPurchaseEmail(paid.id), { status: "limit_reached" });
+    assert.equal(store().emails.length, recovery.MANUAL_RESEND_MAX_PER_CODE);
+    assert.equal(store().accessCodes[0].email_manual_resend_count, recovery.MANUAL_RESEND_MAX_PER_CODE);
+  });
+});
+
+test("4c. renvoi d'e-mail : migration du compteur pas encore appliquée → seul le délai s'applique, rien ne casse", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    const paid = session({ id: "cs_live_NoCountCol001", identity: TERMINALE_LIVE });
+    mockStripe(t, [paid]);
+    await recovery.recoverPurchase(paid.id);
+    store().accessCodesNoResendCountColumn = true;
+    assert.equal((await recovery.resendPurchaseEmail(paid.id)).status, "sent");
+    assert.deepEqual(await recovery.resendPurchaseEmail(paid.id), { status: "too_soon" });
   });
 });
 
@@ -377,6 +426,15 @@ test("13. page /merci : récupération câblée, formulaire réactivable après 
   assert.match(page, /withTimeout\(\s*activateBetaAccess/, "l'activation ne peut plus rester bloquée");
   assert.match(page, /catch \{[^}]*setLoading\(false\)/s, "le bouton est réactivé après une exception");
   assert.doesNotMatch(page, /console\.|trackEvent|trackVerified|dataLayer|gtag/i, "aucune journalisation ni mesure depuis la page");
+  // L'URL est nettoyée par PurchaseTracker : l'identifiant doit être figé au premier rendu, sinon
+  // useSearchParams le perd et la récupération reste bloquée sur « Vérification… ».
+  assert.match(page, /const \[sessionId\] = useState\(\(\) => searchParams\.get\("session_id"\)\)/);
+  assert.doesNotMatch(page, /n'est\s+ni journalisé ni envoyé à la mesure depuis cette page/, "commentaire périmé retiré");
+  assert.match(page, /empreinte/, "le commentaire dit ce qui part réellement vers la mesure");
+  assert.match(page, /<PurchaseTracker \/>/);
+  assert.match(page, /recovery\.status === "hidden"/);
+  assert.match(page, /limit_reached/);
+  assert.doesNotMatch(page, /alreadyActivated/);
   for (const file of ["../../src/lib/purchaseRecovery.ts", "../../src/actions/purchaseRecovery.ts"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
     assert.doesNotMatch(source, /console\.(log|info|warn|error)/, `${file} ne journalise rien`);

@@ -41,7 +41,8 @@ class Query {
     this._filters = [];
     this._insertRow = null;
   }
-  select() {
+  select(columns) {
+    if (typeof columns === "string") this._columns = columns;
     return this;
   }
   insert(row) {
@@ -107,6 +108,10 @@ class Query {
       if (this.table === "access_codes" && s.accessCodesSelectError) {
         return { data: null, error: s.accessCodesSelectError };
       }
+      // Migration du compteur de renvois pas encore appliquée : Postgres refuse la colonne inconnue.
+      if (s.accessCodesNoResendCountColumn && this._columns?.includes("email_manual_resend_count")) {
+        return { data: null, error: { code: "42703", message: "column email_manual_resend_count does not exist" } };
+      }
       const found = this._rows().filter((r) => this._match(r));
       // Sans .single()/.maybeSingle(), Supabase renvoie un tableau de lignes.
       if (kind === null) {
@@ -122,6 +127,9 @@ class Query {
       return { data: row ? { ...row } : null, error: null };
     }
     if (this._op === "update") {
+      if (s.accessCodesNoResendCountColumn && "email_manual_resend_count" in (this._patch ?? {})) {
+        return { data: null, error: { code: "42703", message: "column email_manual_resend_count does not exist" } };
+      }
       if (this.table === "access_codes" && s.accessCodesUpdateError) {
         return { data: null, error: s.accessCodesUpdateError };
       }
@@ -194,6 +202,7 @@ class Query {
         email_sent_at: null,
         email_provider_id: null,
         email_last_attempt_at: null,
+        email_manual_resend_count: 0,
         ...this._insertRow,
       };
       const checkErr = validateAccessCodeRow(row);

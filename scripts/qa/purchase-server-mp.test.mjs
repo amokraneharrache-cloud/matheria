@@ -7,6 +7,7 @@ import { store } from "./store.mjs";
 
 const { POST } = await import("@/app/api/stripe/webhook/route");
 const { stripe } = await import("@/lib/stripe");
+const { purchaseTransactionId } = await import("@/lib/purchaseFingerprint");
 const {
   buildServerPurchasePayload,
   getServerPurchaseSkipReason,
@@ -234,7 +235,9 @@ test("nominal -> un seul appel, URL/paramètres attendus, valeur et devise juste
   assert.equal(body.events.length, 1);
   const { name, params } = body.events[0];
   assert.equal(name, "purchase");
-  assert.equal(params.transaction_id, "cs_live_J122mpNominal");
+  // Même empreinte que /api/stripe/purchase (déduplication GA4) ; jamais l'identifiant de session brut.
+  assert.equal(params.transaction_id, purchaseTransactionId("cs_live_J122mpNominal"));
+  assert.equal(JSON.stringify(body).includes("cs_live_J122mpNominal"), false);
   assert.equal(params.value, 19);
   assert.equal(params.currency, "EUR");
   assert.deepEqual(params.items, [{
