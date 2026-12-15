@@ -4,10 +4,15 @@ import {
   claimAccessCodeManualResend,
   createAccessCodeForEmail,
   findAccessCodeByStripeSessionId,
+  markAccessCodeEmailFailed,
   markAccessCodeEmailSent,
   type ExistingAccessCode,
 } from "@/lib/accessCodes";
-import { sendAccessCodeEmail } from "@/lib/email/resend";
+import {
+  buildAccessCodeEmailIdempotencyKey,
+  getAccessCodeEmailIdempotencyWindowIndex,
+  sendAccessCodeEmail,
+} from "@/lib/email/resend";
 import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
 import { alertPurchaseIssue } from "@/lib/opsAlerts";
 import { OFFERS, type OfferId } from "@/lib/serverOffers";
@@ -224,23 +229,51 @@ export async function resendPurchaseEmail(sessionId: unknown): Promise<ResendPur
       return { status: "unavailable" };
     }
 
+    // Même revendication que le webhook : tant que la livraison n'est pas prouvée (`failed`/`pending`),
+    // le statut passe à `pending` dans la même écriture, et le premier envoi porte la clé d'idempotence
+    // `access-code/<id>` du webhook. Un clic et le webhook qui se croisent n'envoient donc qu'un e-mail.
     const reserved = await claimAccessCodeManualResend({
       accessCodeId: code.id,
       cooldownMs: MANUAL_RESEND_COOLDOWN_MS,
       maxResends: MANUAL_RESEND_MAX_PER_CODE,
     });
-    if (reserved !== "reserved") {
-      return { status: reserved };
+    if (reserved.kind !== "reserved") {
+      return { status: reserved.kind };
     }
+    const { firstSend } = reserved;
 
-    const result = await sendAccessCodeEmail({
-      to,
-      customerEmail: to,
-      accessCode: code.code,
-      siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.sprintmaths.com").replace(/\/+$/, ""),
-      offerId: code.offerId ?? purchase.offerId,
-    });
+    const markFailed = async () => {
+      if (!firstSend) return;
+      try {
+        await markAccessCodeEmailFailed({ accessCodeId: code.id });
+      } catch {
+        // Le statut reste « pending » : le délai de reprise le libérera.
+      }
+    };
+
+    let result: Awaited<ReturnType<typeof sendAccessCodeEmail>>;
+    try {
+      result = await sendAccessCodeEmail({
+        to,
+        customerEmail: to,
+        accessCode: code.code,
+        siteUrl: (process.env.NEXT_PUBLIC_SITE_URL || "https://www.sprintmaths.com").replace(/\/+$/, ""),
+        offerId: code.offerId ?? purchase.offerId,
+        ...(firstSend
+          ? {
+              idempotencyKey: buildAccessCodeEmailIdempotencyKey(
+                code.id,
+                getAccessCodeEmailIdempotencyWindowIndex(code.createdAt),
+              ),
+            }
+          : {}),
+      });
+    } catch {
+      await markFailed();
+      return { status: "unavailable" };
+    }
     if (result.error || !result.data?.id) {
+      await markFailed();
       await alertPurchaseIssue({
         kind: "access_email_failed",
         stripeSessionId: purchase.sessionId,
@@ -251,7 +284,7 @@ export async function resendPurchaseEmail(sessionId: unknown): Promise<ResendPur
       return { status: "unavailable" };
     }
 
-    if (code.emailDeliveryStatus !== "sent") {
+    if (firstSend || code.emailDeliveryStatus === null) {
       try {
         await markAccessCodeEmailSent({ accessCodeId: code.id, providerEmailId: result.data.id });
       } catch {

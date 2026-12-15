@@ -29,6 +29,20 @@ export function buildAccessCodeEmailIdempotencyKey(accessCodeId: string, window 
   return Number.isInteger(window) && window > 0 ? `${base}/w${window}` : base;
 }
 
+// Resend conserve les clés d'idempotence 24 h : une reprise tardive ouvre la tranche suivante.
+const RESEND_IDEMPOTENCY_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function getAccessCodeEmailIdempotencyWindowIndex(createdAt: string | null, nowMs = Date.now()) {
+  if (!createdAt) {
+    return 0;
+  }
+  const createdAtMs = Date.parse(createdAt);
+  if (!Number.isFinite(createdAtMs)) {
+    return 0;
+  }
+  return Math.max(0, Math.floor((nowMs - createdAtMs) / RESEND_IDEMPOTENCY_WINDOW_MS));
+}
+
 type SendPlanningRevisionEmailParams = {
   to: string;
   siteUrl: string;

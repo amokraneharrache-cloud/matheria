@@ -274,6 +274,90 @@ test("4c. renvoi d'e-mail : migration du compteur pas encore appliquée → seul
   });
 });
 
+const buyerMails = () => store().emails.filter((mail) => mail.to === "parent.qa@sprintmaths.test");
+
+test("4d. course clic « Renvoyer » / webhook : un seul e-mail, quel que soit l'ordre, avec la clé d'idempotence du webhook", async (t) => {
+  for (const order of ["simultané", "clic d'abord", "webhook d'abord", "clic en vol", "webhook en vol"]) {
+    resetStore();
+    await withLive(async () => {
+      const paid = session({ id: `cs_live_Race${order.replace(/\W/g, "")}Mail01`, identity: TERMINALE_LIVE });
+      mockStripe(t, [paid]);
+      await recovery.recoverPurchase(paid.id); // /merci avant le webhook : code créé, envoi « failed », jamais tenté
+      assert.equal(store().accessCodes[0].email_delivery_status, "failed");
+      assert.equal(store().accessCodes[0].email_last_attempt_at, null);
+
+      let click;
+      let hook;
+      if (order === "simultané") {
+        [click, hook] = await Promise.all([recovery.resendPurchaseEmail(paid.id), POST(signed(eventFor(paid)))]);
+      } else if (order === "clic en vol" || order === "webhook en vol") {
+        // L'envoi du premier arrive chez Resend lentement : le second démarre pendant ce temps.
+        store().emailsSendDelayMs = 40;
+        const startClick = () => recovery.resendPurchaseEmail(paid.id);
+        const startHook = () => POST(signed(eventFor(paid)));
+        const pause = () => new Promise((resolve) => setTimeout(resolve, 10));
+        if (order === "clic en vol") {
+          const pendingClick = startClick();
+          await pause();
+          const pendingHook = startHook();
+          [click, hook] = await Promise.all([pendingClick, pendingHook]);
+        } else {
+          const pendingHook = startHook();
+          await pause();
+          const pendingClick = startClick();
+          [hook, click] = await Promise.all([pendingHook, pendingClick]);
+        }
+        store().emailsSendDelayMs = 0;
+      } else if (order === "clic d'abord") {
+        click = await recovery.resendPurchaseEmail(paid.id);
+        hook = await POST(signed(eventFor(paid)));
+      } else {
+        hook = await POST(signed(eventFor(paid)));
+        click = await recovery.resendPurchaseEmail(paid.id);
+      }
+      assert.equal(buyerMails().length, 1, `${order} : un seul e-mail (clic ${click.status}, webhook ${hook.status})`);
+      assert.ok(["sent", "too_soon"].includes(click.status), `${order} : clic ${click.status}`);
+      assert.ok([200, 503].includes(hook.status), `${order} : webhook ${hook.status}`);
+
+      // Stripe rejoue le webhook (503 « en cours » ou doublon) : toujours un seul e-mail, preuve d'envoi posée.
+      const replay = await POST(signed(eventFor(paid)));
+      assert.equal(replay.status, 200);
+      assert.equal(buyerMails().length, 1, `${order} : le rejeu n'envoie rien de plus`);
+      assert.equal(store().accessCodes[0].email_delivery_status, "sent");
+      const keys = store().resendSendCalls.map((call) => call.idempotencyKey).filter(Boolean);
+      assert.ok(keys.every((key) => key === `access-code/${store().accessCodes[0].id}`), `${order} : clé du webhook partout (${keys})`);
+    });
+  }
+});
+
+test("4e. clic sur un envoi « pending » périmé alors que le webhook a déjà envoyé : la clé d'idempotence évite le doublon ; échec d'envoi → « failed »", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    const paid = session({ id: "cs_live_StalePending01", identity: TERMINALE_LIVE });
+    mockStripe(t, [paid]);
+    await recovery.recoverPurchase(paid.id);
+    assert.equal((await POST(signed(eventFor(paid)))).status, 200);
+    assert.equal(buyerMails().length, 1);
+    // Preuve d'envoi perdue : statut revenu à « pending », tentative vieille de 3 minutes.
+    Object.assign(store().accessCodes[0], { email_delivery_status: "pending", email_sent_at: null, email_last_attempt_at: new Date(Date.now() - 3 * 60 * 1000).toISOString() });
+    const click = await recovery.resendPurchaseEmail(paid.id);
+    assert.equal(click.status, "sent");
+    assert.equal(buyerMails().length, 1, "dédupliqué par Resend grâce à la même clé");
+    assert.equal(store().resendSendCalls.at(-1).deduplicated, true);
+    assert.equal(store().accessCodes[0].email_delivery_status, "sent");
+
+    // Envoi refusé pendant un premier envoi manuel : le statut redevient « failed » (le webhook pourra reprendre).
+    resetStore();
+    const failing = session({ id: "cs_live_FirstSendFail01", identity: TERMINALE_LIVE });
+    mockStripe(t, [failing]);
+    await recovery.recoverPurchase(failing.id);
+    store().emailsSendError = { name: "application_error", statusCode: 500, message: "boom" };
+    store().emailsSendErrorWhen = (payload) => payload.to !== "contact@sprintmaths.com";
+    assert.deepEqual(await recovery.resendPurchaseEmail(failing.id), { status: "unavailable" });
+    assert.equal(store().accessCodes[0].email_delivery_status, "failed");
+  });
+});
+
 test("5. renvoi d'e-mail : deux demandes simultanées n'envoient qu'un message", async (t) => {
   resetStore();
   await withLive(async () => {

@@ -9,6 +9,7 @@ import {
 } from "@/lib/accessCodes";
 import {
   buildAccessCodeEmailIdempotencyKey,
+  getAccessCodeEmailIdempotencyWindowIndex,
   sendAccessCodeEmail,
 } from "@/lib/email/resend";
 import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
@@ -35,11 +36,7 @@ const HANDLED_EVENTS = new Set<Stripe.Event.Type>([
 // (supérieure au timeout webhook Stripe de 30 s, inférieure aux délais de retry Stripe).
 const EMAIL_PENDING_LEASE_MS = 60 * 1000;
 
-// Resend conserve les clés d'idempotence 24 h. Chaque tranche de 24 h depuis la
-// création du code utilise sa propre clé (voir buildAccessCodeEmailIdempotencyKey) :
-// une reprise tardive n'est jamais bloquée, au pire elle double un e-mail déjà
-// parti dont la confirmation n'avait pas pu être écrite (même code, sans danger).
-const RESEND_IDEMPOTENCY_WINDOW_MS = 24 * 60 * 60 * 1000;
+// Clés d'idempotence Resend par tranche de 24 h : voir getAccessCodeEmailIdempotencyWindowIndex.
 
 // N'autorise que des jetons courts sans espace ni '@' dans les logs d'erreur.
 const SAFE_ERROR_TOKEN_REGEX = /^[A-Za-z0-9_.:/-]{1,64}$/;
@@ -75,19 +72,6 @@ function getEventTimestamp(event: Stripe.Event) {
 
 function shouldResendDuplicateEmail() {
   return process.env.RESEND_ACCESS_CODE_ON_DUPLICATE === "true";
-}
-
-function getIdempotencyWindowIndex(createdAt: string | null) {
-  if (!createdAt) {
-    return 0;
-  }
-
-  const createdAtMs = Date.parse(createdAt);
-  if (!Number.isFinite(createdAtMs)) {
-    return 0;
-  }
-
-  return Math.max(0, Math.floor((Date.now() - createdAtMs) / RESEND_IDEMPOTENCY_WINDOW_MS));
 }
 
 function isPendingLeaseActive(lastAttemptAt: string | null) {
@@ -248,7 +232,7 @@ async function deliverTrackedAccessCodeEmail(params: {
 }) {
   const idempotencyKey = buildAccessCodeEmailIdempotencyKey(
     params.accessCodeId,
-    getIdempotencyWindowIndex(params.createdAt),
+    getAccessCodeEmailIdempotencyWindowIndex(params.createdAt),
   );
 
   let resendEmailId: string;

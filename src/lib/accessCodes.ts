@@ -398,15 +398,21 @@ export async function markAccessCodeEmailFailed(params: {
 
 const UNDEFINED_COLUMN_CODE = "42703";
 
-export type ManualResendClaim = "reserved" | "too_soon" | "limit_reached";
+export type ManualResendClaim =
+  // firstSend : la livraison n'est pas encore prouvée (statut `failed` ou `pending`) ; le statut est
+  // passé à `pending` dans la même écriture, comme le fait le webhook, et le premier envoi doit porter
+  // la clé d'idempotence `access-code/<id>` pour qu'un clic et le webhook ne produisent qu'un e-mail.
+  | { readonly kind: "reserved"; readonly firstSend: boolean }
+  | { readonly kind: "too_soon" }
+  | { readonly kind: "limit_reached" };
 
 /**
  * Réserve un renvoi manuel d'e-mail (page /merci) : au plus un par fenêtre de
  * `cooldownMs` et `maxResends` au total par code. Compare-and-swap sur
- * email_last_attempt_at et sur le compteur, donc deux demandes simultanées ne passent
- * pas ensemble. Le compteur vit dans `email_manual_resend_count`
- * (migration 2026-12-15-access-codes-manual-resend-count.sql) ; tant que cette colonne
- * n'existe pas en base, seul le délai s'applique.
+ * email_last_attempt_at, sur le statut d'envoi et sur le compteur, donc deux demandes
+ * simultanées (ou un clic et le webhook) ne passent pas ensemble. Le compteur vit dans
+ * `email_manual_resend_count` (migration 2026-12-15-access-codes-manual-resend-count.sql) ;
+ * tant que cette colonne n'existe pas en base, seul le délai s'applique.
  */
 export async function claimAccessCodeManualResend(params: {
   accessCodeId: string;
@@ -423,14 +429,14 @@ export async function claimAccessCodeManualResend(params: {
   let countColumn = true;
   let { data: row, error: readError } = await supabaseAdmin
     .from("access_codes")
-    .select("email_last_attempt_at, email_manual_resend_count")
+    .select("email_last_attempt_at, email_delivery_status, email_manual_resend_count")
     .eq("id", params.accessCodeId)
     .maybeSingle();
   if (readError?.code === UNDEFINED_COLUMN_CODE) {
     countColumn = false;
     ({ data: row, error: readError } = await supabaseAdmin
       .from("access_codes")
-      .select("email_last_attempt_at")
+      .select("email_last_attempt_at, email_delivery_status")
       .eq("id", params.accessCodeId)
       .maybeSingle());
   }
@@ -438,29 +444,34 @@ export async function claimAccessCodeManualResend(params: {
     throw createSafeAccessCodeError("Impossible de lire la dernière tentative d'envoi.", readError);
   }
   if (!row) {
-    return "too_soon";
+    return { kind: "too_soon" };
   }
 
   const previous = normalizeStoredString(row.email_last_attempt_at);
   const previousMs = previous ? Date.parse(previous) : NaN;
+  const previousStatus = normalizeStoredEmailDeliveryStatus(row.email_delivery_status);
+  const firstSend = previousStatus === "failed" || previousStatus === "pending";
   const rawCount = countColumn ? Number((row as Record<string, unknown>).email_manual_resend_count) : 0;
   const previousCount = Number.isInteger(rawCount) && rawCount > 0 ? rawCount : 0;
 
   if (countColumn && params.maxResends !== undefined && previousCount >= params.maxResends) {
-    return "limit_reached";
+    return { kind: "limit_reached" };
   }
+  // Un envoi « en cours » plus récent que le délai (webhook ou clic précédent) bloque aussi.
   if (Number.isFinite(previousMs) && nowMs - previousMs < params.cooldownMs) {
-    return "too_soon";
+    return { kind: "too_soon" };
   }
 
   let query = supabaseAdmin
     .from("access_codes")
     .update({
       email_last_attempt_at: new Date(nowMs).toISOString(),
+      ...(firstSend ? { email_delivery_status: "pending" } : {}),
       ...(countColumn ? { email_manual_resend_count: previousCount + 1 } : {}),
     })
     .eq("id", params.accessCodeId);
   query = previous === null ? query.is("email_last_attempt_at", null) : query.eq("email_last_attempt_at", previous);
+  query = previousStatus === null ? query.is("email_delivery_status", null) : query.eq("email_delivery_status", previousStatus);
   if (countColumn) {
     query = query.eq("email_manual_resend_count", previousCount);
   }
@@ -469,5 +480,5 @@ export async function claimAccessCodeManualResend(params: {
   if (error) {
     throw createSafeAccessCodeError("Impossible de réserver le renvoi d'e-mail.", error);
   }
-  return data?.id ? "reserved" : "too_soon";
+  return data?.id ? { kind: "reserved", firstSend } : { kind: "too_soon" };
 }
