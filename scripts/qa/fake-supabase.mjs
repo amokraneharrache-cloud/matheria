@@ -9,7 +9,22 @@ const VALID_OFFER_IDS = new Set([
   "pack_revision_express_bac_2027",
   "pack_premiere_maths_2027",
 ]);
+const VALID_TEACHER_OFFER_IDS = new Set([
+  "stage_bac_blanc_terminale_2027_01",
+  "copie_corrigee_maths",
+]);
+const VALID_TEACHER_ORDER_STATUSES = new Set(["paid", "refunded"]);
 const VALID_EMAIL_DELIVERY_STATUSES = new Set(["pending", "sent", "failed"]);
+
+function validateTeacherOrderRow(row) {
+  if (!VALID_TEACHER_OFFER_IDS.has(row.offer_id)) {
+    return { code: CHECK_VIOLATION, message: "teacher_offer_orders_offer_id_check violation" };
+  }
+  if (!VALID_TEACHER_ORDER_STATUSES.has(row.status)) {
+    return { code: CHECK_VIOLATION, message: "teacher_offer_orders_status_check violation" };
+  }
+  return null;
+}
 
 function validateAccessCodeRow(row) {
   if (row.offer_id !== null && !VALID_OFFER_IDS.has(row.offer_id)) {
@@ -77,6 +92,7 @@ class Query {
     const s = store();
     if (this.table === "leads") return s.leads;
     if (this.table === "email_sequence_sends") return s.sequenceSends;
+    if (this.table === "teacher_offer_orders") return s.teacherOfferOrders;
     return s.accessCodes;
   }
   _match(r) {
@@ -108,6 +124,17 @@ class Query {
       if (this.table === "access_codes" && s.accessCodesSelectError) {
         return { data: null, error: s.accessCodesSelectError };
       }
+      if (this.table === "teacher_offer_orders") {
+        if (s.teacherOfferOrdersMissingTable) {
+          return {
+            data: null,
+            error: { code: "42P01", message: 'relation "public.teacher_offer_orders" does not exist' },
+          };
+        }
+        if (s.teacherOfferOrdersError) {
+          return { data: null, error: s.teacherOfferOrdersError };
+        }
+      }
       // Migration du compteur de renvois pas encore appliquée : Postgres refuse la colonne inconnue.
       if (s.accessCodesNoResendCountColumn && this._columns?.includes("email_manual_resend_count")) {
         return { data: null, error: { code: "42703", message: "column email_manual_resend_count does not exist" } };
@@ -133,11 +160,31 @@ class Query {
       if (this.table === "access_codes" && s.accessCodesUpdateError) {
         return { data: null, error: s.accessCodesUpdateError };
       }
+      if (this.table === "teacher_offer_orders") {
+        if (s.teacherOfferOrdersMissingTable) {
+          return {
+            data: null,
+            error: { code: "42P01", message: 'relation "public.teacher_offer_orders" does not exist' },
+          };
+        }
+        if (s.teacherOfferOrdersError) {
+          return { data: null, error: s.teacherOfferOrdersError };
+        }
+      }
       const matched = this._rows().filter((r) => this._match(r));
       if (this.table === "access_codes") {
         for (const row of matched) {
           const nextRow = { ...row, ...this._patch };
           const checkErr = validateAccessCodeRow(nextRow);
+          if (checkErr) {
+            return { data: null, error: checkErr };
+          }
+        }
+      }
+      if (this.table === "teacher_offer_orders") {
+        for (const row of matched) {
+          const nextRow = { ...row, ...this._patch };
+          const checkErr = validateTeacherOrderRow(nextRow);
           if (checkErr) {
             return { data: null, error: checkErr };
           }
@@ -159,6 +206,44 @@ class Query {
       return { data: matched.map((r) => ({ id: r.id })), error: null };
     }
     if (this._op === "insert") {
+      if (this.table === "teacher_offer_orders") {
+        if (s.teacherOfferOrdersMissingTable) {
+          return {
+            data: null,
+            error: { code: "42P01", message: 'relation "public.teacher_offer_orders" does not exist' },
+          };
+        }
+        if (s.teacherOfferOrdersError) {
+          return { data: null, error: s.teacherOfferOrdersError };
+        }
+        const row = {
+          created_at: new Date(Date.now()).toISOString(),
+          stripe_payment_intent_id: null,
+          customer_email: null,
+          custom_field_value: null,
+          amount_total: null,
+          currency: null,
+          status: "paid",
+          confirmation_email_sent_at: null,
+          confirmation_email_provider_id: null,
+          internal_alert_sent_at: null,
+          refund_alert_sent_at: null,
+          ...this._insertRow,
+        };
+        const checkErr = validateTeacherOrderRow(row);
+        if (checkErr) {
+          return { data: null, error: checkErr };
+        }
+        if (
+          row.stripe_session_id &&
+          s.teacherOfferOrders.some((r) => r.stripe_session_id === row.stripe_session_id)
+        ) {
+          return { data: null, error: { code: UNIQUE_VIOLATION, message: "duplicate teacher session" } };
+        }
+        row.id = "to_" + ++s.idSeq;
+        s.teacherOfferOrders.push(row);
+        return { data: { ...row }, error: null };
+      }
       if (this.table === "email_sequence_sends") {
         if (s.sequenceInsertError) {
           return { data: null, error: s.sequenceInsertError };

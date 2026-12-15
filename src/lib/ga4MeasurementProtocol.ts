@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import type Stripe from "stripe";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
-import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
+import {
+  getAnyOfferLabel,
+  isOfferId,
+  isTeacherOfferId,
+  type AnyOfferId,
+} from "@/lib/serverOffers";
 import { GA4_MEASUREMENT_ID } from "@/lib/googleTag";
 import { purchaseTransactionId } from "@/lib/purchaseFingerprint";
 
@@ -22,7 +27,7 @@ type Env = Record<string, string | undefined>;
 type ServerPurchaseInput = {
   event: Pick<Stripe.Event, "livemode" | "created">;
   session: Pick<Stripe.Checkout.Session, "id" | "amount_total" | "currency" | "payment_status">;
-  offerId?: OfferId | null;
+  offerId?: AnyOfferId | null;
   env?: Env;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
@@ -59,10 +64,13 @@ export function buildServerPurchasePayload(
   event: ServerPurchaseInput["event"],
   session: ServerPurchaseInput["session"],
   now = Date.now(),
-  offerId?: OfferId | null,
+  offerId?: AnyOfferId | null,
 ) {
-  const resolvedOfferId = isOfferId(offerId) ? offerId : PACK_REVISION_EXPRESS_OFFER_ID;
-  const offerLabel = OFFERS[resolvedOfferId].label;
+  const resolvedOfferId: AnyOfferId =
+    isOfferId(offerId) || isTeacherOfferId(offerId)
+      ? offerId
+      : PACK_REVISION_EXPRESS_OFFER_ID;
+  const offerLabel = getAnyOfferLabel(resolvedOfferId);
   const value = session.amount_total! / 100;
   const eventMicros = (event.created ?? 0) * 1_000_000;
   // Measurement Protocol accepts backdating up to 72 hours only.

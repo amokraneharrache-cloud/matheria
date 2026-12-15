@@ -38,3 +38,52 @@ export function truncateSessionId(sessionId: string) {
   const trimmed = sessionId.trim();
   return trimmed.length > 16 ? `${trimmed.slice(0, 16)}…` : trimmed;
 }
+
+// Lit un champ personnalisé Stripe Checkout (`custom_fields`) de façon résiliente :
+// cherche d'abord un libellé ou une clé correspondant à `hintPattern`, puis se rabat
+// sur le premier champ personnalisé renseigné si le lien n'en porte qu'un.
+export function getCheckoutCustomFieldValue(
+  session: Pick<Stripe.Checkout.Session, "custom_fields">,
+  hintPattern?: RegExp,
+): string | null {
+  const fields = session.custom_fields;
+  if (!Array.isArray(fields) || fields.length === 0) {
+    return null;
+  }
+
+  const readValue = (
+    field: NonNullable<Stripe.Checkout.Session["custom_fields"]>[number],
+  ): string | null => {
+    const raw =
+      field.text?.value ??
+      field.dropdown?.value ??
+      field.numeric?.value ??
+      null;
+    if (typeof raw !== "string") {
+      return null;
+    }
+    const trimmed = raw.trim();
+    return trimmed || null;
+  };
+
+  if (hintPattern) {
+    for (const field of fields) {
+      const labelText = field.label?.custom ?? "";
+      if (hintPattern.test(labelText) || hintPattern.test(field.key ?? "")) {
+        const value = readValue(field);
+        if (value) {
+          return value;
+        }
+      }
+    }
+  }
+
+  for (const field of fields) {
+    const value = readValue(field);
+    if (value) {
+      return value;
+    }
+  }
+
+  return null;
+}

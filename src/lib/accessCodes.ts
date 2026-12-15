@@ -161,6 +161,49 @@ export async function findAccessCodeByPaymentIntentId(
 }
 
 /**
+ * Indique si une adresse e-mail possède déjà un accès actif (`unused` ou `used`,
+ * jamais `revoked`) pour un pack donné, en excluant éventuellement la session en cours
+ * (pour qu'un rejeu de la même session ne se confonde pas avec un accès antérieur).
+ */
+export async function hasActiveAccessCodeForEmailAndOffer(params: {
+  parentEmail: string;
+  offerId: OfferId;
+  excludeStripeSessionId?: string | null;
+}): Promise<boolean> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré. Impossible de vérifier l'accès existant.");
+  }
+
+  const normalized = normalizeEmail(params.parentEmail);
+  if (!normalized) {
+    return false;
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from("access_codes")
+    .select("id, status, stripe_session_id")
+    .eq("parent_email", normalized)
+    .eq("offer_id", params.offerId);
+
+  if (error) {
+    throw createSafeAccessCodeError("Impossible de vérifier les accès existants.", error);
+  }
+
+  const rows = (data ?? []) as Array<{
+    status?: unknown;
+    stripe_session_id?: unknown;
+  }>;
+  const excludeSession = params.excludeStripeSessionId?.trim() || null;
+
+  return rows.some(
+    (row) =>
+      (row.status === "unused" || row.status === "used") &&
+      (!excludeSession || row.stripe_session_id !== excludeSession),
+  );
+}
+
+/**
  * Révoque un code, activé ou non (le droit s'arrête à la requête suivante : la garde relit la
  * base à chaque page). Idempotent : renvoie false si le code était déjà révoqué ou n'existe pas.
  */

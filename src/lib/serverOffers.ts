@@ -11,15 +11,34 @@ import {
   PACK_PREMIERE_OFFER_ID,
   PACK_PREMIERE_PAYMENT_LINK,
 } from "@/lib/premiereOffer";
+import {
+  isTeacherPaymentOpen,
+  STAGE_LABEL,
+  STAGE_OFFER_ID,
+  STAGE_PAYMENT_LINK,
+  STAGE_PRICE,
+} from "@/lib/teacherOffers";
 
 export type OfferId =
   | typeof PACK_REVISION_EXPRESS_OFFER_ID
   | typeof PACK_PREMIERE_OFFER_ID;
 
+export type TeacherOfferId = typeof STAGE_OFFER_ID;
+
+export type AnyOfferId = OfferId | TeacherOfferId;
+
 export type StripeOfferIdentity = {
   readonly paymentLinkId: string;
   readonly priceId: string;
   readonly productId: string;
+};
+
+type TeacherServerOfferConfig = {
+  readonly label: string;
+  readonly priceEur: number;
+  readonly paymentLinkUrl: string;
+  readonly publicActive: boolean;
+  readonly stripeLive: readonly StripeOfferIdentity[];
 };
 
 type OfferConfig = {
@@ -87,6 +106,32 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
 
 export function isOfferId(value: unknown): value is OfferId {
   return typeof value === "string" && Object.prototype.hasOwnProperty.call(OFFERS, value);
+}
+
+// Offres « avec un professeur » (hors packs web-app) : identités Stripe Live du 15/12/2026
+// sur le compte `acct_1D2l9wJEQ8e94pSZ` (trace : docs/confiance/j123/session-chrome-2026-12-15.md).
+export const TEACHER_OFFERS: Readonly<Record<TeacherOfferId, TeacherServerOfferConfig>> = {
+  [STAGE_OFFER_ID]: {
+    label: STAGE_LABEL,
+    priceEur: STAGE_PRICE,
+    paymentLinkUrl: STAGE_PAYMENT_LINK,
+    publicActive: isTeacherPaymentOpen("stage"),
+    stripeLive: [
+      {
+        paymentLinkId: "plink_1UmtH6JEQ8e94pSZU6DHLttK",
+        priceId: "price_1UmtF7JEQ8e94pSZcOuR48iq",
+        productId: "prod_VoWHP8trjI0P6x",
+      },
+    ],
+  },
+};
+
+export function isTeacherOfferId(value: unknown): value is TeacherOfferId {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(TEACHER_OFFERS, value);
+}
+
+export function getAnyOfferLabel(offerId: AnyOfferId): string {
+  return isOfferId(offerId) ? OFFERS[offerId].label : TEACHER_OFFERS[offerId].label;
 }
 
 /** Vrai quand l'échéance d'accès de l'offre est atteinte (un seul calcul pour garde et reconnexion). */

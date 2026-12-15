@@ -4,6 +4,7 @@ export function store() {
   if (!globalThis.__QA__) {
     globalThis.__QA__ = {
       accessCodes: [],
+      teacherOfferOrders: [],
       leads: [],
       // J58 : état de séquence email (table email_sequence_sends).
       sequenceSends: [],
@@ -24,6 +25,8 @@ export function store() {
       accessCodesInsertError: null,
       accessCodesUpdateError: null,
       accessCodesNoResendCountColumn: false,
+      teacherOfferOrdersMissingTable: false,
+      teacherOfferOrdersError: null,
       // Contrôle de test : simuler une erreur sur un insert email_sequence_sends.
       sequenceInsertError: null,
       // Contrôles de test : simuler un échec ou une latence Resend sur emails.send

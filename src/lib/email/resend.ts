@@ -2,6 +2,7 @@ import { Resend } from "resend";
 import { PACK_REVISION_EXPRESS_LABEL, PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { STAGE_DATES_LABEL, STAGE_LABEL } from "@/lib/teacherOffers";
 import { renderEmail0, type SequenceStep } from "@/lib/email/sequence";
 import { renderDiagnosticEmail } from "@/lib/email/diagnostic";
 import type { DiagnosticDomainId } from "@/lib/diagnostic";
@@ -255,17 +256,103 @@ L'équipe SprintMaths`;
   return getResendClient().emails.send(payload);
 }
 
+export function buildTeacherEmailIdempotencyKey(kind: string, identifier: string) {
+  const trimmedKind = kind.trim();
+  const trimmedId = identifier.trim();
+  if (!trimmedKind || !trimmedId) {
+    throw new Error("Paramètres manquants pour la clé d'idempotence Resend.");
+  }
+  return `teacher-${trimmedKind}/${trimmedId}`;
+}
+
+export async function sendStageConfirmationEmail(params: {
+  to: string;
+  hasExistingTerminaleAccess: boolean;
+  idempotencyKey?: string;
+}) {
+  const { from } = getEmailConfig();
+  const subject = "Confirmation de votre inscription — Stage Bac blanc Maths (2 et 3 janvier 2027)";
+  const packLineText = params.hasExistingTerminaleAccess
+    ? `Pack inclus : votre accès au ${PACK_REVISION_EXPRESS_LABEL} est déjà actif avec cette adresse e-mail ; aucun nouveau code n'a été créé.`
+    : `Pack inclus : vous recevez séparément par e-mail votre code d'accès personnel au ${PACK_REVISION_EXPRESS_LABEL}.`;
+  const packLineHtml = params.hasExistingTerminaleAccess
+    ? `<strong>Pack inclus :</strong> votre accès au ${PACK_REVISION_EXPRESS_LABEL} est déjà actif avec cette adresse e-mail ; aucun nouveau code n'a été créé.`
+    : `<strong>Pack inclus :</strong> vous recevez séparément par e-mail votre code d'accès personnel au ${PACK_REVISION_EXPRESS_LABEL}.`;
+
+  const text = `Bonjour,
+
+Votre inscription au ${STAGE_LABEL} est confirmée.
+
+Dates et horaires : ${STAGE_DATES_LABEL} (2 séances de 2 h en direct, en visio).
+
+Visio : le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier.
+
+Matériel : un ordinateur ou une tablette avec une connexion internet, et de quoi écrire.
+
+${packLineText}
+
+Remboursement : remboursement intégral sur simple demande à ${CONTACT_EMAIL} jusqu'au début de la première séance.
+
+Une question ? Répondez à cet e-mail ou écrivez à ${CONTACT_EMAIL}.
+
+À bientôt,
+L'équipe SprintMaths`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+      <p>Bonjour,</p>
+      <p>Votre inscription au <strong>${STAGE_LABEL}</strong> est confirmée.</p>
+      <p><strong>Dates et horaires :</strong> ${STAGE_DATES_LABEL} (2 séances de 2 h en direct, en visio).</p>
+      <p><strong>Visio :</strong> le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier.</p>
+      <p><strong>Matériel :</strong> un ordinateur ou une tablette avec une connexion internet, et de quoi écrire.</p>
+      <p>${packLineHtml}</p>
+      <p><strong>Remboursement :</strong> remboursement intégral sur simple demande à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> jusqu'au début de la première séance.</p>
+      <p>Une question ? Répondez à cet e-mail ou écrivez à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+      <p>À bientôt,<br>L'équipe SprintMaths</p>
+    </div>
+  `;
+
+  const payload = {
+    from,
+    to: params.to,
+    replyTo: CONTACT_EMAIL,
+    subject,
+    html,
+    text,
+  };
+
+  if (params.idempotencyKey) {
+    return getResendClient().emails.send(payload, {
+      idempotencyKey: params.idempotencyKey,
+    });
+  }
+
+  return getResendClient().emails.send(payload);
+}
+
 /**
  * Alerte interne (boîte de l'équipe) : texte seul, aucun contenu client dans le sujet.
  * Peut lever : l'appelant (src/lib/opsAlerts.ts) garantit qu'elle n'échoue jamais en cascade.
  */
-export async function sendInternalAlertEmail(params: { subject: string; text: string }) {
+export async function sendInternalAlertEmail(params: {
+  subject: string;
+  text: string;
+  idempotencyKey?: string;
+}) {
   const { from, replyTo } = getEmailConfig();
-  return getResendClient().emails.send({
+  const payload = {
     from,
     to: CONTACT_EMAIL,
     replyTo,
     subject: params.subject,
     text: params.text,
-  });
+  };
+
+  if (params.idempotencyKey) {
+    return getResendClient().emails.send(payload, {
+      idempotencyKey: params.idempotencyKey,
+    });
+  }
+
+  return getResendClient().emails.send(payload);
 }

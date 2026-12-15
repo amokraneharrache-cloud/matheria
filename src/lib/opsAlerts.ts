@@ -1,8 +1,9 @@
 import "server-only";
 
-import { sendInternalAlertEmail } from "@/lib/email/resend";
+import { buildTeacherEmailIdempotencyKey, sendInternalAlertEmail } from "@/lib/email/resend";
 import { truncateSessionId } from "@/lib/stripeSession";
-import type { OfferId } from "@/lib/serverOffers";
+import type { AnyOfferId } from "@/lib/serverOffers";
+import { STAGE_MAX_STUDENTS } from "@/lib/teacherOffers";
 
 export type PurchaseAlertKind =
   | "access_code_not_created"
@@ -21,6 +22,51 @@ function safeToken(value: string | null | undefined, max = 80) {
   return (value ?? "").replace(/[^A-Za-z0-9_.:@+\- ]/g, "?").slice(0, max);
 }
 
+// Préserve les accents français (prénoms, classes) tout en neutralisant retours à la ligne et caractères de contrôle.
+function safeFieldText(value: string | null | undefined, max = 120) {
+  return (value ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim()
+    .slice(0, max);
+}
+
+async function sendBoundedAlert(params: {
+  logTag: string;
+  subject: string;
+  text: string;
+  idempotencyKey?: string;
+}): Promise<boolean> {
+  try {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<"timeout">((resolve) => {
+      timer = setTimeout(() => resolve("timeout"), ALERT_TIMEOUT_MS);
+    });
+    try {
+      const outcome = await Promise.race([
+        sendInternalAlertEmail({
+          subject: params.subject,
+          text: params.text,
+          idempotencyKey: params.idempotencyKey,
+        }),
+        timeout,
+      ]);
+      if (outcome === "timeout" || outcome.error) {
+        console.error(params.logTag, {
+          reason: outcome === "timeout" ? "timeout" : "provider_error",
+        });
+        return false;
+      }
+      return true;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  } catch {
+    console.error(params.logTag, { reason: "exception" });
+    return false;
+  }
+}
+
 /**
  * Prévient l'équipe (contact@sprintmaths.com) d'un paiement dont l'accès n'est pas livré.
  * Ne lève jamais et ne dépasse pas ALERT_TIMEOUT_MS : un webhook ne doit jamais échouer à cause d'elle.
@@ -29,45 +75,68 @@ function safeToken(value: string | null | undefined, max = 80) {
 export async function alertPurchaseIssue(params: {
   kind: PurchaseAlertKind;
   stripeSessionId: string;
-  offerId: OfferId | null;
+  offerId: AnyOfferId | null;
   detail?: string;
   customerEmail?: string | null;
 }): Promise<boolean> {
-  try {
-    const shortId = truncateSessionId(params.stripeSessionId);
-    const subject = `[SprintMaths] ${SUBJECTS[params.kind]} — ${safeToken(params.offerId ?? "offre inconnue")} — ${shortId}`;
-    const lines = [
-      SUBJECTS[params.kind],
-      "",
-      `Heure : ${new Date().toISOString()}`,
-      `Offre : ${safeToken(params.offerId ?? "non déterminée")}`,
-      `Session Stripe (tronquée) : ${shortId}`,
-      params.detail ? `Détail : ${safeToken(params.detail, 200)}` : null,
-      params.customerEmail ? `Acheteur : ${safeToken(params.customerEmail, 120)}` : null,
-      "",
-      "À faire : retrouver le paiement dans Stripe (Paiements, heure ci-dessus) et vérifier que l'acheteur a bien reçu un code ;",
-      "au besoin, il peut le récupérer sur la page /merci de son retour de paiement (bouton « Renvoyer l'e-mail »).",
-    ].filter((line): line is string => line !== null);
+  const shortId = truncateSessionId(params.stripeSessionId);
+  const subject = `[SprintMaths] ${SUBJECTS[params.kind]} — ${safeToken(params.offerId ?? "offre inconnue")} — ${shortId}`;
+  const lines = [
+    SUBJECTS[params.kind],
+    "",
+    `Heure : ${new Date().toISOString()}`,
+    `Offre : ${safeToken(params.offerId ?? "non déterminée")}`,
+    `Session Stripe (tronquée) : ${shortId}`,
+    params.detail ? `Détail : ${safeToken(params.detail, 200)}` : null,
+    params.customerEmail ? `Acheteur : ${safeToken(params.customerEmail, 120)}` : null,
+    "",
+    "À faire : retrouver le paiement dans Stripe (Paiements, heure ci-dessus) et vérifier que l'acheteur a bien reçu un code ;",
+    "au besoin, il peut le récupérer sur la page /merci de son retour de paiement (bouton « Renvoyer l'e-mail »).",
+  ].filter((line): line is string => line !== null);
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<"timeout">((resolve) => {
-      timer = setTimeout(() => resolve("timeout"), ALERT_TIMEOUT_MS);
-    });
-    try {
-      const outcome = await Promise.race([
-        sendInternalAlertEmail({ subject, text: lines.join("\n") }),
-        timeout,
-      ]);
-      if (outcome === "timeout" || outcome.error) {
-        console.error("purchase_alert_failed", { kind: params.kind, reason: outcome === "timeout" ? "timeout" : "provider_error" });
-        return false;
-      }
-      return true;
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  } catch {
-    console.error("purchase_alert_failed", { kind: params.kind, reason: "exception" });
-    return false;
-  }
+  return sendBoundedAlert({
+    logTag: `purchase_alert_failed:${params.kind}`,
+    subject,
+    text: lines.join("\n"),
+  });
+}
+
+/**
+ * Alerte interne à chaque nouvelle inscription payée au stage Bac blanc (2–3 janvier 2027).
+ * Ne lève jamais et ne dépasse pas ALERT_TIMEOUT_MS ; sujet sans donnée client.
+ */
+export async function alertStageRegistration(params: {
+  stripeSessionId: string;
+  studentFirstName: string | null;
+  customerEmail: string;
+  paidCount: number | null;
+  hasExistingTerminaleAccess: boolean;
+  timestamp: string;
+}): Promise<boolean> {
+  const shortId = truncateSessionId(params.stripeSessionId);
+  const subject = "[SprintMaths] Nouvelle inscription au stage du 2–3 janvier";
+  const firstName = safeFieldText(params.studentFirstName, 80) || "non renseigné";
+  const lines = [
+    "Nouvelle inscription au stage du 2–3 janvier",
+    "",
+    `Heure : ${safeFieldText(params.timestamp, 40)}`,
+    `Prénom de l'élève : ${firstName}`,
+    `Acheteur : ${safeFieldText(params.customerEmail, 120)}`,
+    params.paidCount !== null
+      ? `Inscrits payés connus : ${params.paidCount} / ${STAGE_MAX_STUDENTS}`
+      : null,
+    `Accès Pack Terminale : ${
+      params.hasExistingTerminaleAccess
+        ? "déjà actif (aucun nouveau code créé)"
+        : "code créé pour cet achat"
+    }`,
+    `Session Stripe (tronquée) : ${shortId}`,
+  ].filter((line): line is string => line !== null);
+
+  return sendBoundedAlert({
+    logTag: "stage_registration_alert_failed",
+    subject,
+    text: lines.join("\n"),
+    idempotencyKey: buildTeacherEmailIdempotencyKey("stage-alert", params.stripeSessionId),
+  });
 }

@@ -3,27 +3,43 @@ import {
   claimAccessCodeEmailDeliveryAttempt,
   createAccessCodeForEmail,
   findAccessCodeByStripeSessionId,
+  hasActiveAccessCodeForEmailAndOffer,
   markAccessCodeEmailFailed,
   markAccessCodeEmailSent,
   type ExistingAccessCode,
 } from "@/lib/accessCodes";
 import {
   buildAccessCodeEmailIdempotencyKey,
+  buildTeacherEmailIdempotencyKey,
   getAccessCodeEmailIdempotencyWindowIndex,
   sendAccessCodeEmail,
+  sendStageConfirmationEmail,
 } from "@/lib/email/resend";
 import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
-import { alertPurchaseIssue } from "@/lib/opsAlerts";
-import { getCustomerEmail, truncateSessionId } from "@/lib/stripeSession";
+import { alertPurchaseIssue, alertStageRegistration } from "@/lib/opsAlerts";
+import {
+  getCheckoutCustomFieldValue,
+  getCustomerEmail,
+  truncateSessionId,
+} from "@/lib/stripeSession";
 import { PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import { processRefundEvent, REFUND_EVENT_TYPES } from "@/lib/refunds";
-import type { OfferId } from "@/lib/serverOffers";
+import type { AnyOfferId, OfferId } from "@/lib/serverOffers";
 import { stripe } from "@/lib/stripe";
 import {
   getStripeOfferMode,
-  resolveOfferFromStripeSession,
-  type StripeOfferResult,
+  resolveWebhookOfferFromStripeSession,
+  type WebhookStripeOfferResult,
 } from "@/lib/stripeOffers";
+import { STAGE_OFFER_ID } from "@/lib/teacherOffers";
+import {
+  countPaidTeacherOrders,
+  findTeacherOrderByStripeSessionId,
+  markTeacherOrderConfirmationSent,
+  markTeacherOrderInternalAlertSent,
+  recordTeacherOrder,
+  type TeacherOrderRecord,
+} from "@/lib/teacherOrders";
 
 export const runtime = "nodejs";
 
@@ -96,7 +112,7 @@ function logServerFunnelEvent(event: string, params: Record<string, unknown>) {
 
 function getSafeOfferDiagnostic(
   session: Stripe.Checkout.Session,
-  reason: Extract<StripeOfferResult, { ok: false }>["reason"],
+  reason: Extract<WebhookStripeOfferResult, { ok: false }>["reason"],
   expectedMode: "live" | "test",
 ) {
   const firstPrice = session.line_items?.data?.[0]?.price;
@@ -175,7 +191,7 @@ function getSafeErrorLogDetails(error: unknown) {
 function buildBaseLogParams(
   event: Stripe.Event,
   session: Stripe.Checkout.Session,
-  offerId: OfferId | null,
+  offerId: AnyOfferId | null,
 ) {
   return {
     product: offerId ?? PACK_REVISION_EXPRESS_OFFER_ID,
@@ -207,7 +223,7 @@ async function safelyMarkEmailFailed(params: {
 
 async function alertEmailFailure(params: {
   stripeSessionId: string;
-  offerId: OfferId | null;
+  offerId: AnyOfferId | null;
   customerEmail: string | null;
   detail: string;
 }) {
@@ -537,6 +553,264 @@ async function handleExistingAccessCode(params: {
   });
 }
 
+async function handleStageCheckoutSession(params: {
+  event: Stripe.Event;
+  session: Stripe.Checkout.Session;
+  customerEmail: string;
+}) {
+  const { event, session, customerEmail } = params;
+  const studentFirstName = getCheckoutCustomFieldValue(
+    session,
+    /pr[eé]nom|eleve|élève|student/i,
+  );
+  const paymentIntentId = getPaymentIntentId(session);
+  const baseLogParams = buildBaseLogParams(event, session, STAGE_OFFER_ID);
+
+  const recorded = await recordTeacherOrder({
+    offerId: STAGE_OFFER_ID,
+    stripeSessionId: session.id,
+    stripePaymentIntentId: paymentIntentId,
+    customerEmail,
+    customFieldValue: studentFirstName,
+    amountTotal: session.amount_total,
+    currency: session.currency,
+  });
+
+  if (recorded.order?.status === "refunded") {
+    console.info("Stripe webhook ignored, stage order refunded:", {
+      sessionId: truncateSessionId(session.id),
+      orderId: recorded.order.id,
+    });
+    return Response.json({ received: true, ignored: true, reason: "order_refunded" });
+  }
+
+  const order: TeacherOrderRecord | null = recorded.order;
+  if (!recorded.alreadyExisted) {
+    logServerFunnelEvent("purchase", {
+      ...baseLogParams,
+      paymentStatus: session.payment_status,
+    });
+    await sendServerPurchaseToGa4({
+      event: {
+        livemode: Boolean(event.livemode && session.livemode),
+        created: event.created,
+      },
+      session,
+      offerId: STAGE_OFFER_ID,
+    });
+  }
+
+  // (a) Code d'accès au Pack Terminale inclus, sauf si l'e-mail a déjà un accès Terminale actif.
+  let accessCodeCreated = false;
+  let accessCodeEmailSent = false;
+  let hasExistingTerminaleAccess = false;
+  let accessCodeFailureResponse: Response | null = null;
+
+  const existingStageCode = await findAccessCodeByStripeSessionId(session.id);
+  if (existingStageCode) {
+    if (existingStageCode.status === "revoked") {
+      console.info("Stripe webhook ignored, stage access code revoked:", {
+        sessionId: truncateSessionId(session.id),
+        accessCodeId: existingStageCode.id,
+      });
+      return Response.json({ received: true, ignored: true, reason: "access_revoked" });
+    }
+    if (
+      existingStageCode.emailDeliveryStatus === "pending" ||
+      existingStageCode.emailDeliveryStatus === "failed"
+    ) {
+      const retryResponse = await handleExistingAccessCode({
+        existingCode: existingStageCode,
+        session,
+        event,
+      });
+      if (retryResponse.status !== 200) {
+        accessCodeFailureResponse = retryResponse;
+      } else {
+        accessCodeEmailSent = true;
+      }
+    }
+  } else {
+    hasExistingTerminaleAccess = await hasActiveAccessCodeForEmailAndOffer({
+      parentEmail: customerEmail,
+      offerId: PACK_REVISION_EXPRESS_OFFER_ID,
+      excludeStripeSessionId: session.id,
+    });
+
+    if (!hasExistingTerminaleAccess) {
+      const createdCode = await createAccessCodeForEmail({
+        parentEmail: customerEmail,
+        source: "stripe",
+        offerId: PACK_REVISION_EXPRESS_OFFER_ID,
+        stripeSessionId: session.id,
+        stripePaymentIntentId: paymentIntentId,
+        amountTotal: session.amount_total,
+        currency: session.currency,
+        emailDeliveryStatus: "pending",
+      });
+
+      if (createdCode.alreadyExisted) {
+        if (createdCode.status === "revoked") {
+          return Response.json({ received: true, ignored: true, reason: "access_revoked" });
+        }
+        if (
+          createdCode.emailDeliveryStatus === "pending" ||
+          createdCode.emailDeliveryStatus === "failed"
+        ) {
+          const retryResponse = await handleExistingAccessCode({
+            existingCode: createdCode,
+            session,
+            event,
+          });
+          if (retryResponse.status !== 200) {
+            accessCodeFailureResponse = retryResponse;
+          } else {
+            accessCodeEmailSent = true;
+          }
+        }
+      } else {
+        accessCodeCreated = true;
+        const terminaleLogParams = buildBaseLogParams(
+          event,
+          session,
+          PACK_REVISION_EXPRESS_OFFER_ID,
+        );
+        logServerFunnelEvent("access_code_created", {
+          ...terminaleLogParams,
+          accessCodeId: createdCode.id,
+          viaOffer: STAGE_OFFER_ID,
+        });
+        const deliverResponse = await deliverTrackedAccessCodeEmail({
+          customerEmail: createdCode.parentEmail || customerEmail,
+          accessCode: createdCode.code,
+          accessCodeId: createdCode.id,
+          offerId: PACK_REVISION_EXPRESS_OFFER_ID,
+          stripeSessionId: session.id,
+          baseLogParams: terminaleLogParams,
+          isFirstCreation: true,
+          createdAt: createdCode.createdAt,
+        });
+        if (deliverResponse.status !== 200) {
+          accessCodeFailureResponse = deliverResponse;
+        } else {
+          accessCodeEmailSent = true;
+        }
+      }
+    }
+  }
+
+  // (b) E-mail de confirmation du stage à l'acheteur.
+  let stageConfirmationSent = false;
+  let stageConfirmFailed = false;
+  if (!order?.confirmationEmailSentAt) {
+    try {
+      const emailResult = await sendStageConfirmationEmail({
+        to: customerEmail,
+        hasExistingTerminaleAccess,
+        idempotencyKey: buildTeacherEmailIdempotencyKey("stage-confirm", session.id),
+      });
+      if (emailResult.error || !emailResult.data?.id) {
+        stageConfirmFailed = true;
+        console.error("stage_confirmation_email_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          offerId: STAGE_OFFER_ID,
+          error: getSafeErrorLogDetails(emailResult.error ?? { name: "missing_email_id" }),
+        });
+        await alertEmailFailure({
+          stripeSessionId: session.id,
+          offerId: STAGE_OFFER_ID,
+          customerEmail,
+          detail: "Resend a refusé l'envoi de l'e-mail de confirmation du stage ; Stripe réessaiera.",
+        });
+      } else {
+        stageConfirmationSent = true;
+        if (order) {
+          try {
+            await markTeacherOrderConfirmationSent({
+              orderId: order.id,
+              providerEmailId: emailResult.data.id,
+            });
+          } catch (persistError) {
+            console.error("stage_confirmation_email_status_persist_failed", {
+              stripeSessionId: truncateSessionId(session.id),
+              orderId: order.id,
+              error: getSafeErrorLogDetails(persistError),
+            });
+          }
+        }
+        logServerFunnelEvent("stage_confirmation_email_sent", {
+          ...baseLogParams,
+          resendEmailId: emailResult.data.id,
+        });
+      }
+    } catch (error) {
+      stageConfirmFailed = true;
+      console.error("stage_confirmation_email_failed", {
+        stripeSessionId: truncateSessionId(session.id),
+        offerId: STAGE_OFFER_ID,
+        error: getSafeErrorLogDetails(error),
+      });
+      await alertEmailFailure({
+        stripeSessionId: session.id,
+        offerId: STAGE_OFFER_ID,
+        customerEmail,
+        detail: "Erreur réseau ou exception pendant l'envoi de la confirmation du stage ; Stripe réessaiera.",
+      });
+    }
+  }
+
+  // (c) Alerte interne à contact@sprintmaths.com.
+  if (!order?.internalAlertSentAt) {
+    const paidCount = recorded.tableAvailable
+      ? await countPaidTeacherOrders(STAGE_OFFER_ID)
+      : null;
+    const alerted = await alertStageRegistration({
+      stripeSessionId: session.id,
+      studentFirstName,
+      customerEmail,
+      paidCount,
+      hasExistingTerminaleAccess,
+      timestamp: getEventTimestamp(event),
+    });
+    if (alerted && order) {
+      try {
+        await markTeacherOrderInternalAlertSent({ orderId: order.id });
+      } catch (persistError) {
+        console.error("stage_internal_alert_status_persist_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          orderId: order.id,
+          error: getSafeErrorLogDetails(persistError),
+        });
+      }
+    }
+  }
+
+  if (stageConfirmFailed) {
+    return Response.json(
+      { error: "Stage confirmation email delivery failed", retryable: true },
+      { status: 503 },
+    );
+  }
+  if (accessCodeFailureResponse) {
+    return accessCodeFailureResponse;
+  }
+
+  return Response.json({
+    received: true,
+    offerId: STAGE_OFFER_ID,
+    accessCodeCreated,
+    accessCodeSkippedExisting: hasExistingTerminaleAccess,
+    accessCodeEmailSent,
+    stageConfirmationSent,
+    duplicate: Boolean(
+      recorded.alreadyExisted &&
+        !accessCodeCreated &&
+        !accessCodeEmailSent &&
+        !stageConfirmationSent,
+    ),
+  });
+}
+
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   if (!signature) {
@@ -586,7 +860,7 @@ export async function POST(request: Request) {
   }
 
   // Renseigné dès qu'un paiement réel est identifié : sert l'alerte du bloc catch.
-  let paidContext: { sessionId: string; offerId: OfferId | null } | null = null;
+  let paidContext: { sessionId: string; offerId: AnyOfferId | null } | null = null;
 
   try {
     const eventSession = event.data.object as Stripe.Checkout.Session;
@@ -606,13 +880,51 @@ export async function POST(request: Request) {
 
     paidContext = { sessionId: eventSession.id, offerId: null };
 
-    const existingCode = await findAccessCodeByStripeSessionId(eventSession.id);
-    if (existingCode) {
-      return handleExistingAccessCode({
-        existingCode,
-        session: eventSession,
-        event,
-      });
+    const existingTeacherOrder = await findTeacherOrderByStripeSessionId(eventSession.id);
+    if (existingTeacherOrder.order) {
+      if (existingTeacherOrder.order.status === "refunded") {
+        console.info("Stripe webhook ignored, teacher order refunded:", {
+          sessionId: truncateSessionId(eventSession.id),
+          orderId: existingTeacherOrder.order.id,
+          offerId: existingTeacherOrder.order.offerId,
+        });
+        return Response.json({ received: true, ignored: true, reason: "order_refunded" });
+      }
+      if (
+        existingTeacherOrder.order.confirmationEmailSentAt &&
+        existingTeacherOrder.order.internalAlertSentAt
+      ) {
+        if (existingTeacherOrder.order.offerId === STAGE_OFFER_ID) {
+          const stageCode = await findAccessCodeByStripeSessionId(eventSession.id);
+          if (
+            stageCode &&
+            stageCode.status !== "revoked" &&
+            (stageCode.emailDeliveryStatus === "pending" ||
+              stageCode.emailDeliveryStatus === "failed")
+          ) {
+            return handleExistingAccessCode({
+              existingCode: stageCode,
+              session: eventSession,
+              event,
+            });
+          }
+        }
+        console.info("Stripe webhook replay ignored, teacher order already processed:", {
+          sessionId: truncateSessionId(eventSession.id),
+          orderId: existingTeacherOrder.order.id,
+          offerId: existingTeacherOrder.order.offerId,
+        });
+        return Response.json({ received: true, duplicate: true });
+      }
+    } else {
+      const existingCode = await findAccessCodeByStripeSessionId(eventSession.id);
+      if (existingCode) {
+        return handleExistingAccessCode({
+          existingCode,
+          session: eventSession,
+          event,
+        });
+      }
     }
 
     // Preuve serveur autoritaire : récupérer la session et ses lignes via l'API Stripe.
@@ -628,9 +940,11 @@ export async function POST(request: Request) {
     }
 
     const offerMode = getStripeOfferMode(process.env);
-    const resolvedOffer = resolveOfferFromStripeSession(verifiedSession, offerMode, {
-      allowUnknownPaymentLink: true,
-    });
+    const resolvedOffer = resolveWebhookOfferFromStripeSession(
+      verifiedSession,
+      offerMode,
+      process.env,
+    );
     if (!resolvedOffer.ok) {
       const diagnostic = getSafeOfferDiagnostic(
         verifiedSession,
@@ -681,7 +995,7 @@ export async function POST(request: Request) {
 
     paidContext = { sessionId: eventSession.id, offerId: resolvedOffer.offerId };
 
-    if (resolvedOffer.viaUnknownPaymentLink) {
+    if (resolvedOffer.kind === "pack" && resolvedOffer.viaUnknownPaymentLink) {
       console.warn("stripe_webhook_unknown_payment_link", {
         offerId: resolvedOffer.offerId,
         paymentLinkId: resolvedOffer.paymentLinkId,
@@ -703,6 +1017,14 @@ export async function POST(request: Request) {
         detail: "Aucune adresse e-mail dans la session Stripe.",
       });
       return Response.json({ error: "Missing customer email" }, { status: 500 });
+    }
+
+    if (resolvedOffer.kind === "teacher") {
+      return handleStageCheckoutSession({
+        event,
+        session: verifiedSession,
+        customerEmail,
+      });
     }
 
     const paymentIntentId = getPaymentIntentId(verifiedSession);

@@ -24,7 +24,13 @@ export class Resend {
         }
 
         // Trace de TOUTES les tentatives (réussies ou non), pour vérifier les alertes internes.
-        (s.resendAttempts ??= []).push({ to: payload.to, subject: payload.subject, text: payload.text });
+        (s.resendAttempts ??= []).push({
+          to: payload.to,
+          replyTo: payload.replyTo,
+          subject: payload.subject,
+          text: payload.text,
+          idempotencyKey,
+        });
 
         if (s.emailsSendThrow && (!s.emailsSendThrowWhen || s.emailsSendThrowWhen(payload))) {
           const thrown =
