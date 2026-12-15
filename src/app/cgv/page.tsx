@@ -128,7 +128,7 @@ export default function CgvPage() {
         </p>
         <p>
           L’accès au {PACK_REVISION_EXPRESS_LABEL} est valable jusqu’à la fin
-          des épreuves du baccalauréat 2027. L’accès au {PACK_PREMIERE_LABEL}{" "}
+          des épreuves du baccalauréat 2027, soit jusqu’au 10 juillet 2027 inclus. L’accès au {PACK_PREMIERE_LABEL}{" "}
           est valable jusqu’à la fin de l’épreuve anticipée de mathématiques du{" "}
           {premiereExamDate}.
         </p>

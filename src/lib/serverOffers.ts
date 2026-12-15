@@ -47,7 +47,8 @@ export const OFFERS: Readonly<Record<OfferId, OfferConfig>> = {
     // les CGV ni dans le code : à FIXER par le Main (calendrier officiel : écrits de spécialité
     // du 16 au 18 juin 2027, puis Grand Oral et rattrapage). Tant que c'est null, rien ne coupe.
     // Exemple : Date.parse("2027-07-10T00:00:00+02:00") pour couper le 10 juillet 2027 à minuit (Paris).
-    accessEndsAtMs: null,
+    // Décision du fondateur du 15/12/2026 : fin d'accès le 11 juillet 2027 à 00:00 (Europe/Paris, UTC+2 en été).
+    accessEndsAtMs: Date.parse("2027-07-11T00:00:00+02:00"),
     // Associations relevées dans docs/produit/j123/stripe-lien-19eur.md.
     stripeLive: [
       {

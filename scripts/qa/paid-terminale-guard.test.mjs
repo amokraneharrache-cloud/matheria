@@ -296,13 +296,15 @@ const actions = await import("@/actions/beta");
 describe("échéance d'accès par offre (CGV)", () => {
   const END_PREMIERE = Date.parse("2027-06-22T00:00:00+02:00");
 
-  it("Première : ouvert toute la journée du 21 juin 2027, fermé dès minuit ; Terminale : aucune date tant que le Main n'en fixe pas", () => {
+  it("Première : ouvert toute la journée du 21 juin 2027, fermé dès minuit ; Terminale : ouvert jusqu'au 10 juillet 2027 inclus, fermé le 11 à minuit", () => {
     assert.equal(offers.OFFERS[PREMIERE].accessEndsAtMs, END_PREMIERE);
     assert.equal(offers.isOfferAccessEnded(PREMIERE, END_PREMIERE - 1), false);
     assert.equal(offers.isOfferAccessEnded(PREMIERE, Date.parse("2027-06-21T23:59:59+02:00")), false);
     assert.equal(offers.isOfferAccessEnded(PREMIERE, END_PREMIERE), true);
-    assert.equal(offers.OFFERS[TERMINALE].accessEndsAtMs, null);
-    assert.equal(offers.isOfferAccessEnded(TERMINALE, Date.parse("2040-01-01T00:00:00Z")), false);
+    const END_TERMINALE = Date.parse("2027-07-11T00:00:00+02:00");
+    assert.equal(offers.OFFERS[TERMINALE].accessEndsAtMs, END_TERMINALE);
+    assert.equal(offers.isOfferAccessEnded(TERMINALE, Date.parse("2027-07-10T23:59:59+02:00")), false);
+    assert.equal(offers.isOfferAccessEnded(TERMINALE, END_TERMINALE), true);
   });
 
   it("Première : la garde ferme l'espace à l'échéance, avec le motif offer_ended", async () => {

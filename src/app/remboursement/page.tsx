@@ -68,7 +68,8 @@ export default function RemboursementPage() {
         <p>
           Le prix public du {PACK_REVISION_EXPRESS_LABEL} est de{" "}
           {PACK_REVISION_EXPRESS_PRICE} € TTC, en paiement unique ; son accès
-          est valable jusqu’à la fin des épreuves du baccalauréat 2027. Le prix
+          est valable jusqu’à la fin des épreuves du baccalauréat 2027, soit
+          jusqu’au 10 juillet 2027 inclus. Le prix
           public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} € TTC, en
           paiement unique ; son accès est valable jusqu’à la fin de l’épreuve
           anticipée de mathématiques du {premiereExamDate}.
