@@ -20,6 +20,16 @@ import {
   LEGAL_ENTITY_SIREN,
   SITE_NAME,
 } from "@/lib/site";
+import {
+  COPIE_DELAY_LABEL,
+  COPIE_LABEL,
+  COPIE_MAX_PAGES,
+  COPIE_PRICE,
+  STAGE_DATES_LABEL,
+  STAGE_LABEL,
+  STAGE_MAX_STUDENTS,
+  STAGE_PRICE,
+} from "@/lib/teacherOffers";
 
 const pagePath = "/cgv";
 
@@ -50,8 +60,8 @@ export default function CgvPage() {
   return (
     <LegalPageLayout
       title="Conditions générales de vente"
-      description="Ces conditions générales de vente encadrent l’achat des packs numériques SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="13 décembre 2026"
+      description="Ces conditions générales de vente encadrent l’achat des packs numériques et des prestations avec un professeur SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
+      updatedAt="15 décembre 2026"
     >
       <LegalSection title="Vendeur">
         <p>
@@ -205,6 +215,40 @@ export default function CgvPage() {
           En cas de double paiement, d’erreur de paiement ou d’accès non reçu
           après paiement, l’acheteur est invité à contacter {CONTACT_EMAIL} avec
           l’adresse e-mail utilisée lors du paiement.
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Prestations avec un professeur">
+        <p>
+          En complément des packs numériques, SprintMaths propose deux
+          prestations en paiement unique, vendues séparément :
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>{STAGE_LABEL}</strong> ({STAGE_PRICE} € TTC) : stage en
+            visio et en direct animé par un professeur de mathématiques (
+            {STAGE_DATES_LABEL}, {STAGE_MAX_STUDENTS} élèves au maximum,{" "}
+            {PACK_REVISION_EXPRESS_LABEL} inclus). Le lien de visio et les
+            consignes sont envoyés par e-mail au plus tard la veille de la
+            première séance ; le stage a lieu aux dates annoncées et n’est pas
+            enregistré. Remboursement intégral sur simple demande à{" "}
+            {CONTACT_EMAIL} jusqu’au début de la première séance.
+          </li>
+          <li>
+            <strong>{COPIE_LABEL}</strong> ({COPIE_PRICE} € TTC par copie) :
+            correction et annotation par un professeur de mathématiques d’une
+            copie de mathématiques de Première ou Terminale ({COPIE_MAX_PAGES}{" "}
+            pages au plus, en photo ou en PDF avec son énoncé, envoyée par
+            e-mail), retournée par e-mail avec une note indicative et trois
+            priorités de travail. Délai : sous {COPIE_DELAY_LABEL} après
+            réception de la copie complète. Remboursement intégral sur simple
+            demande à {CONTACT_EMAIL} tant que la copie corrigée n’a pas été
+            envoyée.
+          </li>
+        </ul>
+        <p>
+          Ces conditions s’ajoutent au droit légal de rétractation lorsqu’il
+          s’applique.
         </p>
       </LegalSection>
 

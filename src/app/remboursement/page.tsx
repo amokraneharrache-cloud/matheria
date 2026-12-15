@@ -12,6 +12,16 @@ import {
   PACK_PREMIERE_PRICE,
 } from "@/lib/premiereOffer";
 import { absoluteUrl, CONTACT_EMAIL, SITE_NAME } from "@/lib/site";
+import {
+  COPIE_DELAY_LABEL,
+  COPIE_LABEL,
+  COPIE_MAX_PAGES,
+  COPIE_PRICE,
+  STAGE_DATES_LABEL,
+  STAGE_LABEL,
+  STAGE_MAX_STUDENTS,
+  STAGE_PRICE,
+} from "@/lib/teacherOffers";
 
 const pagePath = "/remboursement";
 const description = `Remboursement intégral sans condition sur simple demande pendant ${REFUND_WINDOW_DAYS} jours suivant l’achat d’un pack numérique SprintMaths (Terminale ou Première).`;
@@ -41,8 +51,8 @@ export default function RemboursementPage() {
   return (
     <LegalPageLayout
       title="Politique de remboursement"
-      description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat d’un pack numérique SprintMaths (Terminale ou Première)."
-      updatedAt="13 décembre 2026"
+      description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat d’un pack numérique ou d’une prestation avec un professeur SprintMaths."
+      updatedAt="15 décembre 2026"
     >
       <LegalSection
         title={`Remboursement sans condition pendant ${REFUND_WINDOW_DAYS} jours`}
@@ -80,6 +90,39 @@ export default function RemboursementPage() {
           {premiereOpen
             ? `Le ${PACK_PREMIERE_LABEL} est disponible à la vente.`
             : `Le ${PACK_PREMIERE_LABEL} est en ouverture prochaine : il ne peut pas encore être acheté.`}
+        </p>
+      </LegalSection>
+
+      <LegalSection title="Prestations avec un professeur">
+        <p>
+          SprintMaths propose deux prestations en paiement unique, vendues
+          séparément :
+        </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>
+            <strong>{STAGE_LABEL}</strong> ({STAGE_PRICE} € TTC) : stage en
+            visio et en direct animé par un professeur de mathématiques (
+            {STAGE_DATES_LABEL}, {STAGE_MAX_STUDENTS} élèves au maximum,{" "}
+            {PACK_REVISION_EXPRESS_LABEL} inclus). Le lien de visio et les
+            consignes sont envoyés par e-mail au plus tard la veille de la
+            première séance ; le stage a lieu aux dates annoncées. Remboursement
+            intégral sur simple demande à {CONTACT_EMAIL} jusqu’au début de la
+            première séance.
+          </li>
+          <li>
+            <strong>{COPIE_LABEL}</strong> ({COPIE_PRICE} € TTC par copie) :
+            correction et annotation d’une copie de mathématiques de Première ou
+            Terminale ({COPIE_MAX_PAGES} pages au plus, en photo ou en PDF avec
+            son énoncé, envoyée par e-mail), retournée par e-mail sous{" "}
+            {COPIE_DELAY_LABEL} après réception de la copie complète avec une
+            note indicative et trois priorités de travail. Remboursement
+            intégral sur simple demande à {CONTACT_EMAIL} tant que la copie
+            corrigée n’a pas été envoyée.
+          </li>
+        </ul>
+        <p>
+          Ces conditions s’ajoutent au droit légal de rétractation lorsqu’il
+          s’applique.
         </p>
       </LegalSection>
 

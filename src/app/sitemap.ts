@@ -8,8 +8,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const routeLastModified = new Map<string, Date>([
     ["/", new Date("2026-12-14T00:00:00.000Z")],
     ["/bac-maths-2027", new Date("2026-12-14T00:00:00.000Z")],
-    ["/stage-bac-blanc-maths-terminale", new Date("2026-12-14T00:00:00.000Z")],
-    ["/copie-corrigee-professeur-maths", new Date("2026-12-14T00:00:00.000Z")],
+    ["/stage-bac-blanc-maths-terminale", new Date("2026-12-15T00:00:00.000Z")],
+    ["/copie-corrigee-professeur-maths", new Date("2026-12-15T00:00:00.000Z")],
     ["/formules-bac-maths-terminale", new Date("2026-11-09T09:12:56.523Z")],
     ["/diagnostic", new Date("2026-08-30T00:00:00.000Z")],
     ["/redaction-bac-maths-terminale", new Date("2026-07-29T00:00:00.000Z")],
@@ -123,7 +123,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       route === "/politique-confidentialite"
         ? new Date("2026-12-14T00:00:00.000Z")
         : route === "/cgv" || route === "/remboursement"
-          ? new Date("2026-12-13T00:00:00.000Z")
+          ? new Date("2026-12-15T00:00:00.000Z")
           : new Date("2026-12-11T00:00:00.000Z"),
     changeFrequency: "yearly",
     priority: 0.3,
