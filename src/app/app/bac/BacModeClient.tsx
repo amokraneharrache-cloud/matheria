@@ -1,36 +1,24 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Clock, BarChart2, Play, FileText, Target } from "lucide-react";
-import type { ExamGoal } from "@/data/questions/types";
-import type { GuidedExerciseSummary, MockBacSubjectSummary } from "@/lib/terminaleAppTypes";
-import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
-
-type StudentProfile = {
-  examGoal: ExamGoal;
-};
+import type {
+  GuidedExerciseSummary,
+  MockBacSubjectSummary,
+  VerifiedStudentProfile,
+} from "@/lib/terminaleAppTypes";
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
 export function BacModeClient({
   exercises,
   subjects,
+  initialProfile,
 }: {
   exercises: GuidedExerciseSummary[];
   subjects: MockBacSubjectSummary[];
+  initialProfile?: VerifiedStudentProfile | null;
 }) {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) {
-      router.push("/merci");
-    }
-  }, [profile, router, storedProfile]);
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/bac" });
 
   if (!profile) return <div className="text-center mt-20 text-slate-500">Chargement du Mode Bac...</div>;
 

@@ -1,4 +1,4 @@
-import { requireTerminaleAppAccess } from "@/lib/paidAccess";
+import { requireTerminaleAppAccess, toVerifiedStudentProfile } from "@/lib/paidAccess";
 import { pickSessionQuestions } from "@/lib/terminaleContent.server";
 import { SessionClient } from "./SessionClient";
 
@@ -13,5 +13,10 @@ export default async function SessionPage({
   const access = await requireTerminaleAppAccess({ returnTo: "/app/session" });
   const { topic } = await searchParams;
   const questions = pickSessionQuestions(access.examGoal, typeof topic === "string" ? topic : null);
-  return <SessionClient questions={questions} />;
+  return (
+    <SessionClient
+      questions={questions}
+      initialProfile={toVerifiedStudentProfile(access)}
+    />
+  );
 }

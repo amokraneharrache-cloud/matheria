@@ -11,7 +11,7 @@ import {
   isAppSessionConfigured,
   setAppSessionCookie,
 } from "@/lib/appSession";
-import { isOfferSessionRequired } from "@/lib/paidAccess";
+import { checkTerminaleAppAccess, isOfferSessionRequired } from "@/lib/paidAccess";
 import { isOfferAccessEnded, isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { getSupabaseAdmin, isLocalDevRuntime } from "@/lib/supabaseAdmin";
 
@@ -925,7 +925,7 @@ const UUID_PATTERN =
 
 type PracticeSessionPayload = {
   betaAccessId: string;
-  parentEmail: string;
+  parentEmail: string | null;
   score: number;
   totalQuestions: number;
   topics: string[];
@@ -950,13 +950,16 @@ function parsePracticeSessionPayload(
     return null;
   }
 
-  if (typeof parentEmail !== "string") {
-    return null;
-  }
-
-  const email = normalizeEmail(parentEmail);
-  if (!email || email.length > EMAIL_MAX_LENGTH || !email.includes("@")) {
-    return null;
+  let email: string | null = null;
+  if (parentEmail !== undefined && parentEmail !== null && parentEmail !== "") {
+    if (typeof parentEmail !== "string") {
+      return null;
+    }
+    const normalized = normalizeEmail(parentEmail);
+    if (!normalized || normalized.length > EMAIL_MAX_LENGTH || !normalized.includes("@")) {
+      return null;
+    }
+    email = normalized;
   }
 
   if (
@@ -1017,7 +1020,7 @@ function parsePracticeSessionPayload(
 
 export async function savePracticeSession(data: {
   betaAccessId: string;
-  parentEmail: string;
+  parentEmail?: string;
   studentPseudo: string;
   examGoal: string;
   score: number;
@@ -1041,8 +1044,20 @@ export async function savePracticeSession(data: {
       return { success: false };
     }
 
-    // L'espace doit exister et appartenir à l'email parent fourni. Pseudo et
-    // objectif sont repris du serveur, jamais du navigateur.
+    // Quand `parentEmail` n'est pas fourni (localStorage vidé malgré un cookie de session valide),
+    // on authentifie l'appel via la session signée côté serveur.
+    if (!payload.parentEmail) {
+      const sessionCheck = await checkTerminaleAppAccess();
+      if (
+        !sessionCheck.allowed ||
+        sessionCheck.access.betaAccessId.trim().toLowerCase() !== payload.betaAccessId
+      ) {
+        return { success: false };
+      }
+    }
+
+    // L'espace doit exister et appartenir à l'email parent fourni (ou à la session vérifiée ci-dessus).
+    // Pseudo et objectif sont repris du serveur, jamais du navigateur.
     const { data: access, error: accessError } = await supabaseAdmin
       .from("beta_access")
       .select("id, parent_email, student_pseudo, exam_goal, access_code")
@@ -1057,11 +1072,15 @@ export async function savePracticeSession(data: {
       return { success: false };
     }
 
-    if (
-      !access ||
-      typeof access.parent_email !== "string" ||
-      normalizeEmail(access.parent_email) !== payload.parentEmail
-    ) {
+    if (!access || typeof access.parent_email !== "string") {
+      return { success: false };
+    }
+
+    const authoritativeParentEmail = normalizeEmail(access.parent_email);
+    if (!authoritativeParentEmail) {
+      return { success: false };
+    }
+    if (payload.parentEmail && authoritativeParentEmail !== payload.parentEmail) {
       return { success: false };
     }
 
@@ -1124,7 +1143,7 @@ export async function savePracticeSession(data: {
     const { error } = await supabaseAdmin.from("practice_sessions").insert([
       {
         beta_access_id: access.id,
-        parent_email: payload.parentEmail,
+        parent_email: authoritativeParentEmail,
         student_pseudo: access.student_pseudo,
         exam_goal: authoritativeExamGoal,
         score: payload.score,

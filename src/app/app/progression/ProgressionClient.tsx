@@ -1,17 +1,13 @@
 "use client";
 
 import type { SVGProps } from "react";
-import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowLeft, Target, Trophy, Flame, PlayCircle, Award } from "lucide-react";
 import { getAvailableTopics } from "@/data/topicCatalog";
-import type { ExamGoal } from "@/data/questions/types";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
 import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
-
-type StudentProfile = {
-  examGoal: ExamGoal;
-};
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
 type SessionHistory = {
   date: string;
@@ -39,21 +35,14 @@ type BacMockExamStats = {
   averageScore: number;
 };
 
-export function ProgressionClient() {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
+export function ProgressionClient({
+  initialProfile,
+}: {
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/progression" });
   const storedHistory = useStorageItemValue("sessionHistory");
   const storedBacMockHistory = useStorageItemValue("bacMockExamHistory");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) {
-      router.push("/merci");
-    }
-  }, [profile, router, storedProfile]);
 
   const { bacMockStats, history, stats, topicStats } = useMemo(() => {
     const fullHistory = parseStoredJson<SessionHistory[]>(storedHistory);

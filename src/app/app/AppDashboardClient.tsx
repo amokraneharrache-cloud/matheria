@@ -1,18 +1,13 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import Link from "next/link";
 import { Play, BookOpen, LineChart, Target, CalendarCheck, Lightbulb } from "lucide-react";
 import { getAvailableTopics } from "@/data/topicCatalog";
 import type { ExamGoal } from "@/data/questions/types";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
 import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
-
-type StudentProfile = {
-  studentPseudo: string;
-  examGoal: ExamGoal;
-  currentLevel: string;
-};
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
 type SessionHistory = {
   examGoal: ExamGoal;
@@ -38,14 +33,13 @@ function getWeakestTopic(examGoal: ExamGoal, history: SessionHistory[]): string 
   return weakest ? (weakest as { label: string; avg: number }).label : null;
 }
 
-export function AppDashboardClient() {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
+export function AppDashboardClient({
+  initialProfile,
+}: {
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app" });
   const storedHistory = useStorageItemValue("sessionHistory");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
   const history = useMemo(
     () => {
       const parsed = parseStoredJson<SessionHistory[]>(storedHistory);
@@ -53,12 +47,6 @@ export function AppDashboardClient() {
     },
     [storedHistory],
   );
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) {
-      router.push("/merci");
-    }
-  }, [profile, router, storedProfile]);
 
   const { nextStepMessage, stats, topicsCount } = useMemo(() => {
     if (!profile) {

@@ -320,6 +320,7 @@ describe("analyse statique : frontière gratuit / payant", () => {
 // ---------------------------------------------------------------------------
 const offers = await import("@/lib/serverOffers");
 const actions = await import("@/actions/beta");
+const studentProfile = await import("@/lib/studentProfile");
 
 describe("échéance d'accès par offre (CGV)", () => {
   const END_PREMIERE = Date.parse("2027-06-22T00:00:00+02:00");
@@ -379,5 +380,129 @@ describe("échéance d'accès par offre (CGV)", () => {
     } finally {
       offers.OFFERS[TERMINALE].accessEndsAtMs = original;
     }
+  });
+});
+
+describe("profil vérifié côté serveur dans /app et repli vers /connexion (jamais /merci)", () => {
+  const appFiles = walk(APP_DIR).filter((file) => /\.(tsx|ts)$/.test(file));
+  const rel = (file) => relative(APP_DIR, file);
+
+  it("resolveStudentProfile : profil serveur prioritaire même si localStorage est vide ou corrompu", () => {
+    const serverProfile = {
+      betaAccessId: "11111111-1111-4111-8111-111111111111",
+      studentPseudo: "Léa",
+      examGoal: "terminale",
+      currentLevel: "medium",
+    };
+
+    for (const stored of [undefined, null, "", "{corrompu"]) {
+      assert.deepEqual(
+        studentProfile.resolveStudentProfile({ serverProfile, storedProfileJson: stored }),
+        serverProfile,
+      );
+    }
+
+    // Un objectif falsifié dans localStorage ne peut jamais écraser le profil vérifié côté serveur.
+    const resolved = studentProfile.resolveStudentProfile({
+      serverProfile,
+      storedProfileJson: JSON.stringify({
+        betaAccessId: serverProfile.betaAccessId,
+        studentPseudo: "Faux",
+        examGoal: "brevet",
+        parentEmail: "parent@example.test",
+      }),
+    });
+    assert.equal(resolved.examGoal, "terminale");
+    assert.equal(resolved.studentPseudo, "Léa");
+    assert.equal(resolved.parentEmail, "parent@example.test");
+
+    // Sans profil serveur ni localStorage : null → redirection vers /connexion?next=…
+    assert.equal(
+      studentProfile.resolveStudentProfile({ serverProfile: null, storedProfileJson: null }),
+      null,
+    );
+    assert.equal(
+      studentProfile.getMissingProfileRedirectUrl("/app/plan"),
+      `/connexion?next=%2Fapp%2Fplan&pack=${TERMINALE}&reason=missing_session`,
+    );
+    assert.equal(studentProfile.getMissingProfileRedirectUrl("/app").includes("/merci"), false);
+  });
+
+  it("savePracticeSession fonctionne avec le cookie de session seul quand localStorage (parentEmail) manque, et refuse sinon", async () => {
+    const owner = seed({ offerId: TERMINALE, examGoal: "terminale", email: "cookie.only@example.test" });
+    signIn(owner);
+
+    const saved = await actions.savePracticeSession({
+      betaAccessId: owner.betaId,
+      studentPseudo: "Léa",
+      examGoal: "terminale",
+      score: 4,
+      totalQuestions: 5,
+      topics: ["suites"],
+    });
+    assert.deepEqual(saved, { success: true });
+    assert.equal(db().practiceSessions.length, 1);
+    assert.equal(db().practiceSessions[0].parent_email, "cookie.only@example.test");
+    assert.equal(db().practiceSessions[0].beta_access_id, owner.betaId);
+
+    // Un autre espace (betaAccessId différent de la session) est refusé.
+    const other = seed({ offerId: TERMINALE, email: "autre@example.test" });
+    const crossSpace = await actions.savePracticeSession({
+      betaAccessId: other.betaId,
+      studentPseudo: "Léa",
+      examGoal: "terminale",
+      score: 4,
+      totalQuestions: 5,
+      topics: ["suites"],
+    });
+    assert.deepEqual(crossSpace, { success: false });
+
+    // Sans cookie et sans parentEmail : refusé.
+    resetJar();
+    const unauth = await actions.savePracticeSession({
+      betaAccessId: owner.betaId,
+      studentPseudo: "Léa",
+      examGoal: "terminale",
+      score: 4,
+      totalQuestions: 5,
+      topics: ["suites"],
+    });
+    assert.deepEqual(unauth, { success: false });
+  });
+
+  it("aucun composant de /app ne renvoie vers /merci et les pages transmettent initialProfile", () => {
+    for (const file of appFiles) {
+      const source = readFileSync(file, "utf8");
+      assert.equal(
+        source.includes("/merci"),
+        false,
+        `${rel(file)} ne doit jamais renvoyer vers /merci`,
+      );
+    }
+
+    const pagesWithProfile = [
+      "page.tsx",
+      "plan/page.tsx",
+      "programme/page.tsx",
+      "chapitres/page.tsx",
+      "progression/page.tsx",
+      "session/page.tsx",
+      "bac/page.tsx",
+      "bac/[exerciseId]/page.tsx",
+      "bac/sujet/page.tsx",
+      "methodes/page.tsx",
+    ];
+    for (const pagePath of pagesWithProfile) {
+      const source = readFileSync(join(APP_DIR, pagePath), "utf8");
+      assert.ok(
+        source.includes("toVerifiedStudentProfile("),
+        `${pagePath} doit passer initialProfile vérifié côté serveur`,
+      );
+    }
+
+    const hookSource = readFileSync(join(SRC_DIR, "lib/useVerifiedStudentProfile.ts"), "utf8");
+    const hookCodeOnly = hookSource.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+    assert.ok(hookCodeOnly.includes("getMissingProfileRedirectUrl("));
+    assert.equal(hookCodeOnly.includes("/merci"), false);
   });
 });

@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Clock, AlertTriangle, CheckCircle2, PlayCircle, BookOpen, Sparkles, Target } from "lucide-react";
 import type { PlanDuration, RevisionPlan, RevisionTask } from "@/data/revisionPlans";
 import { getAvailableTopics } from "@/data/topicCatalog";
 import type { ExamGoal } from "@/data/questions/types";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
 import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 import { setStorageItem } from "@/lib/storageKeys";
 import { trackEvent } from "@/lib/tracking";
 import { buildNextTestPlan, getDefaultNextTestDateIso, getNextTestDaysLeft, type NextTestPlanConfig } from "@/lib/nextTestPlan";
@@ -22,10 +23,6 @@ function readNextTestConfig(value: string | null | undefined, examGoal?: ExamGoa
 }
 
 type TopicScore = { topic: string; label: string; avg: number; status: "weak" | "ok" | "mastered" };
-
-type StudentProfile = {
-  examGoal: ExamGoal;
-};
 
 type SessionHistory = {
   examGoal: ExamGoal;
@@ -54,15 +51,16 @@ export type PlansByDuration = Partial<Record<PlanDuration, RevisionPlan>>;
 
 // `plans` est chargé côté serveur après vérification du droit d'accès : les plans de révision
 // ne font jamais partie du JavaScript public.
-export function PlanClient({ plans }: { plans: PlansByDuration }) {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
+export function PlanClient({
+  plans,
+  initialProfile,
+}: {
+  plans: PlansByDuration;
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/plan" });
   const storedHistory = useStorageItemValue("sessionHistory");
   const storedNextTestConfig = useStorageItemValue("nextTestPlanConfig");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
   const history = useMemo(
     () => {
       const parsed = parseStoredJson<SessionHistory[]>(storedHistory);
@@ -73,10 +71,6 @@ export function PlanClient({ plans }: { plans: PlansByDuration }) {
   const [selectedMode, setSelectedMode] = useState<PlanMode | null>(null);
   const nextTestConfig = readNextTestConfig(storedNextTestConfig, profile?.examGoal);
   const duration = selectedMode ?? (profile?.examGoal === "terminale" && nextTestConfig ? "next-test" : "7-days");
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) { router.push("/merci"); }
-  }, [profile, router, storedProfile]);
 
   const plan: RevisionPlan | null = profile && duration !== "next-test" ? plans[duration] || null : null;
   const topicScores = profile ? computeTopicScores(profile.examGoal, history) : [];

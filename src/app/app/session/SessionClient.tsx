@@ -1,20 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, Suspense } from "react";
+import { useRef, useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import type { ExamGoal, Question } from "@/data/questions/types";
 import { savePracticeSession } from "@/actions/beta";
 import { getStorageItem, setStorageItem } from "@/lib/storageKeys";
-import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
+import { parseStoredJson } from "@/lib/useStorageItemValue";
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 import { trackEvent } from "@/lib/tracking";
 import { CheckCircle2, XCircle, ArrowRight } from "lucide-react";
-
-type StudentProfile = {
-  betaAccessId: string;
-  parentEmail: string;
-  studentPseudo: string;
-  examGoal: ExamGoal;
-};
 
 type SessionResult = {
   date: string;
@@ -36,13 +31,15 @@ function storeResult(result: SessionResult) {
   return getStorageItem("lastSessionResult") === serialized;
 }
 
-function SessionContent({ questions }: { questions: Question[] }) {
+function SessionContent({
+  questions,
+  initialProfile,
+}: {
+  questions: Question[];
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
   const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/session" });
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
@@ -52,12 +49,6 @@ function SessionContent({ questions }: { questions: Question[] }) {
   const [completedSession, setCompletedSession] = useState<CompletedSession | null>(null);
   const completionStarted = useRef(false);
   const answeredQuestion = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) {
-      router.push("/merci");
-    }
-  }, [profile, router, storedProfile]);
 
   // Les 5 questions sont tirées par le serveur, après vérification du droit d'accès.
   const sessionQuestions = questions;
@@ -289,10 +280,16 @@ function SessionContent({ questions }: { questions: Question[] }) {
   );
 }
 
-export function SessionClient({ questions }: { questions: Question[] }) {
+export function SessionClient({
+  questions,
+  initialProfile,
+}: {
+  questions: Question[];
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
   return (
     <Suspense fallback={<div className="text-center mt-20 text-slate-500">Chargement...</div>}>
-      <SessionContent questions={questions} />
+      <SessionContent questions={questions} initialProfile={initialProfile} />
     </Suspense>
   );
 }

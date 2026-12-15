@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { requireTerminaleAppAccess } from "@/lib/paidAccess";
+import { requireTerminaleAppAccess, toVerifiedStudentProfile } from "@/lib/paidAccess";
 import { getTerminaleExercise } from "@/lib/terminaleContent.server";
 import { GuidedExerciseClient } from "./GuidedExerciseClient";
 
@@ -17,5 +17,10 @@ export default async function GuidedExercisePage({
   if (!exercise) {
     notFound();
   }
-  return <GuidedExerciseClient exercise={exercise} />;
+  return (
+    <GuidedExerciseClient
+      exercise={exercise}
+      initialProfile={toVerifiedStudentProfile(access)}
+    />
+  );
 }

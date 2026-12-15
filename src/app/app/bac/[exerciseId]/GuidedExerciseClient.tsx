@@ -1,32 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2, XCircle, ChevronRight, RefreshCw, BookOpen, Target, FileText } from "lucide-react";
 import type { GuidedExercise } from "@/data/guidedExercises";
 import { getStorageItem, setStorageItem } from "@/lib/storageKeys";
-import { useStorageItemValue } from "@/lib/useStorageItemValue";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
 // L'exercice (étapes, réponses, corrections) est chargé côté serveur par la page, après
 // vérification du droit d'accès : il n'est jamais dans le JavaScript public.
-export function GuidedExerciseClient({ exercise }: { exercise: GuidedExercise }) {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
+export function GuidedExerciseClient({
+  exercise,
+  initialProfile,
+}: {
+  exercise: GuidedExercise;
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
+  const profile = useVerifiedStudentProfile({
+    initialProfile,
+    returnTo: `/app/bac/${exercise.id}`,
+  });
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState(false);
   const [score, setScore] = useState(0);
   const [isFinished, setIsFinished] = useState(false);
-
-  useEffect(() => {
-    if (storedProfile === undefined) {
-      return;
-    }
-    if (storedProfile === null) {
-      router.push("/merci");
-    }
-  }, [router, storedProfile]);
 
   const handleOptionClick = (index: number) => {
     if (isAnswered) return;
@@ -82,8 +81,7 @@ export function GuidedExerciseClient({ exercise }: { exercise: GuidedExercise })
     setIsFinished(false);
   };
 
-  if (storedProfile === undefined) return <div className="text-center mt-20 text-slate-500">Chargement de l&apos;exercice...</div>;
-  if (storedProfile === null) return <div className="text-center mt-20 text-slate-500">Chargement de l&apos;exercice...</div>;
+  if (!profile) return <div className="text-center mt-20 text-slate-500">Chargement de l&apos;exercice...</div>;
   if (!exercise) return null;
 
   if (isFinished) {

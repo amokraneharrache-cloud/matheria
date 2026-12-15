@@ -1,8 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
   ArrowLeft,
   BookOpen,
@@ -13,12 +12,9 @@ import {
   XCircle,
 } from "lucide-react";
 import type { GuidedExercise } from "@/data/guidedExercises";
-import type { MockBacSubjectSummary } from "@/lib/terminaleAppTypes";
+import type { MockBacSubjectSummary, VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
 import { getStorageItem, setStorageItem } from "@/lib/storageKeys";
-
-type StudentProfile = {
-  examGoal?: string;
-};
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
 type Answers = Record<string, number>;
 
@@ -68,33 +64,17 @@ function formatScore(value: number) {
 export function BacMockExamClient({
   subject,
   exercises,
+  initialProfile,
 }: {
   subject: MockBacSubjectSummary;
   exercises: GuidedExercise[];
+  initialProfile?: VerifiedStudentProfile | null;
 }) {
-  const router = useRouter();
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/bac/sujet" });
   const totalSteps = exercises.reduce((total, exercise) => total + exercise.steps.length, 0);
 
-  const [profile, setProfile] = useState<StudentProfile | null>(null);
-  const [loading, setLoading] = useState(true);
   const [answers, setAnswers] = useState<Answers>({});
   const [result, setResult] = useState<ExamResult | null>(null);
-
-  useEffect(() => {
-    const storedProfile = getStorageItem("studentProfile");
-    if (!storedProfile) {
-      router.push("/merci");
-      return;
-    }
-
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setProfile(JSON.parse(storedProfile));
-      setLoading(false);
-    } catch {
-      router.push("/merci");
-    }
-  }, [router]);
 
   const answeredSteps = Object.keys(answers).length;
   const isComplete = answeredSteps === totalSteps;
@@ -178,7 +158,7 @@ export function BacMockExamClient({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  if (loading) {
+  if (!profile) {
     return <div className="text-center mt-20 text-slate-500">Chargement du sujet type bac...</div>;
   }
 

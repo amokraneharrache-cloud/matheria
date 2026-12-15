@@ -1,17 +1,14 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useMemo } from "react";
 import Link from "next/link";
 import { BookOpen, ArrowLeft, Target, PlayCircle } from "lucide-react";
 import { getAvailableTopics } from "@/data/topicCatalog";
 import type { ExamGoal } from "@/data/questions/types";
 import { getProgram } from "@/data/programs";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
 import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
-
-type StudentProfile = {
-  examGoal: ExamGoal;
-};
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
 type SessionHistory = {
   examGoal: ExamGoal;
@@ -20,20 +17,13 @@ type SessionHistory = {
   topics: string[];
 };
 
-export function ChapitresClient() {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
+export function ChapitresClient({
+  initialProfile,
+}: {
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/chapitres" });
   const storedHistory = useStorageItemValue("sessionHistory");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) {
-      router.push("/merci");
-    }
-  }, [profile, router, storedProfile]);
 
   const goalLabel = profile
     ? profile.examGoal === "brevet"

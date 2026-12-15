@@ -1,4 +1,4 @@
-import { requireTerminaleAppAccess } from "@/lib/paidAccess";
+import { requireTerminaleAppAccess, toVerifiedStudentProfile } from "@/lib/paidAccess";
 import { listMockBacSubjectSummaries, listTerminaleExerciseSummaries } from "@/lib/terminaleContent.server";
 import { BacModeClient } from "./BacModeClient";
 
@@ -12,6 +12,7 @@ export default async function BacModePage() {
     <BacModeClient
       exercises={isTerminale ? listTerminaleExerciseSummaries() : []}
       subjects={isTerminale ? listMockBacSubjectSummaries() : []}
+      initialProfile={toVerifiedStudentProfile(access)}
     />
   );
 }

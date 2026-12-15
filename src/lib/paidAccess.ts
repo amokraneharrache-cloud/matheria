@@ -18,6 +18,7 @@ import {
 } from "@/lib/appSession";
 import { isOfferAccessEnded, isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
 
 export { PACK_PREMIERE_OFFER_ID, PACK_TERMINALE_OFFER_ID };
 
@@ -61,6 +62,15 @@ export type VerifiedAppAccess = {
   readonly studentPseudo: string;
   readonly currentLevel: string;
 };
+
+export function toVerifiedStudentProfile(access: VerifiedAppAccess): VerifiedStudentProfile {
+  return {
+    betaAccessId: access.betaAccessId,
+    studentPseudo: access.studentPseudo,
+    examGoal: access.examGoal,
+    currentLevel: access.currentLevel,
+  };
+}
 
 export type AppAccessCheckResult =
   | { readonly allowed: true; readonly access: VerifiedAppAccess }

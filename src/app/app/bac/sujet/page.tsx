@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { sharedNoindexRobots } from "@/lib/site";
-import { requireTerminaleAppAccess } from "@/lib/paidAccess";
+import { requireTerminaleAppAccess, toVerifiedStudentProfile } from "@/lib/paidAccess";
 import { getMockBacSubjectWithExercises } from "@/lib/terminaleContent.server";
 import { BacMockExamClient } from "./BacMockExamClient";
 
@@ -35,6 +35,7 @@ export default async function BacMockExamPage({
         estimatedMinutes: subject.estimatedMinutes,
       }}
       exercises={exercises}
+      initialProfile={toVerifiedStudentProfile(access)}
     />
   );
 }

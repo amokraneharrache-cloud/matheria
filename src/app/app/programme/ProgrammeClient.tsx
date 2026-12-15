@@ -1,30 +1,18 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, Target, CalendarCheck } from "lucide-react";
-import { getProgram, Program, ProgramGoal } from "@/data/programs";
-import { parseStoredJson, useStorageItemValue } from "@/lib/useStorageItemValue";
+import { getProgram, Program } from "@/data/programs";
+import type { VerifiedStudentProfile } from "@/lib/terminaleAppTypes";
+import { useVerifiedStudentProfile } from "@/lib/useVerifiedStudentProfile";
 
-type StudentProfile = {
-  examGoal: ProgramGoal;
-};
-
-export function ProgrammeClient() {
-  const router = useRouter();
-  const storedProfile = useStorageItemValue("studentProfile");
-  const profile = useMemo(
-    () => parseStoredJson<StudentProfile>(storedProfile),
-    [storedProfile],
-  );
+export function ProgrammeClient({
+  initialProfile,
+}: {
+  initialProfile?: VerifiedStudentProfile | null;
+}) {
+  const profile = useVerifiedStudentProfile({ initialProfile, returnTo: "/app/programme" });
   const program: Program | null = profile ? getProgram(profile.examGoal) || null : null;
-
-  useEffect(() => {
-    if (storedProfile !== undefined && !profile) {
-      router.push("/merci");
-    }
-  }, [profile, router, storedProfile]);
 
   if (!profile) return <div className="text-center mt-20 text-slate-500">Chargement du programme...</div>;
 
