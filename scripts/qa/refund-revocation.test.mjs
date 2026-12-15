@@ -105,6 +105,17 @@ function completedEvent(sessionObj) {
   return signedEvent("checkout.session.completed", object);
 }
 
+// Comme l'API Stripe réelle : `line_items` ne s'étend pas sur `list` (HTTP 400), et une liste n'en porte pas.
+function refuseRealApiListExpand(params) {
+  if ((params?.expand ?? []).some((path) => /line_items/.test(path))) {
+    throw new Error("This property cannot be expanded (data.line_items).");
+  }
+}
+function withoutLineItems(session) {
+  const { line_items: _omitted, ...rest } = session;
+  return rest;
+}
+
 // Stripe simulé : charges, intentions de paiement, sessions (retrieve + list).
 function mockStripe(t, { charges = [], sessions = [] } = {}) {
   const chargeById = new Map(charges.map((entry) => [entry.id, entry]));
@@ -121,7 +132,8 @@ function mockStripe(t, { charges = [], sessions = [] } = {}) {
   });
   const list = t.mock.method(stripe.checkout.sessions, "list", async (params) => {
     calls.list += 1;
-    return { data: sessions.filter((entry) => entry.payment_intent === params.payment_intent).slice(0, 1) };
+    refuseRealApiListExpand(params);
+    return { data: sessions.filter((entry) => entry.payment_intent === params.payment_intent).slice(0, 1).map(withoutLineItems) };
   });
   return { calls, list, chargeById };
 }
@@ -238,7 +250,8 @@ test("5. course : le code est créé entre la recherche et la pierre tombale →
     const session = checkout("cs_live_RefundRace0001", TERMINALE, { pi: "pi_RACE1" });
     mockStripe(t, { charges: [charge("ch_RACE1", "pi_RACE1")], sessions: [session] });
     // La liste des sessions est lue APRÈS la recherche par paiement : on y insère le code d'achat.
-    t.mock.method(stripe.checkout.sessions, "list", async () => {
+    t.mock.method(stripe.checkout.sessions, "list", async (params) => {
+      refuseRealApiListExpand(params);
       await accessCodes.createAccessCodeForEmail({
         parentEmail: "acheteur.qa@sprintmaths.test",
         source: "stripe",
@@ -247,7 +260,7 @@ test("5. course : le code est créé entre la recherche et la pierre tombale →
         stripePaymentIntentId: "pi_RACE1",
         emailDeliveryStatus: "pending",
       });
-      return { data: [session] };
+      return { data: [withoutLineItems(session)] };
     });
     const response = await POST(signedEvent("charge.refunded", charge("ch_RACE1", "pi_RACE1")));
     assert.equal(response.status, 200);
@@ -269,6 +282,31 @@ test("6. paiement d'un article inconnu ou sans session : ignoré, aucune pierre 
 
     const forged = await POST(signedEvent("charge.refunded", charge("ch_OTHER", "pi_OTHER"), { tamper: true }));
     assert.equal(forged.status, 400);
+  });
+});
+
+test("6b. remboursement d'une autre activité du compte (liste sans expansion) : acquitté 200, rien créé ni révoqué ; l'API refusant `expand` sur list n'est jamais appelée avec", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    const known = checkout("cs_live_Known0000001", TERMINALE, { pi: "pi_KNOWN" });
+    const foreign = checkout("cs_live_Foreign00002", TERMINALE, { pi: "pi_FOREIGN2", overrides: { line_items: { has_more: false, data: [{ quantity: 1, price: { id: "price_other", product: "prod_other" } }] }, payment_link: "plink_other" } });
+    const { list } = mockStripe(t, { charges: [charge("ch_FOREIGN2", "pi_FOREIGN2"), charge("ch_KNOWN", "pi_KNOWN")], sessions: [known, foreign] });
+    store().accessCodes.push({ id: "ac_known", code: "MATH-KNWN", status: "used", source: "stripe", offer_id: TERMINALE, stripe_payment_intent_id: "pi_KNOWN", stripe_session_id: known.id, email_delivery_status: null });
+
+    const response = await POST(signedEvent("charge.refunded", charge("ch_FOREIGN2", "pi_FOREIGN2")));
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { received: true, ignored: true, reason: "not_a_known_offer" });
+    assert.equal(list.mock.calls.length, 1);
+    assert.equal(list.mock.calls[0].arguments[0].expand, undefined, "list sans expand");
+    assert.equal(store().accessCodes.length, 1, "aucune pierre tombale");
+    assert.equal(store().accessCodes[0].status, "used", "le code d'une autre vente n'est pas touché");
+
+    // Remboursement d'une offre connue arrivé avant le code : la pierre tombale se pose bien avec l'API réaliste.
+    const first = checkout("cs_live_KnownFirst001", PREMIERE, { pi: "pi_KFIRST" });
+    mockStripe(t, { charges: [charge("ch_KFIRST", "pi_KFIRST")], sessions: [first] });
+    const tomb = await POST(signedEvent("charge.refunded", charge("ch_KFIRST", "pi_KFIRST")));
+    assert.equal(tomb.status, 200);
+    assert.equal(store().accessCodes.find((row) => row.stripe_session_id === first.id)?.status, "revoked");
   });
 });
 

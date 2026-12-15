@@ -90,15 +90,19 @@ export async function processRefundEvent(event: Stripe.Event): Promise<RefundOut
   }
 
   // Aucun code encore : on retrouve la session payée pour savoir si c'est une de nos offres.
+  // `line_items` ne s'étend que sur `retrieve` (l'API Stripe réelle refuse `data.line_items` sur `list`) :
+  // on liste sans `expand`, puis on relit la session trouvée avec ses lignes.
+  // Un remboursement qui ne concerne aucune de nos offres est acquitté (ignoré) : seule une vraie erreur
+  // de l'API (réseau, 5xx) remonte, pour que Stripe réessaie.
   const sessions = await stripe.checkout.sessions.list({
     payment_intent: paymentIntentId,
     limit: 1,
-    expand: ["data.line_items"],
   });
-  const session = sessions.data[0];
-  if (!session) {
+  const listed = sessions.data[0];
+  if (!listed) {
     return { kind: "ignored", reason: "no_checkout_session" };
   }
+  const session = await stripe.checkout.sessions.retrieve(listed.id, { expand: ["line_items"] });
   const resolved = resolveOfferFromStripeSession(session, offerMode, { allowUnknownPaymentLink: true });
   if (!resolved.ok) {
     return { kind: "ignored", reason: "not_a_known_offer" };
