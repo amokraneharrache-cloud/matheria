@@ -586,3 +586,312 @@ test("9. copie avant migration teacher_offer_orders (42P01) : 0 code, clé d'ide
     assert.equal(store().resendSendCalls.at(-1)?.deduplicated, true);
   });
 });
+
+function chargeObj(chargeId, pi, { amount = 5900, refunded = amount, livemode = true } = {}) {
+  return {
+    id: chargeId,
+    object: "charge",
+    livemode,
+    amount,
+    amount_refunded: refunded,
+    refunded: refunded >= amount,
+    payment_intent: pi,
+  };
+}
+
+function mockRefundStripe(t, { charges = [], sessions = [] } = {}) {
+  const chargeById = new Map(charges.map((c) => [c.id, c]));
+  const sessionById = new Map(sessions.map((s) => [s.id, s]));
+  t.mock.method(stripe.charges, "retrieve", async (id) => {
+    if (!chargeById.has(id)) throw new Error("resource_missing");
+    return chargeById.get(id);
+  });
+  t.mock.method(stripe.checkout.sessions, "retrieve", async (id) => {
+    if (!sessionById.has(id)) throw new Error("resource_missing");
+    return sessionById.get(id);
+  });
+  t.mock.method(stripe.checkout.sessions, "list", async (params) => {
+    if ((params?.expand ?? []).some((p) => /line_items/.test(p))) {
+      throw new Error("This property cannot be expanded (data.line_items).");
+    }
+    const found = sessions
+      .filter((s) => s.payment_intent === params.payment_intent)
+      .slice(0, 1)
+      .map((s) => {
+        const copy = { ...s };
+        delete copy.line_items;
+        return copy;
+      });
+    return { data: found };
+  });
+}
+
+test("10. remboursement intégral du stage → révoque le code Terminale créé par ce paiement et met à jour le statut", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    const stageSession = stageCheckoutSession("cs_live_StageRefund1", {
+      email: "remb.stage@sprintmaths.test",
+      studentFirstName: "Emma",
+      pi: "pi_stage_refund_1",
+    });
+    mockRefundStripe(t, {
+      charges: [chargeObj("ch_stage_ref_1", "pi_stage_refund_1", { amount: 5900 })],
+      sessions: [stageSession],
+    });
+
+    assert.equal((await POST(completedEvent(stageSession))).status, 200);
+    assert.equal(store().accessCodes.length, 1);
+    store().accessCodes[0].status = "used";
+    assert.equal(store().teacherOfferOrders[0].status, "paid");
+
+    // Remboursement intégral : révoque le code Terminale et marque la commande stage remboursée.
+    const refRes = await POST(
+      signedEvent("charge.refunded", chargeObj("ch_stage_ref_1", "pi_stage_refund_1", { amount: 5900 })),
+    );
+    assert.equal(refRes.status, 200);
+    assert.deepEqual(await refRes.json(), { received: true, revoked: true, duplicate: false });
+    assert.equal(store().accessCodes[0].status, "revoked");
+    assert.equal(store().teacherOfferOrders[0].status, "refunded");
+
+    // Rejeu par refund.updated : idempotent.
+    const replay = await POST(
+      signedEvent("refund.updated", {
+        id: "re_stage_1",
+        object: "refund",
+        status: "succeeded",
+        amount: 5900,
+        charge: "ch_stage_ref_1",
+        payment_intent: "pi_stage_refund_1",
+      }),
+    );
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), { received: true, revoked: true, duplicate: true });
+  });
+});
+
+test("11. remboursement stage quand l'acheteur avait DÉJÀ un pack Terminale antérieur → ne révoque PAS le pack antérieur", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    store().accessCodes.push({
+      id: "ac_prior_pack",
+      code: "MATH-PRIO",
+      offer_id: TERMINALE,
+      parent_email: "pack.puis.stage@sprintmaths.test",
+      status: "used",
+      source: "stripe",
+      stripe_session_id: "cs_live_PriorPack1",
+      stripe_payment_intent_id: "pi_prior_pack",
+      email_delivery_status: "sent",
+      email_sent_at: new Date().toISOString(),
+    });
+    const stageSession = stageCheckoutSession("cs_live_StageAfterPack1", {
+      email: "pack.puis.stage@sprintmaths.test",
+      studentFirstName: "Noah",
+      pi: "pi_stage_after_pack",
+    });
+    mockRefundStripe(t, {
+      charges: [chargeObj("ch_stage_after", "pi_stage_after_pack", { amount: 5900 })],
+      sessions: [stageSession],
+    });
+
+    assert.equal((await POST(completedEvent(stageSession))).status, 200);
+    assert.equal(store().accessCodes.length, 1);
+
+    const refRes = await POST(
+      signedEvent("charge.refunded", chargeObj("ch_stage_after", "pi_stage_after_pack", { amount: 5900 })),
+    );
+    assert.equal(refRes.status, 200);
+    assert.deepEqual(await refRes.json(), {
+      received: true,
+      refunded: true,
+      offerId: STAGE,
+      revoked: false,
+      duplicate: false,
+    });
+    assert.equal(store().accessCodes[0].status, "used", "le pack Terminale acheté séparément reste actif");
+    assert.equal(store().teacherOfferOrders[0].status, "refunded");
+  });
+});
+
+test("12. remboursement stage AVANT checkout → pierre tombale révoquée, le checkout tardif n'envoie rien", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    const stageSession = stageCheckoutSession("cs_live_StageRefFirst", {
+      email: "early.ref@sprintmaths.test",
+      studentFirstName: "Sami",
+      pi: "pi_stage_early_ref",
+    });
+    mockRefundStripe(t, {
+      charges: [chargeObj("ch_stage_early", "pi_stage_early_ref", { amount: 5900 })],
+      sessions: [stageSession],
+    });
+
+    const refRes = await POST(
+      signedEvent("charge.refunded", chargeObj("ch_stage_early", "pi_stage_early_ref", { amount: 5900 })),
+    );
+    assert.equal(refRes.status, 200);
+    assert.equal(store().accessCodes[0].status, "revoked");
+    assert.equal(store().accessCodes[0].offer_id, TERMINALE);
+    assert.equal(store().teacherOfferOrders[0].status, "refunded");
+
+    const lateCheckout = await POST(completedEvent(stageSession));
+    assert.equal(lateCheckout.status, 200);
+    assert.deepEqual(await lateCheckout.json(), {
+      received: true,
+      ignored: true,
+      reason: "order_refunded",
+    });
+    assert.equal(store().emails.length, 0);
+    assert.equal(internalAlerts().length, 0);
+  });
+});
+
+test("13. remboursement de la copie → aucune révocation, alerte interne « Copie remboursée », rejeu idempotent", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    // Un code Terminale appartenant au même élève ne doit jamais être touché par le remboursement d'une copie.
+    store().accessCodes.push({
+      id: "ac_unrelated_pack",
+      code: "MATH-KEEP",
+      offer_id: TERMINALE,
+      parent_email: "copie.remb@sprintmaths.test",
+      status: "used",
+      source: "stripe",
+      stripe_session_id: "cs_live_UnrelatedPack",
+      stripe_payment_intent_id: "pi_unrelated_pack",
+      email_delivery_status: "sent",
+      email_sent_at: new Date().toISOString(),
+    });
+    const copieSession = copieCheckoutSession("cs_live_CopieRefund1", {
+      email: "copie.remb@sprintmaths.test",
+      declaredClass: "Terminale",
+      pi: "pi_copie_refund_1",
+    });
+    mockRefundStripe(t, {
+      charges: [chargeObj("ch_copie_ref_1", "pi_copie_refund_1", { amount: 1900 })],
+      sessions: [copieSession],
+    });
+
+    assert.equal((await POST(completedEvent(copieSession))).status, 200);
+    assert.equal(store().accessCodes.length, 1);
+
+    const fixedCreated = Math.floor(Date.parse("2026-12-15T17:00:00.000Z") / 1000);
+    const refRes = await POST(
+      signedEvent(
+        "charge.refunded",
+        chargeObj("ch_copie_ref_1", "pi_copie_refund_1", { amount: 1900 }),
+        { created: fixedCreated },
+      ),
+    );
+    assert.equal(refRes.status, 200);
+    assert.deepEqual(await refRes.json(), {
+      received: true,
+      refunded: true,
+      offerId: COPIE,
+      revoked: false,
+      duplicate: false,
+    });
+    assert.equal(store().accessCodes.length, 1);
+    assert.equal(store().accessCodes[0].status, "used", "aucune révocation de code");
+    assert.equal(store().teacherOfferOrders[0].status, "refunded");
+
+    const refundAlerts = internalAlerts().filter((a) => a.subject.includes("Copie remboursée"));
+    assert.equal(refundAlerts.length, 1);
+    assert.equal(refundAlerts[0].subject.includes("copie.remb"), false, "pas de PII dans le sujet");
+    assert.match(refundAlerts[0].text, /Copie remboursée/);
+    assert.match(refundAlerts[0].text, /Classe déclarée : Terminale/);
+    assert.match(refundAlerts[0].text, /Acheteur : copie\.remb@sprintmaths\.test/);
+    assert.match(refundAlerts[0].text, /pi_copie_refund_1/);
+
+    // Rejeu via refund.updated : aucune seconde alerte.
+    const replay = await POST(
+      signedEvent(
+        "refund.updated",
+        {
+          id: "re_copie_1",
+          object: "refund",
+          status: "succeeded",
+          amount: 1900,
+          charge: "ch_copie_ref_1",
+          payment_intent: "pi_copie_refund_1",
+        },
+        { created: fixedCreated },
+      ),
+    );
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), {
+      received: true,
+      refunded: true,
+      offerId: COPIE,
+      revoked: false,
+      duplicate: true,
+    });
+    assert.equal(
+      internalAlerts().filter((a) => a.subject.includes("Copie remboursée")).length,
+      1,
+    );
+  });
+});
+
+test("14. remboursement d'une copie sans table teacher_offer_orders (42P01) + remboursement d'offre inconnue jamais 500", async (t) => {
+  resetStore();
+  await withLive(async () => {
+    store().teacherOfferOrdersMissingTable = true;
+    const copieSession = copieCheckoutSession("cs_live_CopieRefNoTable", {
+      email: "copie.notable@sprintmaths.test",
+      declaredClass: "Première",
+      pi: "pi_copie_notable",
+    });
+    const unknownSession = {
+      id: "cs_live_UnknownRefund1",
+      object: "checkout.session",
+      livemode: true,
+      mode: "payment",
+      status: "complete",
+      payment_status: "paid",
+      customer_details: { email: "autre@example.test" },
+      payment_intent: "pi_unknown_refund_1",
+      amount_total: 4200,
+      currency: "eur",
+      payment_link: "plink_other_activity",
+      line_items: {
+        has_more: false,
+        data: [{ quantity: 1, price: { id: "price_other_activity", product: "prod_other_activity" } }],
+      },
+    };
+    mockRefundStripe(t, {
+      charges: [
+        chargeObj("ch_copie_nt", "pi_copie_notable", { amount: 1900 }),
+        chargeObj("ch_unknown_1", "pi_unknown_refund_1", { amount: 4200 }),
+      ],
+      sessions: [copieSession, unknownSession],
+    });
+
+    const copieRef = await POST(
+      signedEvent("charge.refunded", chargeObj("ch_copie_nt", "pi_copie_notable", { amount: 1900 })),
+    );
+    assert.equal(copieRef.status, 200);
+    assert.equal((await copieRef.json()).offerId, COPIE);
+    assert.equal(store().accessCodes.length, 0);
+    assert.equal(
+      internalAlerts().filter((a) => a.subject.includes("Copie remboursée")).length,
+      1,
+    );
+
+    const unknownRef = await POST(
+      signedEvent("charge.refunded", chargeObj("ch_unknown_1", "pi_unknown_refund_1", { amount: 4200 })),
+    );
+    assert.equal(unknownRef.status, 200, "une offre inconnue remboursée ne répond jamais 500");
+    assert.deepEqual(await unknownRef.json(), {
+      received: true,
+      ignored: true,
+      reason: "not_a_known_offer",
+    });
+    assert.equal(store().accessCodes.length, 0);
+    assert.equal(
+      internalAlerts().filter((a) => a.subject.includes("Copie remboursée")).length,
+      1,
+      "aucune alerte copie pour une offre inconnue",
+    );
+  });
+});

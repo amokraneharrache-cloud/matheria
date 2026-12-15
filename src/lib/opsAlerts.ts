@@ -170,3 +170,35 @@ export async function alertCopieOrder(params: {
     idempotencyKey: buildTeacherEmailIdempotencyKey("copie-alert", params.stripeSessionId),
   });
 }
+
+/**
+ * Alerte interne lors du remboursement d'une copie corrigée.
+ * Ne lève jamais et ne dépasse pas ALERT_TIMEOUT_MS ; sujet sans donnée client.
+ */
+export async function alertCopieRefund(params: {
+  paymentIntentId: string;
+  stripeSessionId?: string | null;
+  declaredClass?: string | null;
+  customerEmail?: string | null;
+  timestamp: string;
+}): Promise<boolean> {
+  const shortId = params.stripeSessionId ? truncateSessionId(params.stripeSessionId) : null;
+  const subject = "[SprintMaths] Copie remboursée";
+  const classe = safeFieldText(params.declaredClass, 80) || "non renseignée";
+  const lines = [
+    "Copie remboursée",
+    "",
+    `Heure : ${safeFieldText(params.timestamp, 40)}`,
+    `Classe déclarée : ${classe}`,
+    params.customerEmail ? `Acheteur : ${safeFieldText(params.customerEmail, 120)}` : null,
+    `Paiement Stripe : ${safeToken(params.paymentIntentId, 80)}`,
+    shortId ? `Session Stripe (tronquée) : ${shortId}` : null,
+  ].filter((line): line is string => line !== null);
+
+  return sendBoundedAlert({
+    logTag: "copie_refund_alert_failed",
+    subject,
+    text: lines.join("\n"),
+    idempotencyKey: buildTeacherEmailIdempotencyKey("copie-refund-alert", params.paymentIntentId),
+  });
+}

@@ -995,6 +995,32 @@ export async function POST(request: Request) {
         });
         return Response.json({ received: true, revoked: true, duplicate: outcome.alreadyRevoked });
       }
+      if (outcome.kind === "copie_refunded") {
+        console.info("copie_refunded", {
+          eventType: event.type,
+          duplicate: outcome.duplicate,
+        });
+        return Response.json({
+          received: true,
+          refunded: true,
+          offerId: COPIE_OFFER_ID,
+          revoked: false,
+          duplicate: outcome.duplicate,
+        });
+      }
+      if (outcome.kind === "stage_refunded_no_code") {
+        console.info("stage_refunded_without_access_code", {
+          eventType: event.type,
+          duplicate: outcome.duplicate,
+        });
+        return Response.json({
+          received: true,
+          refunded: true,
+          offerId: STAGE_OFFER_ID,
+          revoked: false,
+          duplicate: outcome.duplicate,
+        });
+      }
       console.info("refund_event_ignored", { eventType: event.type, reason: outcome.reason });
       return Response.json({ received: true, ignored: true, reason: outcome.reason });
     } catch (error) {
