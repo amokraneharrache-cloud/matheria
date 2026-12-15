@@ -196,10 +196,17 @@ async function loadVerifiedRecords(
     return { ok: false, reason: "not_found" };
   }
 
-  const expectedCode = normalizeCodeValue(codeRow.code);
-  const storedCode = normalizeCodeValue(accessRow.access_code);
-  if (!expectedCode || !storedCode || expectedCode !== storedCode) {
-    return { ok: false, reason: "not_found" };
+  // Cohérence code ↔ espace exigée pour les packs explicites. Un code historique (sans offre) en est
+  // dispensé, exactement comme à la reconnexion (`restoreBetaAccess`) : sinon un acheteur d'avant le
+  // chantier se reconnecterait puis serait renvoyé en boucle vers /connexion. Le rattachement
+  // `access_codes.beta_access_id` ↔ session reste, lui, toujours vérifié ci-dessus.
+  const isHistoricalCode = codeRow.offer_id === null || codeRow.offer_id === undefined;
+  if (!isHistoricalCode) {
+    const expectedCode = normalizeCodeValue(codeRow.code);
+    const storedCode = normalizeCodeValue(accessRow.access_code);
+    if (!expectedCode || !storedCode || expectedCode !== storedCode) {
+      return { ok: false, reason: "not_found" };
+    }
   }
 
   return {
@@ -230,11 +237,10 @@ async function verifyAppAccessFromVerifiedToken(
   let offerId: OfferId | null = null;
   let examGoal: LegacyExamGoal;
   if (rawOffer === null || rawOffer === undefined) {
-    // Code historique : garde son accès, avec l'objectif choisi à l'activation.
-    if (!isLegacyExamGoal(accessRow.exam_goal)) {
-      return { allowed: false, reason: "not_found" };
-    }
-    examGoal = accessRow.exam_goal;
+    // Code historique : garde son accès, avec l'objectif choisi à l'activation. Comme à la
+    // reconnexion, un objectif absent de la liste ne ferme pas l'accès (l'objectif de repli est
+    // « terminale », le niveau de l'espace gratuit historique) ; la reconnexion ne le refuse pas non plus.
+    examGoal = isLegacyExamGoal(accessRow.exam_goal) ? accessRow.exam_goal : "terminale";
   } else if (rawOffer === PACK_TERMINALE_OFFER_ID) {
     if (isOfferAccessEnded(PACK_TERMINALE_OFFER_ID, nowMs)) {
       return { allowed: false, reason: "offer_ended" };

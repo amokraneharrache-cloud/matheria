@@ -99,9 +99,37 @@ describe("requireTerminaleAppAccess", () => {
       assert.equal(access.offerId, null);
       assert.equal(access.examGoal, examGoal);
     }
+    // Objectif hors liste : comme à la reconnexion, l'accès n'est pas refusé (repli « terminale »).
     resetDb();
     signIn(seed({ offerId: null, examGoal: "inconnu" }));
+    assert.equal((await guards.requireTerminaleAppAccess()).examGoal, "terminale");
+  });
+
+  it("ancien code (offer_id NULL) : reconnexion puis /app sans boucle, même si beta_access.access_code est NULL ou différent ; un pack explicite reste contrôlé", async () => {
+    jar().headers.set("x-forwarded-for", "10.88.0.1");
+    for (const storedCode of [null, "MATH-AUTRE", ""]) {
+      resetDb();
+      resetJar();
+      jar().headers.set("x-forwarded-for", "10.88.0.1");
+      const legacy = seed({ offerId: null, examGoal: "terminale" });
+      db().betaAccess[0].access_code = storedCode;
+      const restored = await actions.restoreBetaAccess({ parentEmail: legacy.code.parent_email, accessCode: legacy.code.code });
+      assert.equal(restored.success, true, `reconnexion (access_code=${JSON.stringify(storedCode)})`);
+      assert.equal(jar().cookies.has(COOKIE), true, "cookie de session posé par la reconnexion");
+      const access = await guards.requireTerminaleAppAccess({ returnTo: "/app" });
+      assert.equal(access.offerId, null, "la garde /app laisse passer : pas de renvoi vers /connexion");
+      assert.equal(access.studentPseudo, "Léa");
+    }
+    // Rien de plus : le rattachement code ↔ espace de la session reste vérifié, et un pack explicite exige toujours la cohérence.
+    resetDb();
+    const explicit = seed({ offerId: TERMINALE });
+    db().betaAccess[0].access_code = "MATH-AUTRE";
+    signIn(explicit);
     assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=invalid_session/);
+    resetDb();
+    const legacy = seed({ offerId: null });
+    jar().cookies.set(COOKIE, { value: session.signAppSessionToken({ betaAccessId: randomUUID(), accessCodeId: legacy.code.id }) });
+    assert.match(await redirectOf(guards.requireTerminaleAppAccess()), /reason=invalid_session/, "espace d'un autre : refusé");
   });
 
   it("code révoqué après connexion : le même cookie ne passe plus", async () => {
