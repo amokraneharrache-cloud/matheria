@@ -12,6 +12,10 @@ import {
   PACK_PREMIERE_PAYMENT_LINK,
 } from "@/lib/premiereOffer";
 import {
+  COPIE_LABEL,
+  COPIE_OFFER_ID,
+  COPIE_PAYMENT_LINK,
+  COPIE_PRICE,
   isTeacherPaymentOpen,
   STAGE_LABEL,
   STAGE_OFFER_ID,
@@ -23,7 +27,7 @@ export type OfferId =
   | typeof PACK_REVISION_EXPRESS_OFFER_ID
   | typeof PACK_PREMIERE_OFFER_ID;
 
-export type TeacherOfferId = typeof STAGE_OFFER_ID;
+export type TeacherOfferId = typeof STAGE_OFFER_ID | typeof COPIE_OFFER_ID;
 
 export type AnyOfferId = OfferId | TeacherOfferId;
 
@@ -121,6 +125,19 @@ export const TEACHER_OFFERS: Readonly<Record<TeacherOfferId, TeacherServerOfferC
         paymentLinkId: "plink_1UmtH6JEQ8e94pSZU6DHLttK",
         priceId: "price_1UmtF7JEQ8e94pSZcOuR48iq",
         productId: "prod_VoWHP8trjI0P6x",
+      },
+    ],
+  },
+  [COPIE_OFFER_ID]: {
+    label: COPIE_LABEL,
+    priceEur: COPIE_PRICE,
+    paymentLinkUrl: COPIE_PAYMENT_LINK,
+    publicActive: isTeacherPaymentOpen("copie"),
+    stripeLive: [
+      {
+        paymentLinkId: "plink_1UmtIaJEQ8e94pSZmCxhTGGz",
+        priceId: "price_1UmtHrJEQ8e94pSZ6r231KVx",
+        productId: "prod_VoWK8xD2j6Ss8g",
       },
     ],
   },

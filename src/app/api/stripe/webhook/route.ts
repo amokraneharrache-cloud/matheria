@@ -13,10 +13,15 @@ import {
   buildTeacherEmailIdempotencyKey,
   getAccessCodeEmailIdempotencyWindowIndex,
   sendAccessCodeEmail,
+  sendCopieConfirmationEmail,
   sendStageConfirmationEmail,
 } from "@/lib/email/resend";
 import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
-import { alertPurchaseIssue, alertStageRegistration } from "@/lib/opsAlerts";
+import {
+  alertCopieOrder,
+  alertPurchaseIssue,
+  alertStageRegistration,
+} from "@/lib/opsAlerts";
 import {
   getCheckoutCustomFieldValue,
   getCustomerEmail,
@@ -31,7 +36,7 @@ import {
   resolveWebhookOfferFromStripeSession,
   type WebhookStripeOfferResult,
 } from "@/lib/stripeOffers";
-import { STAGE_OFFER_ID } from "@/lib/teacherOffers";
+import { COPIE_OFFER_ID, STAGE_OFFER_ID } from "@/lib/teacherOffers";
 import {
   countPaidTeacherOrders,
   findTeacherOrderByStripeSessionId,
@@ -811,6 +816,150 @@ async function handleStageCheckoutSession(params: {
   });
 }
 
+async function handleCopieCheckoutSession(params: {
+  event: Stripe.Event;
+  session: Stripe.Checkout.Session;
+  customerEmail: string;
+}) {
+  const { event, session, customerEmail } = params;
+  const declaredClass = getCheckoutCustomFieldValue(
+    session,
+    /classe|niveau|premi[eè]re|terminale/i,
+  );
+  const paymentIntentId = getPaymentIntentId(session);
+  const baseLogParams = buildBaseLogParams(event, session, COPIE_OFFER_ID);
+
+  const recorded = await recordTeacherOrder({
+    offerId: COPIE_OFFER_ID,
+    stripeSessionId: session.id,
+    stripePaymentIntentId: paymentIntentId,
+    customerEmail,
+    customFieldValue: declaredClass,
+    amountTotal: session.amount_total,
+    currency: session.currency,
+  });
+
+  if (recorded.order?.status === "refunded") {
+    console.info("Stripe webhook ignored, copie order refunded:", {
+      sessionId: truncateSessionId(session.id),
+      orderId: recorded.order.id,
+    });
+    return Response.json({ received: true, ignored: true, reason: "order_refunded" });
+  }
+
+  const order: TeacherOrderRecord | null = recorded.order;
+  if (!recorded.alreadyExisted) {
+    logServerFunnelEvent("purchase", {
+      ...baseLogParams,
+      paymentStatus: session.payment_status,
+    });
+    await sendServerPurchaseToGa4({
+      event: {
+        livemode: Boolean(event.livemode && session.livemode),
+        created: event.created,
+      },
+      session,
+      offerId: COPIE_OFFER_ID,
+    });
+  }
+
+  // (a) Aucun code d'accès créé pour une copie corrigée.
+  // (b) E-mail à l'acheteur avec Reply-To: contact@sprintmaths.com.
+  let copieConfirmationSent = false;
+  let copieConfirmFailed = false;
+  if (!order?.confirmationEmailSentAt) {
+    try {
+      const emailResult = await sendCopieConfirmationEmail({
+        to: customerEmail,
+        idempotencyKey: buildTeacherEmailIdempotencyKey("copie-confirm", session.id),
+      });
+      if (emailResult.error || !emailResult.data?.id) {
+        copieConfirmFailed = true;
+        console.error("copie_confirmation_email_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          offerId: COPIE_OFFER_ID,
+          error: getSafeErrorLogDetails(emailResult.error ?? { name: "missing_email_id" }),
+        });
+        await alertEmailFailure({
+          stripeSessionId: session.id,
+          offerId: COPIE_OFFER_ID,
+          customerEmail,
+          detail: "Resend a refusé l'envoi de l'e-mail de confirmation de la copie ; Stripe réessaiera.",
+        });
+      } else {
+        copieConfirmationSent = true;
+        if (order) {
+          try {
+            await markTeacherOrderConfirmationSent({
+              orderId: order.id,
+              providerEmailId: emailResult.data.id,
+            });
+          } catch (persistError) {
+            console.error("copie_confirmation_email_status_persist_failed", {
+              stripeSessionId: truncateSessionId(session.id),
+              orderId: order.id,
+              error: getSafeErrorLogDetails(persistError),
+            });
+          }
+        }
+        logServerFunnelEvent("copie_confirmation_email_sent", {
+          ...baseLogParams,
+          resendEmailId: emailResult.data.id,
+        });
+      }
+    } catch (error) {
+      copieConfirmFailed = true;
+      console.error("copie_confirmation_email_failed", {
+        stripeSessionId: truncateSessionId(session.id),
+        offerId: COPIE_OFFER_ID,
+        error: getSafeErrorLogDetails(error),
+      });
+      await alertEmailFailure({
+        stripeSessionId: session.id,
+        offerId: COPIE_OFFER_ID,
+        customerEmail,
+        detail: "Erreur réseau ou exception pendant l'envoi de la confirmation de la copie ; Stripe réessaiera.",
+      });
+    }
+  }
+
+  // (c) Alerte interne « Nouvelle copie à corriger ».
+  if (!order?.internalAlertSentAt) {
+    const alerted = await alertCopieOrder({
+      stripeSessionId: session.id,
+      declaredClass,
+      customerEmail,
+      timestamp: getEventTimestamp(event),
+    });
+    if (alerted && order) {
+      try {
+        await markTeacherOrderInternalAlertSent({ orderId: order.id });
+      } catch (persistError) {
+        console.error("copie_internal_alert_status_persist_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          orderId: order.id,
+          error: getSafeErrorLogDetails(persistError),
+        });
+      }
+    }
+  }
+
+  if (copieConfirmFailed) {
+    return Response.json(
+      { error: "Copie confirmation email delivery failed", retryable: true },
+      { status: 503 },
+    );
+  }
+
+  return Response.json({
+    received: true,
+    offerId: COPIE_OFFER_ID,
+    accessCodeCreated: false,
+    copieConfirmationSent,
+    duplicate: Boolean(recorded.alreadyExisted && !copieConfirmationSent),
+  });
+}
+
 export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   if (!signature) {
@@ -1020,7 +1169,14 @@ export async function POST(request: Request) {
     }
 
     if (resolvedOffer.kind === "teacher") {
-      return handleStageCheckoutSession({
+      if (resolvedOffer.offerId === STAGE_OFFER_ID) {
+        return handleStageCheckoutSession({
+          event,
+          session: verifiedSession,
+          customerEmail,
+        });
+      }
+      return handleCopieCheckoutSession({
         event,
         session: verifiedSession,
         customerEmail,

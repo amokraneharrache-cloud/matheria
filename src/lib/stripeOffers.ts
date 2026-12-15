@@ -63,6 +63,11 @@ const TEACHER_TEST_ENV_KEYS: Readonly<Record<TeacherOfferId, {
     priceId: "STRIPE_TEST_STAGE_PRICE_ID",
     productId: "STRIPE_TEST_STAGE_PRODUCT_ID",
   },
+  copie_corrigee_maths: {
+    paymentLinkId: "STRIPE_TEST_COPIE_PAYMENT_LINK_ID",
+    priceId: "STRIPE_TEST_COPIE_PRICE_ID",
+    productId: "STRIPE_TEST_COPIE_PRODUCT_ID",
+  },
 };
 
 const TEST_ENV_KEYS: Readonly<Record<OfferId, {

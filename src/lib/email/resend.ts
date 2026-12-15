@@ -2,7 +2,12 @@ import { Resend } from "resend";
 import { PACK_REVISION_EXPRESS_LABEL, PACK_REVISION_EXPRESS_OFFER_ID } from "@/lib/offers";
 import { isOfferId, OFFERS, type OfferId } from "@/lib/serverOffers";
 import { CONTACT_EMAIL } from "@/lib/site";
-import { STAGE_DATES_LABEL, STAGE_LABEL } from "@/lib/teacherOffers";
+import {
+  COPIE_DELAY_LABEL,
+  COPIE_MAX_PAGES,
+  STAGE_DATES_LABEL,
+  STAGE_LABEL,
+} from "@/lib/teacherOffers";
 import { renderEmail0, type SequenceStep } from "@/lib/email/sequence";
 import { renderDiagnosticEmail } from "@/lib/email/diagnostic";
 import type { DiagnosticDomainId } from "@/lib/diagnostic";
@@ -308,6 +313,49 @@ L'équipe SprintMaths`;
       <p>${packLineHtml}</p>
       <p><strong>Remboursement :</strong> remboursement intégral sur simple demande à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> jusqu'au début de la première séance.</p>
       <p>Une question ? Répondez à cet e-mail ou écrivez à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>.</p>
+      <p>À bientôt,<br>L'équipe SprintMaths</p>
+    </div>
+  `;
+
+  const payload = {
+    from,
+    to: params.to,
+    replyTo: CONTACT_EMAIL,
+    subject,
+    html,
+    text,
+  };
+
+  if (params.idempotencyKey) {
+    return getResendClient().emails.send(payload, {
+      idempotencyKey: params.idempotencyKey,
+    });
+  }
+
+  return getResendClient().emails.send(payload);
+}
+
+export async function sendCopieConfirmationEmail(params: {
+  to: string;
+  idempotencyKey?: string;
+}) {
+  const { from } = getEmailConfig();
+  const subject = "Envoie maintenant ta copie à corriger — SprintMaths";
+
+  const text = `Bonjour,
+
+Merci ! Envoie maintenant ta copie (photo ou PDF, ${COPIE_MAX_PAGES} pages au plus) et son énoncé en répondant à cet e-mail ou à ${CONTACT_EMAIL}. Tu recevras ta copie corrigée sous ${COPIE_DELAY_LABEL}.
+
+Remboursement : remboursement intégral sur simple demande à ${CONTACT_EMAIL} tant que la copie corrigée n'a pas été envoyée.
+
+À bientôt,
+L'équipe SprintMaths`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+      <p>Bonjour,</p>
+      <p>Merci ! Envoie maintenant ta copie (photo ou PDF, ${COPIE_MAX_PAGES} pages au plus) et son énoncé en répondant à cet e-mail ou à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a>. Tu recevras ta copie corrigée sous ${COPIE_DELAY_LABEL}.</p>
+      <p><strong>Remboursement :</strong> remboursement intégral sur simple demande à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> tant que la copie corrigée n'a pas été envoyée.</p>
       <p>À bientôt,<br>L'équipe SprintMaths</p>
     </div>
   `;

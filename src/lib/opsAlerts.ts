@@ -140,3 +140,33 @@ export async function alertStageRegistration(params: {
     idempotencyKey: buildTeacherEmailIdempotencyKey("stage-alert", params.stripeSessionId),
   });
 }
+
+/**
+ * Alerte interne à chaque paiement d'une copie à corriger.
+ * Ne lève jamais et ne dépasse pas ALERT_TIMEOUT_MS ; sujet sans donnée client.
+ */
+export async function alertCopieOrder(params: {
+  stripeSessionId: string;
+  declaredClass: string | null;
+  customerEmail: string;
+  timestamp: string;
+}): Promise<boolean> {
+  const shortId = truncateSessionId(params.stripeSessionId);
+  const subject = "[SprintMaths] Nouvelle copie à corriger";
+  const classe = safeFieldText(params.declaredClass, 80) || "non renseignée";
+  const lines = [
+    "Nouvelle copie à corriger",
+    "",
+    `Heure : ${safeFieldText(params.timestamp, 40)}`,
+    `Classe déclarée : ${classe}`,
+    `Acheteur : ${safeFieldText(params.customerEmail, 120)}`,
+    `Session Stripe (tronquée) : ${shortId}`,
+  ];
+
+  return sendBoundedAlert({
+    logTag: "copie_order_alert_failed",
+    subject,
+    text: lines.join("\n"),
+    idempotencyKey: buildTeacherEmailIdempotencyKey("copie-alert", params.stripeSessionId),
+  });
+}
