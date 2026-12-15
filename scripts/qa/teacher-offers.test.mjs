@@ -8,56 +8,78 @@ import {
   COPIE_PAYMENT_LINK,
   STAGE_PAYMENT_LINK,
   PAYMENT_PENDING_NOTE,
+  isTeacherPaymentOpen,
   resolveTeacherOfferCta,
   stageJsonLd,
   copieJsonLd,
   buildTeacherShareMessage,
 } from "@/lib/teacherOffers";
+import { PACK_REVISION_EXPRESS_PAYMENT_LINK } from "@/lib/offers";
+import { PACK_PREMIERE_PAYMENT_LINK } from "@/lib/premiereOffer";
 import { publicSeoRoutes, CONTACT_EMAIL } from "@/lib/site";
 
-test("liens Stripe vides tant que rien n’est branché", () => {
-  assert.equal(STAGE_PAYMENT_LINK, "");
-  assert.equal(COPIE_PAYMENT_LINK, "");
+const EXPECTED_STAGE_LINK = "https://buy.stripe.com/6oU8wQ0eS2X7eFM8TD6J203";
+const EXPECTED_COPIE_LINK = "https://buy.stripe.com/dRm8wQ9Ps8hr69g1rb6J204";
+
+test("liens Stripe Live renseignés et distincts des deux packs", () => {
+  assert.equal(STAGE_PAYMENT_LINK, EXPECTED_STAGE_LINK);
+  assert.equal(COPIE_PAYMENT_LINK, EXPECTED_COPIE_LINK);
+  assert.equal(isTeacherPaymentOpen("stage"), true);
+  assert.equal(isTeacherPaymentOpen("copie"), true);
+  // Les deux packs restent inchangés et aucun lien n'est partagé.
+  assert.equal(PACK_REVISION_EXPRESS_PAYMENT_LINK, "https://buy.stripe.com/7sY28s7Hk1T30OW5Hr6J201");
+  assert.equal(PACK_PREMIERE_PAYMENT_LINK, "https://buy.stripe.com/28E7sMd1EbtD4182vf6J202");
+  const allLinks = [
+    STAGE_PAYMENT_LINK,
+    COPIE_PAYMENT_LINK,
+    PACK_REVISION_EXPRESS_PAYMENT_LINK,
+    PACK_PREMIERE_PAYMENT_LINK,
+  ];
+  assert.equal(new Set(allLinks).size, 4);
 });
 
-test("état sans lien : e-mail prérempli, aucune URL Stripe", () => {
+test("état ouvert : boutons de paiement Stripe et événements propres", () => {
+  const stage = resolveTeacherOfferCta("stage");
+  assert.equal(stage.mode, "stripe");
+  assert.equal(stage.href, EXPECTED_STAGE_LINK);
+  assert.equal(stage.label, "Réserver ma place — 59 €");
+  assert.equal(stage.eventName, "click_teacher_stage_stripe");
+
+  const copie = resolveTeacherOfferCta("copie");
+  assert.equal(copie.mode, "stripe");
+  assert.equal(copie.href, EXPECTED_COPIE_LINK);
+  assert.equal(copie.label, "Faire corriger ma copie — 19 €");
+  assert.equal(copie.eventName, "click_teacher_copie_stripe");
+});
+
+test("repli sans lien : e-mail prérempli, aucune URL Stripe", () => {
   for (const key of ["stage", "copie"]) {
-    const cta = resolveTeacherOfferCta(key);
+    const cta = resolveTeacherOfferCta(key, "");
     assert.equal(cta.mode, "email");
     assert.ok(cta.href.startsWith(`mailto:${CONTACT_EMAIL}?subject=`));
     assert.ok(!cta.href.includes("stripe"));
     assert.equal(cta.note, PAYMENT_PENDING_NOTE);
   }
-  assert.equal(resolveTeacherOfferCta("stage").label, "Réserver ma place par e-mail");
-  assert.equal(resolveTeacherOfferCta("copie").label, "Demander une correction par e-mail");
-  const body = decodeURIComponent(resolveTeacherOfferCta("stage").href.split("body=")[1]);
+  assert.equal(resolveTeacherOfferCta("stage", "").label, "Réserver ma place par e-mail");
+  assert.equal(resolveTeacherOfferCta("copie", "").label, "Demander une correction par e-mail");
+  const body = decodeURIComponent(resolveTeacherOfferCta("stage", "").href.split("body=")[1]);
   assert.match(body, /Prénom de l’élève/);
   assert.match(body, /Classe/);
   assert.match(body, /samedi 2 et le dimanche 3 janvier 2027/);
-});
-
-test("état avec lien Stripe : bouton de paiement et événement propre", () => {
-  const link = "https://buy.stripe.com/test_lien";
-  const stage = resolveTeacherOfferCta("stage", link);
-  assert.equal(stage.mode, "stripe");
-  assert.equal(stage.href, link);
-  assert.equal(stage.label, "Réserver ma place — 59 €");
-  assert.equal(stage.eventName, "click_teacher_stage_stripe");
-  const copie = resolveTeacherOfferCta("copie", link);
-  assert.equal(copie.label, "Faire corriger ma copie — 19 €");
-  assert.equal(copie.eventName, "click_teacher_copie_stripe");
   // un lien non Stripe est refusé
   assert.equal(resolveTeacherOfferCta("stage", "https://example.com/x").mode, "email");
 });
 
-test("JSON-LD : Event en ligne 59 € et Service 19 €, sans avis ni note", () => {
+test("JSON-LD : Event en ligne 59 € et Service 19 € en InStock, sans avis ni note", () => {
   const e = stageJsonLd();
   assert.equal(e["@type"], "Event");
   assert.equal(e.startDate, "2027-01-02T10:00:00+01:00");
   assert.equal(e.offers.price, "59");
+  assert.equal(e.offers.availability, "https://schema.org/InStock");
   assert.equal(e.eventAttendanceMode, "https://schema.org/OnlineEventAttendanceMode");
   const s = copieJsonLd();
   assert.equal(s.offers.price, "19");
+  assert.equal(s.offers.availability, "https://schema.org/InStock");
   for (const o of [e, s]) {
     assert.ok(!("aggregateRating" in o) && !("review" in o));
   }

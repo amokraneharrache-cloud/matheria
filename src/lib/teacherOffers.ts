@@ -2,15 +2,14 @@ import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
 import { absoluteUrl, CONTACT_EMAIL, LEGAL_ENTITY_NAME } from "@/lib/site";
 
 // Offres « avec un professeur » (décision d247 du 14/12/2026) : stage en visio
-// et copie corrigée. Ce module ne porte que l’affichage public et le paiement
-// côté page ; le webhook et les droits d’accès ne sont PAS branchés ici.
+// et copie corrigée. Ce module porte l’affichage public et les liens de paiement
+// Stripe Live ; le traitement webhook et les identités serveur vivent dans
+// `serverOffers.ts` / `stripeOffers.ts` et `src/app/api/stripe/webhook/route.ts`.
 //
-// POUR OUVRIR LE PAIEMENT EN LIGNE : coller l’URL `https://buy.stripe.com/...`
-// du lien de paiement Stripe Live dans la constante correspondante ci-dessous.
-// Tant qu’elle est vide, les pages proposent une réservation par e-mail et ne
-// demandent aucun paiement. Aucune autre modification n’est nécessaire.
-export const STAGE_PAYMENT_LINK: string = "";
-export const COPIE_PAYMENT_LINK: string = "";
+// Pour refermer le paiement en ligne d’une offre, vider la constante correspondante :
+// la page repasse automatiquement en réservation par e-mail et JSON-LD `PreOrder`.
+export const STAGE_PAYMENT_LINK: string = "https://buy.stripe.com/6oU8wQ0eS2X7eFM8TD6J203";
+export const COPIE_PAYMENT_LINK: string = "https://buy.stripe.com/dRm8wQ9Ps8hr69g1rb6J204";
 
 export type TeacherOfferKey = "stage" | "copie";
 
