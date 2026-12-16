@@ -1,0 +1,64 @@
+OK     Q1 P(Ā∩B) = 0,6 x 0,7 = 0,42 (b)
+OK     Q1 branches : 0,4+0,6 = 1 ; 0,2+0,8 = 1 ; 0,7+0,3 = 1 ; 0,4x0,2+0,6x0,7 = 0,5 (P(B))
+OK     Q1 autres choix faux : 1,3 > 1 impossible ; 0,7 = P_Ā(B) ; 0,18 = 0,6 x 0,3 = P(Ā∩B̄)
+OK     Q2 N = 150 / (3/5) = 250 (c)  [250]
+OK     Q2 contrôle 3/5 de 250 = 150
+OK     Q2 choix 90 faux
+OK     Q2 choix 200 faux
+OK     Q2 choix 300 faux
+OK     Q3 A/B + 1 = 7/5 (a)  [7/5]
+OK     Q3 A/B = 2/5
+OK     Q3 les choix 3/5, 23/18 et 7/3 sont différents de 7/5
+OK     Q4 : seule la figure c passe par (0 ; 1) et (3 ; 2), pente 1/3
+OK     Q5 (x^3-1)^2 = x^6 - 2x^3 + 1 (b)
+OK     Q5 choix a x^6-1 faux
+OK     Q5 choix c x^5-2x^3+1 faux
+OK     Q5 choix d x^6+2x^3-1 faux
+OK     Q6 1,2 x 0,5 = 0,6 donc baisse de 40 % (c)
+OK     Q6 piège : −30 % serait 1,2 − 0,5 = 0,7 → faux ; 20 − 50 = −30
+OK     Q7 case manquante = 25 - 8 - 7 - 4 = 6
+OK     Q7 P_(>16 ans)(spé) = 6 / (6+4) = 3/5 (d)
+OK     Q7 piège : 6/25 = P(spé ∩ >16) ; 3/7 = 6/14 non
+OK     Q8 y = 5/x - 2 (d)  [[-2 + 5/x]]
+OK     Q8 choix a 10/(2x-5) faux
+OK     Q8 choix b 5/(2+x) faux
+OK     Q8 choix c 5-2x faux
+OK     Q8 contrôle numérique : y = 3 → x = 1 → 5/1 - 2 = 3
+OK     Ex1 A.1a u1 = 1,4
+OK     Ex1 A.1b u2 = 1,8 m
+OK     Ex1 A.2 arithmétique de raison 0,4 : u_{n+1} - u_n = 0,4 (n = 0..30)
+OK     Ex1 A.3 u_n = 1 + 0,4 n
+OK     Ex1 A.4 u_n = 9 ⇔ n = 20  [20]
+OK     Ex1 A.4 u_19 = 8,6 < 9 et u_20 = 9 (le seuil est atteint pile à n = 20)
+OK     Ex1 B.1 v0=2, v1=4, v2=8 ; v_{n+1}/v_n = 2 : géométrique de raison 2, v_n = 2 x 2^n
+OK     Ex1 B.2a total à 3 ans = 2+4+8+16 = 30
+OK     Ex1 B.2b le programme affiche 4 094 (exécuté)  [4094]
+OK     Ex1 B.2b 4094 = 2+4+...+2^11 = 2^12 - 2 = v0 + ... + v10
+OK     Ex1 B.2b formule somme géométrique 2(1 - 2^11)/(1 - 2) = 4094
+OK     Ex2 1a AB (4 ; 0) et AC (5 ; -5)
+OK     Ex2 1b AB·AC = 4x5 + 0x(-5) = 20
+OK     Ex2 2a AC = √(25+25) = √50 = 5√2
+OK     Ex2 2a admis AB = 4
+OK     Ex2 2b AB·AC = 4 x 5√2 x cos(BAC) = 20√2 cos(BAC)
+OK     Ex2 2c cos(BAC) = 20/(20√2) = 1/√2 = √2/2
+OK     Ex2 2c aide au calcul : 5/√50 = √2/2 et 1/√2 = √2/2
+OK     Ex2 2c BAC = π/4 rad (angle géométrique dans [0 ; π])  [pi/4]
+OK     Ex2 contrôle : angle = 45° (AB horizontal, AC de pente -1)
+OK     Ex3 1a f(1) = 20 (A ∈ Cf) et formule : (4+7+9)/1 = 20
+OK     Ex3 1b f'(1) = (10 - 20)/(3 - 1) = -5
+OK     Ex3 1c y = -5(x-1) + 20 = -5x + 25 ; B(3;10) ∈ T
+OK     Ex3 1c cohérence : f'(1) calculée avec la formule vaut -5
+OK     Ex3 2a f'(x) = (2x-3)(2x+3)/x^2 (dérivation formelle)
+OK     Ex3 2a quotient u'v - uv' : ((8x+7)x - (4x²+7x+9))/x² = (4x²-9)/x²
+OK     Ex3 2a (2x-3)(2x+3) = 4x² - 9
+OK     Ex3 2b f'(x) ≥ 0 ⇔ x ≥ 3/2 sur ]0;+∞[
+OK     Ex3 2b f'(x) < 0 ⇔ x < 3/2 sur ]0;+∞[
+OK     Ex3 2b f'(3/2) = 0
+OK     Ex3 2c minimum f(3/2) = 19
+OK     Ex3 2c valeurs : f(1) = 20 > f(3/2) = 19 < f(3) = 22
+OK     Ex3 3 f'(x) = 3 ⇔ x = 3 (ou x = -3 exclu)  [[-3, 3]]
+OK     Ex3 3 4x²-9 = 3x² ⇔ x² = 9
+OK     Ex3 3 tangente en 3 : y = 3x + 13 ≠ y = 3x + 5 (parallèles et distinctes)
+OK     Ex3 3 f(3) = 22 ; 3·3+5 = 14 ≠ 22 (le point de contact n'est pas sur la droite donnée)
+
+0 écart : tous les contrôles sont passés.
