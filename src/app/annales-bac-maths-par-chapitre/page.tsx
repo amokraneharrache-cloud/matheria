@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, BookOpenCheck, ExternalLink, Filter, Map, Route, SlidersHorizontal, Users } from "lucide-react";
@@ -251,6 +252,13 @@ export default function AnnalesBacMathsParChapitrePage() {
             { href: "/sujets-type-bac-maths-terminale", label: "Sujets type SprintMaths" },
             { href: "/programme-maths-terminale", label: "Programme de Terminale" },
           ]} />
+
+          <StageTeaser
+            topicLabel="Préparer un sujet de bac blanc en direct au stage"
+            topicFocus="Lecture d’un sujet de bac blanc, rédaction attendue, exercice type bac traité en direct (fonctions, suites, probabilités) et tes questions."
+            sourcePage={pagePath}
+            ctaLocation="annales_par_chapitre"
+          />
 
           <section id="accompagnement-parent" aria-labelledby="accompagnement-parent-title" className="scroll-mt-24 rounded-2xl border border-blue-200 bg-blue-50 p-6 sm:p-8">
             <Users className="h-8 w-8 text-blue-800" aria-hidden="true" />

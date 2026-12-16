@@ -14,6 +14,7 @@ export type SprintMathsEventName =
   | "click_access_activation"
   | "click_parent_pillar"
   | "click_share_parent"
+  | "click_stage_teaser"
   | "click_practice_local_result"
   | "click_plan_next_test_configure"
   | "click_plan_next_test_task"

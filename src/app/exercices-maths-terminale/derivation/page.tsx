@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -821,6 +822,13 @@ export default function ExercicesDerivationTerminalePage() {
           ))}
 
           <TypeBacExponentialProblem />
+
+          <StageTeaser
+            topicLabel="Travailler la dérivation et les variations en direct au stage"
+            topicFocus="Fonctions (dérivation, exponentielle, logarithme), rédaction attendue et exercice type bac traité en direct sont au programme de la première séance."
+            sourcePage={pagePath}
+            ctaLocation="derivation"
+          />
 
           {lockedExercises.map((exercise) => (
             <section key={exercise.heading} id={exercise.id} className="scroll-mt-24">

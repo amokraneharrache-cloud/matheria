@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -438,6 +439,13 @@ export default function ExercicesLimitesTerminalePage() {
               ))}
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Préparer le bac blanc en direct au stage"
+            topicFocus="Fonctions (dérivation, exponentielle, logarithme), suites, probabilités, rédaction attendue et tes questions sur le sujet de bac blanc sont travaillés en direct."
+            sourcePage={pagePath}
+            ctaLocation="limites"
+          />
 
           <section className="rounded-xl bg-blue-950 p-6 text-white sm:p-8">
             <h3 className="text-3xl font-bold">Continuer après les exercices</h3>

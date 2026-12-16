@@ -17,6 +17,7 @@ import {
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { GuaranteeNote } from "@/components/marketing/GuaranteeNote";
 import { TeacherOffersBlock } from "@/components/marketing/TeacherOffersBlock";
+import { StageTeaser } from "@/components/StageTeaser";
 import { InternalLinks } from "@/components/marketing/InternalLinks";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
 import { ShareWithParent } from "@/components/marketing/ShareWithParent";
@@ -927,10 +928,17 @@ export default function BacMaths2027Page() {
             </div>
           </section>
 
+          <StageTeaser
+            topicLabel="Compléter le pack par le stage Bac blanc en direct"
+            topicFocus="Pour aborder le bac blanc en direct avec un professeur : fonctions (dérivation, exponentielle, logarithme), suites, probabilités, lecture d’un sujet, rédaction attendue et questions des élèves."
+            sourcePage={pagePath}
+            ctaLocation="bac_maths_2027"
+          />
+
           <TeacherOffersBlock
             sourcePage={pagePath}
             ctaLocation="bac2027_avec_professeur"
-            offers={["stage", "copie"]}
+            offers={["copie"]}
             className="!px-0"
           />
 

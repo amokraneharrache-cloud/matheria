@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -594,6 +595,13 @@ export default function ExercicesProbabilitesTerminalePage() {
               </p>
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Travailler les probabilités en direct au stage Bac blanc"
+            topicFocus="Probabilités, suites, tes questions et la méthode pour le jour du bac blanc sont au programme de la seconde séance."
+            sourcePage={pagePath}
+            ctaLocation="probabilites"
+          />
 
           <section className="rounded-lg bg-blue-950 p-6 text-white sm:p-8">
             <h2 className="text-3xl font-bold">

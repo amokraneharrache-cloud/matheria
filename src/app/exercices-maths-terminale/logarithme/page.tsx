@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -541,6 +542,13 @@ export default function ExercicesLogarithmeTerminalePage() {
               </p>
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Travailler le logarithme et les fonctions en direct au stage"
+            topicFocus="Fonctions (dérivation, exponentielle, logarithme), rédaction attendue et exercice type bac traité en direct sont au programme de la première séance."
+            sourcePage={pagePath}
+            ctaLocation="logarithme"
+          />
 
           <section className="rounded-lg bg-blue-950 p-6 text-white sm:p-8">
             <h2 className="text-3xl font-bold">

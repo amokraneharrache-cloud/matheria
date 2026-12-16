@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -584,6 +585,13 @@ export default function ExercicesGeometrieEspacePage() {
               </p>
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Préparer le bac blanc en direct au stage"
+            topicFocus="Au programme : fonctions (dérivation, exponentielle, logarithme), suites, probabilités, lecture d’un sujet de bac blanc et un temps dédié à tes questions."
+            sourcePage={pagePath}
+            ctaLocation="geometrie_espace"
+          />
 
           <section className="rounded-lg bg-blue-950 p-6 text-white sm:p-8">
             <h2 className="text-3xl font-bold">

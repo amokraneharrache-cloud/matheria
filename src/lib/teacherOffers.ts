@@ -158,6 +158,10 @@ export function isTeacherPaymentOpen(key: TeacherOfferKey): boolean {
   return resolveTeacherOfferCta(key).mode === "stripe";
 }
 
+export function isStageEnded(nowMs: number = Date.now()): boolean {
+  return nowMs >= Date.parse(STAGE_END_ISO);
+}
+
 export function stageJsonLd() {
   const open = isTeacherPaymentOpen("stage");
   return {

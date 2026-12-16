@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -536,6 +537,13 @@ export default function ExercicesSuitesTerminalePage() {
               </p>
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Travailler les suites en direct au stage Bac blanc"
+            topicFocus="Suites, probabilités, tes questions et la méthode pour le jour du bac blanc sont au programme de la seconde séance."
+            sourcePage={pagePath}
+            ctaLocation="suites"
+          />
 
           <section className="rounded-lg bg-blue-950 p-6 text-white sm:p-8">
             <h2 className="text-3xl font-bold">

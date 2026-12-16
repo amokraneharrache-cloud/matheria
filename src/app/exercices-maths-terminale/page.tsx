@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -412,6 +413,13 @@ export default function ExercicesMathsTerminalePage() {
               </TrackedLink>
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Travailler des exercices type bac en direct au stage"
+            topicFocus="Fonctions (dérivation, exponentielle, logarithme), suites, probabilités, rédaction attendue et exercice type bac traité en direct pour préparer ton bac blanc."
+            sourcePage={pagePath}
+            ctaLocation="exercices_terminale"
+          />
 
           <SeoCta
             title="Lancer un entraînement Terminale structuré"

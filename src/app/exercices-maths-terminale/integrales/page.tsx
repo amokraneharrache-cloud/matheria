@@ -1,4 +1,5 @@
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
+import { StageTeaser } from "@/components/StageTeaser";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -508,6 +509,13 @@ export default function ExercicesIntegralesTerminalePage() {
               </p>
             </div>
           </section>
+
+          <StageTeaser
+            topicLabel="Préparer le bac blanc de janvier en direct au stage"
+            topicFocus="Le stage reprend les grands thèmes du bac blanc (fonctions, suites, probabilités), la rédaction attendue et réserve un temps à tes questions."
+            sourcePage={pagePath}
+            ctaLocation="integrales"
+          />
 
           <section className="rounded-lg bg-blue-950 p-6 text-white sm:p-8">
             <h2 className="text-3xl font-bold">
