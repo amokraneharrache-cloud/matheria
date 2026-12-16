@@ -2,7 +2,7 @@ import type { AnnaleExercise } from "@/components/marketing/AnnaleSubject";
 
 /**
  * Sujet 26-MATSPEGEG11 — baccalauréat général, session 2026, épreuve anticipée de mathématiques,
- * candidats avec enseignement de spécialité mathématiques, centres étrangers.
+ * candidats avec enseignement de spécialité mathématiques, centres étrangers du groupe 1.
  * Énoncé lu dans le PDF officiel (voir docs/revenus/annales-premiere-2026/sources/SOURCES.md).
  * Chaque résultat est recalculé par docs/revenus/annales-premiere-2026/verif/verif_centres_etrangers.py.
  */
@@ -15,7 +15,7 @@ export const centresEtrangers2026Exercises: readonly AnnaleExercise[] = [
     title: "Première partie : automatismes, QCM (6 points)",
     points: "6 points · 8 questions",
     context: [
-      "Consigne officielle : aucune justification n’est demandée et une seule réponse est possible par question. Une réponse fausse ou l’absence de réponse n’enlève aucun point.",
+      "Consigne officielle : aucune justification n’est demandée et une seule réponse est possible par question. Reporte le numéro de chaque question et ta réponse sur ta copie. Une réponse fausse ou l’absence de réponse n’enlève aucun point.",
     ],
     questions: [
       {
@@ -71,14 +71,14 @@ export const centresEtrangers2026Exercises: readonly AnnaleExercise[] = [
         statement:
           "Dans un repère orthonormé (O ; i⃗, j⃗), la droite d d’équation réduite y = (1/3)x + 1 est représentée par :",
         figure:
-          "quatre représentations a, b, c, d, chacune dans son propre repère (O ; i⃗, j⃗) avec les vecteurs i⃗ et j⃗ dessinés. Sur a, la droite est croissante et coupe l’axe des ordonnées bien au-dessus de j⃗ (à 3 unités environ), avec une pente proche de 1. Sur b et d, la droite coupe l’axe des ordonnées à l’extrémité de j⃗ et monte très vite. Sur c, elle coupe l’axe des ordonnées à l’extrémité de j⃗ et monte lentement.",
+          "quatre représentations a, b, c, d, chacune dans son propre repère (O ; i⃗, j⃗) avec les vecteurs i⃗ et j⃗ dessinés. Sur a, la droite est croissante et coupe l’axe des ordonnées bien au-dessus de j⃗ (à 3 unités), avec une pente de 1. Sur b et d, la droite coupe l’axe des ordonnées à l’extrémité de j⃗ et monte très vite. Sur c, elle coupe l’axe des ordonnées à l’extrémité de j⃗ et monte lentement.",
         choices: ["a. figure a", "b. figure b", "c. figure c", "d. figure d"],
         answer: "c. figure c",
         steps: [
           "L’équation y = (1/3)x + 1 a pour ordonnée à l’origine 1 : la droite passe par le point (0 ; 1), c’est-à-dire l’extrémité du vecteur j⃗ sur l’axe des ordonnées.",
           "Son coefficient directeur est 1/3 : quand on avance de 3 unités vers la droite, on monte de 1 unité. La droite est donc croissante, mais lentement. Elle passe par (0 ; 1) et (3 ; 2).",
-          "Sur la figure a, la droite coupe l’axe des ordonnées bien plus haut que j⃗ : ce n’est pas (0 ; 1). Sur les figures b et d, la droite monte de plusieurs unités quand on avance d’une unité : la pente est nettement plus grande que 1/3.",
-          "Seule la figure c réunit les deux conditions : ordonnée à l’origine 1 et pente faible.",
+          "Sur la figure a, la droite coupe l’axe des ordonnées en (0 ; 3). Les figures b et d passent par (0 ; 1), avec des pentes respectives de 3 et 2.",
+          "Par lecture du quadrillage, la figure c passe bien par (0 ; 1) et (3 ; 2). Son coefficient directeur vaut (2 − 1) / (3 − 0) = 1/3.",
         ],
         conclusion: "La droite d est représentée par la figure c : réponse c.",
         commonError:
@@ -257,9 +257,15 @@ export const centresEtrangers2026Exercises: readonly AnnaleExercise[] = [
         id: "e1b2b",
         label: "Partie B · 2) b.",
         statement:
-          "On donne le programme Python suivant : v = 2 ; total = 2 ; for i in range(10) : v = 2 * v, total = total + v ; print(total). Rappel : for i in range(n) permet de répéter n fois un ensemble d’instructions. La valeur affichée par ce programme est 4 094. Dans le contexte de l’exercice, que représente la valeur 4 094 affichée par ce programme ?",
-        figure:
-          "le programme Python : v = 2 ; total = 2 ; for i in range(10): (corps de la boucle indenté) v = 2 * v puis total = total + v ; enfin print(total).",
+          "Le programme Python ci-dessous affiche 4 094. Rappel : for i in range(n) permet de répéter n fois un ensemble d’instructions. Dans le contexte de l’exercice, que représente la valeur 4 094 affichée par ce programme ?",
+        code: [
+          "v = 2",
+          "total = 2",
+          "for i in range(10):",
+          "    v = 2 * v",
+          "    total = total + v",
+          "print(total)",
+        ].join("\n"),
         answer: "Le nombre total de branches 10 ans après la plantation",
         steps: [
           "Avant la boucle : v = 2 représente v₀ et total = 2 représente le nombre de branches à la plantation.",

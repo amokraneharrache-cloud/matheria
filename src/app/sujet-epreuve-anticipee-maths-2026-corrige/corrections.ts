@@ -15,7 +15,7 @@ export const premiere2026Exercises: readonly AnnaleExercise[] = [
     title: "Première partie : automatismes, QCM (6 points)",
     points: "6 points · 8 questions",
     context: [
-      "Consigne officielle : aucune justification n’est demandée et une seule réponse est possible par question. Une réponse fausse ou l’absence de réponse n’enlève aucun point.",
+      "Consigne officielle : aucune justification n’est demandée et une seule réponse est possible par question. Reporte le numéro de chaque question et ta réponse sur ta copie. Une réponse fausse ou l’absence de réponse n’enlève aucun point.",
     ],
     questions: [
       {
@@ -86,7 +86,7 @@ export const premiere2026Exercises: readonly AnnaleExercise[] = [
         ],
         conclusion: "Le prix a été multiplié par 1,15 : réponse b.",
         commonError:
-          "Choisir 15/100 = 0,15, qui ne donne que le montant de l’augmentation, ou 0,85, qui correspond à une baisse de 15 %.",
+          "Pour calculer le montant de la hausse, on multiplie le prix initial par 0,15. Pour obtenir le nouveau prix, on le multiplie par 1,15. Le coefficient 0,85 correspond à une baisse de 15 %.",
       },
       {
         id: "q5",
@@ -201,7 +201,7 @@ export const premiere2026Exercises: readonly AnnaleExercise[] = [
         steps: [
           "On cherche P(T ∩ A). Sur l’arbre, on multiplie les probabilités le long du chemin T puis A.",
           "P(T ∩ A) = P(T) × P_T(A) = 0,6 × 0,25.",
-          "0,6 × 0,25 = 0,15 (car 0,25 est le quart de 0,6 : 0,6 / 4 = 0,15).",
+          "Comme 0,25 = 1/4, on calcule le quart de 0,6. On obtient 0,6 × 0,25 = 0,6 / 4 = 0,15.",
         ],
         conclusion: "La probabilité que le client ait loué une bicyclette traditionnelle et pris une assurance est P(T ∩ A) = 0,15.",
         commonError: "Écrire P(T ∩ A) = P(T) + P_T(A), ou oublier de citer la formule P(T ∩ A) = P(T) × P_T(A).",
@@ -367,7 +367,7 @@ export const premiere2026Exercises: readonly AnnaleExercise[] = [
         ],
         conclusion: "Si l’angle PKM est égal à π/3, alors x est solution de (E) : √((x − 1)² + 9) = 2x − 2.",
         commonError:
-          "Utiliser deux vecteurs d’origines différentes (par exemple KP et MK), pour lesquels la formule avec le cosinus de l’angle PKM ne s’applique pas directement.",
+          "Inverser le sens du vecteur KM en prenant MK change le signe du produit scalaire. Les vecteurs KP et KM partent tous deux de K et forment l’angle PKM.",
       },
       {
         id: "e3q5",

@@ -13,6 +13,8 @@ export type AnnaleQuestion = {
   choices?: readonly string[];
   /** Description de la figure du sujet, quand la question en dépend. */
   figure?: string;
+  /** Programme donné dans l’énoncé, avec son indentation. */
+  code?: string;
   /** Réponse attendue, en une ligne. */
   answer: string;
   /** Corrigé détaillé : une étape par ligne, sans étape sautée. */
@@ -41,9 +43,9 @@ export function AnnaleSubject({
   dayId: string;
   exercises: readonly AnnaleExercise[];
 }) {
-  const [allOpen, setAllOpen] = useState(false);
   const [open, setOpen] = useState<Record<string, boolean>>({});
-  const isOpen = (id: string) => allOpen || Boolean(open[id]);
+  const questions = exercises.flatMap((exercise) => exercise.questions);
+  const allOpen = questions.every(({ id }) => open[id]);
 
   return (
     <div className="space-y-8">
@@ -54,7 +56,7 @@ export function AnnaleSubject({
         </p>
         <button
           type="button"
-          onClick={() => setAllOpen((value) => !value)}
+          onClick={() => setOpen(allOpen ? {} : Object.fromEntries(questions.map(({ id }) => [id, true])))}
           className="min-h-11 shrink-0 rounded-full bg-blue-900 px-5 py-2 font-bold text-white hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900"
         >
           {allOpen ? "Masquer tous les corrigés" : "Afficher tous les corrigés"}
@@ -81,7 +83,7 @@ export function AnnaleSubject({
           <ol className="divide-y divide-slate-200">
             {exercise.questions.map((question) => {
               const panelId = `${dayId}-${exercise.id}-${question.id}-corrige`;
-              const expanded = isOpen(question.id);
+              const expanded = Boolean(open[question.id]);
               return (
                 <li key={question.id} className="min-w-0 p-5 sm:p-8">
                   <p className="text-sm font-bold uppercase tracking-[0.12em] text-blue-800">{question.label}</p>
@@ -89,6 +91,11 @@ export function AnnaleSubject({
                     {question.statement}
                   </p>
                   {question.figure ? <Figure text={question.figure} /> : null}
+                  {question.code ? (
+                    <pre className="mt-4 overflow-x-auto rounded-lg bg-slate-50 p-4 text-slate-800">
+                      <code>{question.code}</code>
+                    </pre>
+                  ) : null}
                   {question.choices?.length ? (
                     <ul className="mt-4 grid gap-2 sm:grid-cols-2">
                       {question.choices.map((choice) => (
@@ -103,10 +110,7 @@ export function AnnaleSubject({
                     type="button"
                     aria-expanded={expanded}
                     aria-controls={panelId}
-                    onClick={() => {
-                      if (allOpen) setAllOpen(false);
-                      setOpen((current) => ({ ...current, [question.id]: !expanded }));
-                    }}
+                    onClick={() => setOpen((current) => ({ ...current, [question.id]: !current[question.id] }))}
                     className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-blue-900 px-4 py-2 font-bold text-blue-900 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-900"
                   >
                     {expanded ? "Masquer le corrigé" : "Voir le corrigé"}
