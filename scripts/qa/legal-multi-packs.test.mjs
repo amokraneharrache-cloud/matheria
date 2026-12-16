@@ -60,13 +60,13 @@ test("legal-packs: vente Première ouverte -> « disponible à la vente », jama
     assert.match(src, /premiereOpen\s*\n?\s*\?\s*`Le \$\{PACK_PREMIERE_LABEL\} est disponible à la vente\.`/, `${file} : branche ouverte`);
   }
   const sitemap = await readFile("src/app/sitemap.ts", "utf8");
-  assert.match(sitemap, /route === "\/cgv" \|\| route === "\/remboursement"\s*\?\s*new Date\("2026-12-15T00:00:00\.000Z"\)/);
+  assert.match(sitemap, /route === "\/cgv" \|\| route === "\/remboursement"\s*\?\s*new Date\("2026-12-16T00:00:00\.000Z"\)/);
 });
 
-test("legal-packs: section Prestations avec un professeur et date 15 décembre 2026 sur /cgv et /remboursement", async () => {
+test("legal-packs: section Prestations avec un professeur et date 16 décembre 2026 sur /cgv et /remboursement", async () => {
   for (const file of [CGV, REMB]) {
     const src = await readFile(file, "utf8");
-    assert.ok(src.includes('updatedAt="15 décembre 2026"'), `${file} : date 15 décembre 2026`);
+    assert.ok(src.includes('updatedAt="16 décembre 2026"'), `${file} : date 16 décembre 2026`);
     assert.ok(src.includes('title="Prestations avec un professeur"'), `${file} : section Prestations avec un professeur`);
     for (const c of [
       "STAGE_LABEL",

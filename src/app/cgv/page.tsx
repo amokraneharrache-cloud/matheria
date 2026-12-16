@@ -18,6 +18,7 @@ import {
   LEGAL_ENTITY_FORM,
   LEGAL_ENTITY_NAME,
   LEGAL_ENTITY_SIREN,
+  LEGAL_ENTITY_VAT_NOTE,
   SITE_NAME,
 } from "@/lib/site";
 import {
@@ -61,7 +62,7 @@ export default function CgvPage() {
     <LegalPageLayout
       title="Conditions générales de vente"
       description="Ces conditions générales de vente encadrent l’achat des packs numériques et des prestations avec un professeur SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="15 décembre 2026"
+      updatedAt="16 décembre 2026"
     >
       <LegalSection title="Vendeur">
         <p>
@@ -117,9 +118,12 @@ export default function CgvPage() {
       <LegalSection title="Prix et paiement">
         <p>
           Le prix public du {PACK_REVISION_EXPRESS_LABEL} est de{" "}
-          {PACK_REVISION_EXPRESS_PRICE} € TTC, en paiement unique. Le prix
-          public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} € TTC, en
+          {PACK_REVISION_EXPRESS_PRICE} €, en paiement unique. Le prix
+          public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} €, en
           paiement unique.
+        </p>
+        <p>
+          Les prix sont indiqués en euros et constituent le prix final payé. {LEGAL_ENTITY_VAT_NOTE}.
         </p>
         <p>
           Le prix applicable est celui affiché au moment de la commande. Aucun
@@ -225,7 +229,7 @@ export default function CgvPage() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>{STAGE_LABEL}</strong> ({STAGE_PRICE} € TTC) : stage en
+            <strong>{STAGE_LABEL}</strong> ({STAGE_PRICE} €) : stage en
             visio et en direct animé par un professeur de mathématiques (
             {STAGE_DATES_LABEL}, {STAGE_MAX_STUDENTS} élèves au maximum,{" "}
             {PACK_REVISION_EXPRESS_LABEL} inclus). Le lien de visio et les
@@ -235,7 +239,7 @@ export default function CgvPage() {
             {CONTACT_EMAIL} jusqu’au début de la première séance.
           </li>
           <li>
-            <strong>{COPIE_LABEL}</strong> ({COPIE_PRICE} € TTC par copie) :
+            <strong>{COPIE_LABEL}</strong> ({COPIE_PRICE} € par copie) :
             correction et annotation par un professeur de mathématiques d’une
             copie de mathématiques de Première ou Terminale ({COPIE_MAX_PAGES}{" "}
             pages au plus, en photo ou en PDF avec son énoncé, envoyée par

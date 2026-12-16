@@ -52,7 +52,7 @@ export default function RemboursementPage() {
     <LegalPageLayout
       title="Politique de remboursement"
       description="Cette page explique comment demander un remboursement ou signaler un problème d’accès après l’achat d’un pack numérique ou d’une prestation avec un professeur SprintMaths."
-      updatedAt="15 décembre 2026"
+      updatedAt="16 décembre 2026"
     >
       <LegalSection
         title={`Remboursement sans condition pendant ${REFUND_WINDOW_DAYS} jours`}
@@ -77,10 +77,10 @@ export default function RemboursementPage() {
         </p>
         <p>
           Le prix public du {PACK_REVISION_EXPRESS_LABEL} est de{" "}
-          {PACK_REVISION_EXPRESS_PRICE} € TTC, en paiement unique ; son accès
+          {PACK_REVISION_EXPRESS_PRICE} €, en paiement unique ; son accès
           est valable jusqu’à la fin des épreuves du baccalauréat 2027, soit
           jusqu’au 10 juillet 2027 inclus. Le prix
-          public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} € TTC, en
+          public du {PACK_PREMIERE_LABEL} est de {PACK_PREMIERE_PRICE} €, en
           paiement unique ; son accès est valable jusqu’à la fin de l’épreuve
           anticipée de mathématiques du {premiereExamDate}.
         </p>
@@ -100,7 +100,7 @@ export default function RemboursementPage() {
         </p>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <strong>{STAGE_LABEL}</strong> ({STAGE_PRICE} € TTC) : stage en
+            <strong>{STAGE_LABEL}</strong> ({STAGE_PRICE} €) : stage en
             visio et en direct animé par un professeur de mathématiques (
             {STAGE_DATES_LABEL}, {STAGE_MAX_STUDENTS} élèves au maximum,{" "}
             {PACK_REVISION_EXPRESS_LABEL} inclus). Le lien de visio et les
@@ -110,7 +110,7 @@ export default function RemboursementPage() {
             première séance.
           </li>
           <li>
-            <strong>{COPIE_LABEL}</strong> ({COPIE_PRICE} € TTC par copie) :
+            <strong>{COPIE_LABEL}</strong> ({COPIE_PRICE} € par copie) :
             correction et annotation d’une copie de mathématiques de Première ou
             Terminale ({COPIE_MAX_PAGES} pages au plus, en photo ou en PDF avec
             son énoncé, envoyée par e-mail), retournée par e-mail sous{" "}

@@ -125,7 +125,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       route === "/politique-confidentialite"
         ? new Date("2026-12-14T00:00:00.000Z")
         : route === "/cgv" || route === "/remboursement"
-          ? new Date("2026-12-15T00:00:00.000Z")
+          ? new Date("2026-12-16T00:00:00.000Z")
           : new Date("2026-12-11T00:00:00.000Z"),
     changeFrequency: "yearly",
     priority: 0.3,

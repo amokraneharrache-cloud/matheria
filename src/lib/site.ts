@@ -12,6 +12,10 @@ export const LEGAL_ENTITY_FORM = "société à responsabilité limitée (SARL)";
 export const LEGAL_ENTITY_SIREN = "900\u00a0209\u00a0610";
 export const LEGAL_ENTITY_SIRET = "900\u00a0209\u00a0610\u00a000022";
 export const LEGAL_ENTITY_ADDRESS = "64\u00a0B rue Robinet, 95520 Osny, France";
+// Immatriculation : greffe du tribunal de commerce de Pontoise (siège à Osny, Val-d’Oise).
+export const LEGAL_ENTITY_RCS = "RCS Pontoise 900\u00a0209\u00a0610";
+// Décision du fondateur du 16/12/2026 : société en franchise en base de TVA.
+export const LEGAL_ENTITY_VAT_NOTE = "TVA non applicable, article 293\u00a0B du Code général des impôts";
 export const PUBLICATION_DIRECTOR_NAME = "Amokrane Harrache";
 export const DEFAULT_TITLE = `${SITE_NAME} | Réviser le brevet et le bac de maths`;
 export const DEFAULT_DESCRIPTION =

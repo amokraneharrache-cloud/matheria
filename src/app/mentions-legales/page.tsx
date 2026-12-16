@@ -6,8 +6,10 @@ import {
   LEGAL_ENTITY_ADDRESS,
   LEGAL_ENTITY_FORM,
   LEGAL_ENTITY_NAME,
+  LEGAL_ENTITY_RCS,
   LEGAL_ENTITY_SIREN,
   LEGAL_ENTITY_SIRET,
+  LEGAL_ENTITY_VAT_NOTE,
   PUBLICATION_DIRECTOR_NAME,
   SITE_NAME,
   siteUrl,
@@ -41,7 +43,7 @@ export default function MentionsLegalesPage() {
     <LegalPageLayout
       title="Mentions légales"
       description="Cette page présente les informations d’identification de l’éditeur du site SprintMaths, ainsi que les informations relatives à l’hébergement et à la propriété intellectuelle."
-      updatedAt="11 décembre 2026"
+      updatedAt="16 décembre 2026"
     >
       <LegalSection title="Éditeur du site">
         <p>
@@ -53,6 +55,8 @@ export default function MentionsLegalesPage() {
           <li>Éditeur : {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM}.</li>
           <li>SIREN : {LEGAL_ENTITY_SIREN} (SIRET du siège : {LEGAL_ENTITY_SIRET}).</li>
           <li>Siège social : {LEGAL_ENTITY_ADDRESS}.</li>
+          <li>Immatriculation : {LEGAL_ENTITY_RCS}.</li>
+          <li>TVA : {LEGAL_ENTITY_VAT_NOTE}.</li>
           <li>Email : {CONTACT_EMAIL}</li>
           <li>Directeur de la publication : {PUBLICATION_DIRECTOR_NAME}, gérant.</li>
         </ul>
