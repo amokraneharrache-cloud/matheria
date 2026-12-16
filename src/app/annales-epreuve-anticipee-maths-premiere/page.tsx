@@ -43,7 +43,7 @@ const subjects = [
   },
   {
     href: "/sujet-epreuve-anticipee-maths-premiere-2026-centres-etrangers-corrige",
-    zone: "Centres étrangers",
+    zone: "Centres étrangers du groupe 1",
     code: "26-MATSPEGEG11",
     date: "Session 2026 (date non indiquée sur le PDF)",
     structure: "8 QCM (6 points) · suites arithmétique et géométrique, Python (5) · produit scalaire et angle (3) · dérivation et tangente (6)",
@@ -51,7 +51,7 @@ const subjects = [
 ] as const;
 
 const faqItems: FaqItem[] = [
-  { question: "Quels sujets de l’épreuve anticipée de maths 2026 sont corrigés sur SprintMaths ?", answer: "Deux sujets de voie générale avec enseignement de spécialité mathématiques : celui de Métropole, La Réunion et Mayotte (vendredi 12 juin 2026) et celui des centres étrangers. Chacun est repris question par question avec un corrigé détaillé rédigé par SprintMaths. Les autres sujets 2026 publiés par le ministère (autres zones, voie sans spécialité, voie technologique) ne sont pas corrigés ici à ce jour." },
+  { question: "Quels sujets de l’épreuve anticipée de maths 2026 sont corrigés sur SprintMaths ?", answer: "Deux sujets de voie générale avec enseignement de spécialité mathématiques : celui de Métropole, La Réunion et Mayotte (vendredi 12 juin 2026) et le sujet 26-MATSPEGEG11 des centres étrangers du groupe 1. Chacun est repris question par question avec un corrigé détaillé rédigé par SprintMaths. Les autres sujets 2026 publiés par le ministère (autres zones, voie sans spécialité, voie technologique) ne sont pas corrigés ici à ce jour." },
   { question: "Ces corrigés sont-ils officiels ?", answer: "Non. Ce sont des corrections rédigées par SprintMaths à partir des sujets officiels du ministère de l’Éducation nationale. Le PDF du ministère reste le sujet de référence." },
   { question: "Le format de l’épreuve change-t-il en 2027 ?", answer: "Oui sur la première partie : la note de service du 11 septembre 2026 remplace le QCM de 2026 par une liste de questions à réponses courtes, toujours notée sur 6 points ; la deuxième partie reste notée sur 14 points. Le nombre de questions de la première partie n’est pas fixé par le texte." },
   { question: "La calculatrice est-elle autorisée ?", answer: "Non : les sujets 2026 indiquaient que l’usage de la calculatrice n’était pas autorisé, et la note de service du 11 septembre 2026 le précise aussi pour l’épreuve écrite à partir de 2027." },
@@ -114,7 +114,7 @@ export default function AnnalesEpreuveAnticipeeMathsPremierePage() {
 
           <section id="format-2027" className="scroll-mt-24 rounded-2xl border border-amber-200 bg-amber-50 p-6 sm:p-8">
             <h2 className="text-3xl font-bold text-slate-950">2026 : un QCM. Juin 2027 : des questions à réponses courtes</h2>
-            <p className="mt-4 max-w-4xl leading-7 text-amber-950">Les sujets de 2026 débutent par un QCM à quatre propositions. L’épreuve du lundi 21 juin 2027 reprend la même répartition (6 points pour la première partie, 14 pour la seconde, calculatrice interdite) mais remplace ce QCM par une liste de questions à réponses courtes, sans justification demandée. Les annales 2026 restent utiles pour la seconde partie et pour le niveau des automatismes ; pour le format de la première partie, entraîne-toi avec les ressources ci-dessous.</p>
+            <p className="mt-4 max-w-4xl leading-7 text-amber-950">Les sujets de 2026 débutent par un QCM à quatre propositions. L’épreuve du lundi 21 juin 2027 reprend la même répartition (6 points pour la première partie, 14 pour la seconde, calculatrice interdite) mais remplace ce QCM par une liste de questions à réponses courtes. Les annales 2026 restent utiles pour la seconde partie et pour le niveau des automatismes ; pour le format de la première partie, entraîne-toi avec les ressources ci-dessous.</p>
             <ul className="mt-5 grid gap-3 md:grid-cols-3">
               <li className="rounded-xl bg-white p-4 leading-7"><Link href="/automatismes-maths-premiere" className="font-bold text-blue-900 underline">50 automatismes en réponses courtes</Link></li>
               <li className="rounded-xl bg-white p-4 leading-7"><Link href="/sujet-blanc-epreuve-anticipee-maths-premiere-2027" className="font-bold text-blue-900 underline">Sujet blanc n° 1 au format 2027, corrigé</Link></li>
@@ -124,7 +124,7 @@ export default function AnnalesEpreuveAnticipeeMathsPremierePage() {
 
           <ChapterInternalLinks title="Réviser l’épreuve anticipée" variant="cards" links={[
             { href: "/sujet-epreuve-anticipee-maths-2026-corrige", label: "Sujet de Métropole 2026 corrigé" },
-            { href: "/sujet-epreuve-anticipee-maths-premiere-2026-centres-etrangers-corrige", label: "Sujet des centres étrangers 2026 corrigé" },
+            { href: "/sujet-epreuve-anticipee-maths-premiere-2026-centres-etrangers-corrige", label: "Sujet 2026 des centres étrangers du groupe 1 corrigé" },
             { href: "/sujets-zero-maths-premiere", label: "Sujets zéro de Première" },
             { href: "/exercices-epreuve-anticipee-maths-premiere", label: "Exercices d’épreuve anticipée" },
             { href: "/maitrise-langue-epreuve-anticipee-maths-premiere", label: "Les 2 points de maîtrise de la langue" },

@@ -14,9 +14,9 @@ import { absoluteUrl, SITE_NAME } from "@/lib/site";
 import { centresEtrangers2026Exercises, centresEtrangers2026Pdf } from "./corrections";
 
 const pagePath = "/sujet-epreuve-anticipee-maths-premiere-2026-centres-etrangers-corrige";
-const title = "Épreuve anticipée maths Première 2026 corrigé : centres étrangers";
+const title = "Épreuve anticipée maths Première 2026 corrigé : centres étrangers du groupe 1";
 const description =
-  "Sujet de l’épreuve anticipée de maths Première 2026 des centres étrangers (spécialité) avec énoncé question par question et corrigé détaillé : 8 QCM, mûriers platanes, produit scalaire, dérivation.";
+  "Sujet de l’épreuve anticipée de maths Première 2026 des centres étrangers du groupe 1 (spécialité) avec énoncé question par question et corrigé détaillé : 8 QCM, mûriers platanes, produit scalaire, dérivation.";
 const officialSubjectsUrl = "https://www.education.gouv.fr/brevet-bac-et-cap-les-sujets-des-examens-2026-504911";
 const formatNoticeUrl = "https://www.education.gouv.fr/bo/2026/Special4/MENE2622640N";
 
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 const faqItems: FaqItem[] = [
-  { question: "Quel sujet est corrigé sur cette page ?", answer: "Le sujet 26-MATSPEGEG11 de l’épreuve anticipée de mathématiques, session 2026, destiné aux candidats de voie générale avec enseignement de spécialité mathématiques dans les centres étrangers. La couverture du PDF ne mentionne pas de date de passage." },
+  { question: "Quel sujet est corrigé sur cette page ?", answer: "Le sujet 26-MATSPEGEG11 de l’épreuve anticipée de mathématiques, session 2026, pour les candidats de voie générale avec enseignement de spécialité mathématiques. Le ministère le classe dans la rubrique « Centres étrangers du groupe 1 » de la liste des sujets 2026." },
   { question: "Quelle est la structure de ce sujet ?", answer: "La première partie comporte 8 questions à choix multiple (QCM) pour 6 points. La seconde partie comporte 3 exercices pour 14 points : les mûriers platanes (suites et algorithmique, 5 points), un exercice de produit scalaire (3 points) et un exercice de dérivation (6 points)." },
   { question: "La calculatrice était-elle autorisée ?", answer: "Non. La couverture du sujet officiel indique que l’usage de la calculatrice n’était pas autorisé pendant les 2 heures de l’épreuve." },
   { question: "Le format sera-t-il le même en juin 2027 ?", answer: "Pas tout à fait. La note de service du 11 septembre 2026 remplace le QCM de la première partie par une liste de questions à réponses courtes, toujours notée sur 6 points. La deuxième partie reste notée sur 14 points. Le texte ne fixe pas le nombre de questions de la première partie." },
@@ -65,21 +65,21 @@ export default function SujetEpreuveAnticipeeMathsPremiere2026CentresEtrangersCo
           { name: "Accueil", path: "/" },
           { name: "Épreuve anticipée de maths", path: "/epreuve-anticipee-maths-premiere" },
           { name: "Annales corrigées de l’épreuve anticipée", path: "/annales-epreuve-anticipee-maths-premiere" },
-          { name: "Sujet Première 2026 corrigé (centres étrangers)", path: pagePath },
+          { name: "Sujet Première 2026 corrigé (centres étrangers du groupe 1)", path: pagePath },
         ]),
       ]} />
 
       <ChapterHero
-        eyebrow="Session 2026 · centres étrangers · spécialité mathématiques"
-        title="Sujet et corrigé de l’épreuve anticipée de Maths 2026 (centres étrangers)"
-        description="Le sujet donné dans les centres étrangers aux candidats de voie générale avec spécialité mathématiques : 8 QCM, puis 3 exercices (suites et Python, produit scalaire, dérivation), avec l’énoncé question par question et un corrigé détaillé pas à pas."
+        eyebrow="Session 2026 · centres étrangers du groupe 1 · spécialité mathématiques"
+        title="Sujet et corrigé de l’épreuve anticipée de Maths 2026 (centres étrangers du groupe 1)"
+        description="Le sujet donné dans les centres étrangers du groupe 1 aux candidats de voie générale avec spécialité mathématiques : 8 QCM, puis 3 exercices (suites et Python, produit scalaire, dérivation), avec l’énoncé question par question et un corrigé détaillé pas à pas."
         secondaryDescription="Correction rédigée par SprintMaths à partir du sujet officiel, sans statut de corrigé ministériel. Le sujet de Métropole a sa propre page."
         ctas={[]}
       />
 
       <PremiereWaitlist sourcePage={pagePath} />
 
-      <ResourceToc label="Sommaire du sujet des centres étrangers 2026" items={[
+      <ResourceToc label="Sommaire du sujet des centres étrangers du groupe 1 2026" items={[
         { href: "#repere", label: "Repères officiels" },
         { href: "#format-2027", label: "2026 (QCM) et 2027" },
         { href: "#analyse", label: "Analyse du sujet" },
@@ -92,7 +92,7 @@ export default function SujetEpreuveAnticipeeMathsPremiere2026CentresEtrangersCo
         <div className="mx-auto max-w-6xl space-y-16">
           <div id="repere" className="scroll-mt-24">
             <QuickAnswer title="Session 2026 · 2 h · coefficient 2 · sans calculatrice" tone="emerald">
-              <p>Profil : voie générale avec enseignement de spécialité mathématiques, centres étrangers. Sujet 26-MATSPEGEG11 de 8 pages, noté sur 20.</p>
+              <p>Profil : voie générale avec enseignement de spécialité mathématiques, centres étrangers du groupe 1. Sujet 26-MATSPEGEG11 de 8 pages, noté sur 20.</p>
               <p className="text-base"><strong>Partie 1 :</strong> 8 QCM d’automatismes pour 6 points, sans justification demandée et sans pénalité pour une réponse fausse ou absente. <strong>Partie 2 :</strong> 3 exercices pour 14 points (5 + 3 + 6), avec justification.</p>
             </QuickAnswer>
           </div>
@@ -101,7 +101,7 @@ export default function SujetEpreuveAnticipeeMathsPremiere2026CentresEtrangersCo
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <p className="flex items-center gap-2 font-bold text-blue-900"><CalendarDays className="h-5 w-5 shrink-0" aria-hidden="true" /> Épreuve anticipée de la session 2026</p>
-                <h2 className="mt-3 text-3xl font-bold text-slate-950">Sujet officiel — spécialité mathématiques, centres étrangers</h2>
+                <h2 className="mt-3 text-3xl font-bold text-slate-950">Sujet officiel — spécialité mathématiques, centres étrangers du groupe 1</h2>
                 <p className="mt-3 max-w-3xl leading-7 text-slate-700">Le PDF du ministère contient le sujet tel qu’il a été remis aux candidats. Ci-dessous, chaque question est reformulée en gardant les données, les notations et la numérotation officielles ; les figures sont décrites. Ouvre le PDF pour les voir.</p>
               </div>
               <OfficialPdfLink href={centresEtrangers2026Pdf} label="Ouvrir le PDF officiel" />
@@ -119,7 +119,7 @@ export default function SujetEpreuveAnticipeeMathsPremiere2026CentresEtrangersCo
             <FileQuestion className="h-8 w-8 text-blue-800" aria-hidden="true" />
             <h2 className="mt-4 text-3xl font-bold text-slate-950">Analyse des thèmes et de la difficulté</h2>
             <p className="mt-4 max-w-4xl leading-7 text-slate-700">Les numéros de questions et les points viennent du PDF. Les mentions « accessible » ou « intermédiaire » sont des estimations pédagogiques SprintMaths, pas une qualification officielle.</p>
-            <div className="mt-7"><ResourceTable caption="Répartition observée dans le sujet des centres étrangers" headers={["Thème", "Où dans le sujet", "Difficulté estimée par SprintMaths"]} rows={themeRows.map(([theme, where, difficulty]) => ({ key: theme, cells: [theme, where, difficulty] }))} /></div>
+            <div className="mt-7"><ResourceTable caption="Répartition observée dans le sujet des centres étrangers du groupe 1" headers={["Thème", "Où dans le sujet", "Difficulté estimée par SprintMaths"]} rows={themeRows.map(([theme, where, difficulty]) => ({ key: theme, cells: [theme, where, difficulty] }))} /></div>
             <p className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 leading-7 text-amber-950">Ce comptage décrit ce sujet précis. Il ne constitue ni un référentiel complet d’automatismes ni une projection statistique vers les sessions suivantes.</p>
           </section>
 
@@ -151,7 +151,7 @@ export default function SujetEpreuveAnticipeeMathsPremiere2026CentresEtrangersCo
 
           <OfficialSources sources={[
             { href: officialSubjectsUrl, label: "Ministère — sujets des examens 2026", description: "Page qui distingue les profils et centres de l’épreuve anticipée de mathématiques." },
-            { href: centresEtrangers2026Pdf, label: "PDF officiel — candidats avec spécialité mathématiques, centres étrangers", description: "Sujet 26-MATSPEGEG11, session 2026." },
+            { href: centresEtrangers2026Pdf, label: "PDF officiel — candidats avec spécialité mathématiques, centres étrangers du groupe 1", description: "Sujet 26-MATSPEGEG11, session 2026." },
             { href: formatNoticeUrl, label: "BO spécial n° 4 du 17 septembre 2026 — note de service du 11 septembre 2026", description: "Format de l’épreuve à partir de la session de juin 2027 (réponses courtes en partie 1)." },
           ]} />
 

@@ -455,7 +455,7 @@ export default function EpreuveAnticipeeMathsPremierePage() {
               },
               {
                 href: "/annales-epreuve-anticipee-maths-premiere",
-                label: "Annales 2026 corrigées : Métropole et centres étrangers",
+                label: "Annales 2026 corrigées de l’épreuve anticipée",
               },
               {
                 href: "/sujet-epreuve-anticipee-maths-2026-corrige",
