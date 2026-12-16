@@ -35,6 +35,8 @@ export function premiereProductJsonLd() {
     name: PACK_PREMIERE_LABEL,
     description:
       "Six exercices guidés pas à pas et deux sujets blancs complets inédits (n° 2 et n° 3) au format 2027 pour préparer l’épreuve anticipée de mathématiques de Première générale spécialité mathématiques.",
+    // Champ exigé par Google pour les fiches marchand (alerte Search Console du 16/12/2026).
+    image: absoluteUrl("/opengraph-image.png"),
     brand: { "@type": "Brand", name: SITE_NAME },
     offers: {
       "@type": "Offer",
