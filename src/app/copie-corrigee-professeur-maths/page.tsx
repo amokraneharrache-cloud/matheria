@@ -22,7 +22,7 @@ import {
 const pagePath = COPIE_PATH;
 const sujetBlancPremierePath = "/sujet-blanc-epreuve-anticipee-maths-premiere-2027";
 const title = "Ta copie corrigée par un professeur de mathématiques";
-const description = `Envoie ta copie de maths (Première ou Terminale) : un professeur de mathématiques te la renvoie annotée sous ${COPIE_DELAY_LABEL}, avec une note indicative et trois priorités de travail. ${COPIE_PRICE} € TTC par copie.`;
+const description = `Envoie ta copie de maths (Première ou Terminale) : un professeur de mathématiques te la renvoie annotée sous ${COPIE_DELAY_LABEL}, avec une note indicative et trois priorités de travail. ${COPIE_PRICE} € par copie.`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -71,7 +71,7 @@ const faqItems: FaqItem[] = [
   },
   {
     question: "Y a-t-il un abonnement ?",
-    answer: `Non : ${COPIE_PRICE} € TTC par copie, en paiement unique.`,
+    answer: `Non : ${COPIE_PRICE} € par copie, en paiement unique.`,
   },
 ];
 
@@ -118,7 +118,7 @@ export default function CopieCorrigeePage() {
               currency="EUR"
               ctaLocation="copie_offer_card"
             />
-            <p className="text-2xl font-black text-indigo-950">{COPIE_PRICE} € TTC par copie</p>
+            <p className="text-2xl font-black text-indigo-950">{COPIE_PRICE} € par copie</p>
             <p className="mt-1 text-sm leading-6 text-slate-700">
               Paiement unique, sans abonnement. Remboursement intégral sur simple demande à {CONTACT_EMAIL} tant que
               la copie corrigée n’a pas été envoyée.
@@ -215,7 +215,7 @@ export default function CopieCorrigeePage() {
           </h2>
           <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 text-base leading-7 text-slate-700">
             <li>
-              Une correction vaut {COPIE_PRICE} € TTC, sans abonnement. Le vendeur est {LEGAL_ENTITY_NAME}.
+              Une correction vaut {COPIE_PRICE} €, sans abonnement. Le vendeur est {LEGAL_ENTITY_NAME}.
             </li>
             <li>
               Vous pouvez demander le remboursement intégral à {CONTACT_EMAIL} tant que la copie corrigée n’a pas été

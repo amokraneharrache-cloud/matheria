@@ -215,13 +215,13 @@ export function buildTeacherShareMessage(key: TeacherOfferKey): string {
   if (key === "stage") {
     return [
       `Bonjour, j’ai vu un stage Bac blanc de maths en visio pour la Terminale spécialité sur SprintMaths, animé par un professeur de mathématiques : ${STAGE_DATES_LABEL}, ${STAGE_MAX_STUDENTS} élèves au maximum.`,
-      `${STAGE_PRICE} € TTC en une fois, Pack Révision Express inclus, remboursement intégral sur simple demande jusqu’au début de la première séance.`,
+      `${STAGE_PRICE} € en une fois, Pack Révision Express inclus, remboursement intégral sur simple demande jusqu’au début de la première séance.`,
       `Voici la page avec tout le détail : ${url}`,
     ].join("\n");
   }
   return [
     `Bonjour, j’ai vu qu’on peut faire corriger une copie de maths par un professeur de mathématiques sur SprintMaths : copie annotée, note indicative et trois priorités de travail sous ${COPIE_DELAY_LABEL}.`,
-    `${COPIE_PRICE} € TTC par copie, remboursement intégral tant que la copie corrigée n’a pas été envoyée.`,
+    `${COPIE_PRICE} € par copie, remboursement intégral tant que la copie corrigée n’a pas été envoyée.`,
     `Voici la page avec tout le détail : ${url}`,
   ].join("\n");
 }

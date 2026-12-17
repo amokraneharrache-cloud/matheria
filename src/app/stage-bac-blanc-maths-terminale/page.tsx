@@ -22,7 +22,7 @@ import {
 
 const pagePath = STAGE_PATH;
 const title = `${STAGE_LABEL} : 2 et 3 janvier 2027 en visio`;
-const description = `Stage en visio, en direct, animé par un professeur de mathématiques : ${STAGE_DATES_LABEL}, ${STAGE_MAX_STUDENTS} élèves au maximum. ${STAGE_PRICE} € TTC, Pack Révision Express inclus.`;
+const description = `Stage en visio, en direct, animé par un professeur de mathématiques : ${STAGE_DATES_LABEL}, ${STAGE_MAX_STUDENTS} élèves au maximum. ${STAGE_PRICE} €, Pack Révision Express inclus.`;
 
 export const metadata: Metadata = {
   title: { absolute: title },
@@ -150,7 +150,7 @@ export default function StageBacBlancPage() {
               currency="EUR"
               ctaLocation="stage_offer_card"
             />
-            <p className="text-2xl font-black text-indigo-950">{STAGE_PRICE} € TTC, paiement unique</p>
+            <p className="text-2xl font-black text-indigo-950">{STAGE_PRICE} €, paiement unique</p>
             <p className="mt-1 text-sm leading-6 text-slate-700">
               Pack Révision Express Bac Maths 2027 inclus ({PACK_REVISION_EXPRESS_PRICE} € seul).
               Remboursement intégral sur simple demande à {CONTACT_EMAIL} jusqu’au début de la première séance.
@@ -246,7 +246,7 @@ export default function StageBacBlancPage() {
               et le lien de visio est envoyé à cette adresse.
             </li>
             <li>
-              Le prix est de {STAGE_PRICE} € TTC en une fois, vendeur : {LEGAL_ENTITY_NAME}. Vous pouvez demander le
+              Le prix est de {STAGE_PRICE} € en une fois, vendeur : {LEGAL_ENTITY_NAME}. Vous pouvez demander le
               remboursement intégral à {CONTACT_EMAIL} jusqu’au début de la première séance.
             </li>
             <li>Aucune promesse de note : le stage travaille la méthode et la rédaction.</li>

@@ -165,7 +165,7 @@ test("stage-exposition: HTML statique généré par next build sur les 10 routes
 
     assert.ok(html.includes(page.topicLabel), `${htmlPath} : titre d’encart absent`);
     assert.ok(html.includes(`href="${STAGE_PATH}"`), `${htmlPath} : lien ${STAGE_PATH} absent`);
-    assert.ok(html.includes(`${STAGE_PRICE} € TTC`), `${htmlPath} : prix attendu absent`);
+    assert.ok(html.includes(`${STAGE_PRICE} € (Pack Révision Express inclus)`), `${htmlPath} : prix attendu absent`);
     assert.ok(html.includes(`${STAGE_MAX_STUDENTS} élèves au plus`), `${htmlPath} : effectif attendu absent`);
     assert.ok(html.includes(STAGE_DATES_LABEL), `${htmlPath} : dates attendues absentes`);
     assert.ok(html.includes("Pack Révision Express inclus"), `${htmlPath} : mention pack inclus absente`);

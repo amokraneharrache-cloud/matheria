@@ -31,7 +31,7 @@ export function StageTeaser({
   }
 
   const headingId = `stage-teaser-${ctaLocation}`;
-  const summary = `${topicFocus} Deux séances de 2 h en visio avec un professeur de mathématiques, ${STAGE_DATES_LABEL}. ${STAGE_PRICE} € TTC (Pack Révision Express inclus), ${STAGE_MAX_STUDENTS} élèves au plus.`;
+  const summary = `${topicFocus} Deux séances de 2 h en visio avec un professeur de mathématiques, ${STAGE_DATES_LABEL}. ${STAGE_PRICE} € (Pack Révision Express inclus), ${STAGE_MAX_STUDENTS} élèves au plus.`;
 
   return (
     <aside
