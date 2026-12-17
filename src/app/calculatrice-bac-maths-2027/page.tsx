@@ -1,3 +1,4 @@
+import { StageTeaser } from "@/components/StageTeaser";
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -122,6 +123,15 @@ export default function CalculatriceBacMaths2027Page() {
         secondaryDescription="Quand le sujet de spécialité l’autorise, une calculatrice avec mémoire doit disposer d’un mode examen conforme ; une calculatrice non programmable sans mémoire alphanumérique peut aussi être admise."
         ctas={[]}
       />
+
+      <div className="mx-auto max-w-6xl px-4 [&:has(aside)]:pb-6 print:hidden">
+        <StageTeaser
+          sourcePage={pagePath}
+          ctaLocation="calculatrice_bac_maths_2027"
+          topicLabel="S’entraîner aux raisonnements du bac blanc"
+          topicFocus="Après avoir vérifié les règles de l’épreuve, travaille les fonctions, les suites et les probabilités."
+        />
+      </div>
 
       <TerminaleOffer
         sourcePage={pagePath}

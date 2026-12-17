@@ -1,3 +1,4 @@
+import { StageTeaser } from "@/components/StageTeaser";
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
@@ -59,6 +60,15 @@ export default function AnnalesBacMathsTerminalePage() {
         secondaryDescription="Ce hub est mis à jour à partir des publications institutionnelles. Il ne transforme ni un sujet zéro, ni un exercice d’entraînement, ni un sujet type SprintMaths en annale officielle."
         ctas={[]}
       />
+
+      <div className="mx-auto max-w-6xl px-4 [&:has(aside)]:pb-6 print:hidden">
+        <StageTeaser
+          sourcePage={pagePath}
+          ctaLocation="annales_bac_maths_terminale"
+          topicLabel="Compléter les annales par un entraînement guidé"
+          topicFocus="Travaille des exercices type bac sur les fonctions, les suites et les probabilités."
+        />
+      </div>
 
       <TerminaleOffer
         sourcePage={pagePath}

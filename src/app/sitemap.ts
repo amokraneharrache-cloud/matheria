@@ -23,13 +23,17 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/quiz-maths-terminale-specialite", new Date("2026-08-06T00:00:00.000Z")],
     ["/denombrement-terminale-specialite-maths", new Date("2026-08-07T00:00:00.000Z")],
     ["/primitives-terminale-specialite-maths", new Date("2026-08-07T00:00:00.000Z")],
-    ["/programme-maths-terminale", new Date("2026-12-12T00:00:00.000Z")],
+    ["/programme-maths-terminale", new Date("2026-12-17T00:00:00.000Z")],
     ["/coefficient-specialite-maths-bac-2027", new Date("2026-08-10T00:00:00.000Z")],
-    ["/calculatrice-bac-maths-2027", new Date("2026-12-12T00:00:00.000Z")],
+    ["/calculatrice-bac-maths-2027", new Date("2026-12-17T00:00:00.000Z")],
     ["/grand-oral-maths-2027", new Date("2026-08-13T00:00:00.000Z")],
     ["/sujets-grand-oral-maths", new Date("2026-09-01T00:00:00.000Z")],
     ["/questions-jury-grand-oral-maths", new Date("2026-08-13T00:00:00.000Z")],
-    ["/annales-bac-maths-terminale", new Date("2026-12-12T00:00:00.000Z")],
+    ["/annales-bac-maths-terminale", new Date("2026-12-17T00:00:00.000Z")],
+    [
+      "/annales/bac-maths-2026/amerique-du-nord-jour-2-corrige",
+      new Date("2026-12-17T00:00:00.000Z"),
+    ],
     ["/annales-bac-maths-par-chapitre", new Date("2026-12-16T00:00:00.000Z")],
     ["/exercices-type-bac-maths-terminale", new Date("2026-11-06T00:00:00.000Z")],
     ["/exercices-maths-terminale", new Date("2026-12-16T00:00:00.000Z")],
@@ -133,7 +137,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const bac2026CorrectionSitemapRoutes: MetadataRoute.Sitemap = bac2026CorrectionRoutes.map((route) => ({
     url: absoluteUrl(route),
-    lastModified: new Date("2026-08-31T00:00:00.000Z"),
+    lastModified: routeLastModified.get(route) ?? new Date("2026-08-31T00:00:00.000Z"),
     changeFrequency: "monthly",
     priority: 0.9,
   }));

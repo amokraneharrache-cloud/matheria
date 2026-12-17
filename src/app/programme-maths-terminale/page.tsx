@@ -1,3 +1,4 @@
+import { StageTeaser } from "@/components/StageTeaser";
 import { TrackedLink } from "@/components/tracking/TrackedLink";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import { TerminaleOffer } from "@/components/marketing/TerminaleOffer";
@@ -285,6 +286,15 @@ export default function ProgrammeMathsTerminalePage() {
         secondaryDescription="Ce hub distingue le programme étudié pendant l’année, le périmètre de l’épreuve terminale et le futur programme qui entrera en vigueur l’année suivante."
         ctas={[]}
       />
+
+      <div className="mx-auto max-w-6xl px-4 [&:has(aside)]:pb-6 print:hidden">
+        <StageTeaser
+          sourcePage={pagePath}
+          ctaLocation="programme_maths_terminale"
+          topicLabel="Passer du programme aux exercices de bac blanc"
+          topicFocus="Mets en pratique trois thèmes du programme : fonctions, suites et probabilités."
+        />
+      </div>
 
       <TerminaleOffer
         sourcePage={pagePath}

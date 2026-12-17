@@ -1,3 +1,4 @@
+import { StageTeaser } from "@/components/StageTeaser";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -51,6 +52,7 @@ export default async function Bac2026CenterCorrectionPage({ params }: PageProps)
   if (!subject) notFound();
 
   const pagePath = `/annales/bac-maths-2026/${subject.slug}`;
+  const showStageTeaser = subject.id === "amerique-nord-j2";
   const faqItems: FaqItem[] = [
     {
       question: `Combien d’exercices du sujet ${subject.center} ${subject.day} sont corrigés ?`,
@@ -80,6 +82,7 @@ export default async function Bac2026CenterCorrectionPage({ params }: PageProps)
       />
 
       <ChapterHero
+        compactOnMobile={showStageTeaser}
         eyebrow={`Session 2026 · ${subject.center} · ${subject.day}`}
         title={`Sujet Bac Maths 2026 ${subject.center} ${subject.day} — corrigé détaillé`}
         description={subject.summary}
@@ -97,6 +100,15 @@ export default async function Bac2026CenterCorrectionPage({ params }: PageProps)
               Commence par le PDF officiel, puis ouvre uniquement le corrigé de l’exercice que tu viens de chercher.
             </p>
           </QuickAnswer>
+
+          {showStageTeaser && (
+            <StageTeaser
+              sourcePage={pagePath}
+              ctaLocation="annales_2026_amerique_nord_j2"
+              topicLabel="Retravailler les notions de ce sujet au stage"
+              topicFocus="Reprends les fonctions, les suites et les probabilités sur des exercices type bac."
+            />
+          )}
 
           <section className="rounded-2xl border border-blue-200 bg-blue-50 p-6 sm:p-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
