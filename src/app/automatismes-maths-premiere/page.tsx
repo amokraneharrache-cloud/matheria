@@ -1,3 +1,4 @@
+import { CahierPremiereLink } from "@/components/marketing/CahierPremiereLink";
 import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import { DiagnosticCta } from "@/components/marketing/DiagnosticCta";
 import type { Metadata } from "next";
@@ -159,6 +160,9 @@ export default function AutomatismesMathsPremierePage() {
               du programme 2026 de Seconde (qui incluent proportions et pourcentages ainsi que
               géométrie). Les 50 questions ci-dessous couvrent ces 7 blocs sans calculatrice.
             </p>
+            <div className="mt-6">
+              <CahierPremiereLink sourcePage={pagePath} />
+            </div>
           </div>
 
           <div className={styles.screenContent}>

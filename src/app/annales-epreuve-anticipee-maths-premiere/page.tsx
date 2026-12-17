@@ -1,3 +1,4 @@
+import { CahierPremiereLink } from "@/components/marketing/CahierPremiereLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileCheck2 } from "lucide-react";
@@ -121,6 +122,8 @@ export default function AnnalesEpreuveAnticipeeMathsPremierePage() {
               <li className="rounded-xl bg-white p-4 leading-7"><Link href="/epreuve-anticipee-maths-premiere" className="font-bold text-blue-900 underline">Le format officiel expliqué</Link></li>
             </ul>
           </section>
+
+          <CahierPremiereLink sourcePage={pagePath} />
 
           <ChapterInternalLinks title="Réviser l’épreuve anticipée" variant="cards" links={[
             { href: "/sujet-epreuve-anticipee-maths-2026-corrige", label: "Sujet de Métropole 2026 corrigé" },

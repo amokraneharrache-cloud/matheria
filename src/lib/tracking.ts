@@ -119,6 +119,7 @@ export type SprintMathsEventName =
   | "click_bac2027_exercises"
   | "click_bac2027_stripe"
   | "click_bac2027_offer"
+  | "click_cahier_premiere_amazon"
   | "click_pack_premiere_offer"
   | "click_pack_premiere_stripe"
   // Conservés pour la compatibilité avec l'historique analytics. Ne plus émettre.

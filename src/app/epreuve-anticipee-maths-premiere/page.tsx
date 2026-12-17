@@ -1,3 +1,4 @@
+import { CahierPremiereLink } from "@/components/marketing/CahierPremiereLink";
 import { PremiereWaitlist } from "@/components/marketing/PremiereWaitlist";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -390,6 +391,8 @@ export default function EpreuveAnticipeeMathsPremierePage() {
               </Link>
             </article>
           </section>
+
+          <CahierPremiereLink sourcePage={pagePath} />
 
           <section id="calculatrice" className="scroll-mt-24 rounded-3xl border-4 border-red-500 bg-red-50 p-6 sm:p-10">
             <Ban className="h-10 w-10 text-red-700" aria-hidden="true" />
