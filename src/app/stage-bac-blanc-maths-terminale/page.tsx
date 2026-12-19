@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { CalendarDays, Clock, Info, MonitorPlay, Users } from "lucide-react";
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
@@ -220,6 +221,16 @@ export default async function StageBacBlancPage() {
               le Pack Révision Express Bac Maths 2027
             </TeacherTrackedLink>{" "}
             (inclus dans le stage).
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-700">
+            Tu peux aussi t’entraîner gratuitement en 4 heures sur notre{" "}
+            <Link
+              href="/bac-blanc-maths-terminale-sujet-corrige"
+              className="font-semibold text-indigo-900 underline underline-offset-2"
+            >
+              sujet de bac blanc de maths Terminale corrigé
+            </Link>
+            .
           </p>
         </div>
       </section>

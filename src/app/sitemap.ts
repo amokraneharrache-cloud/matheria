@@ -35,6 +35,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       new Date("2026-12-17T00:00:00.000Z"),
     ],
     ["/annales-bac-maths-par-chapitre", new Date("2026-12-16T00:00:00.000Z")],
+    ["/bac-blanc-maths-terminale-sujet-corrige", new Date("2026-12-19T00:00:00.000Z")],
     ["/exercices-type-bac-maths-terminale", new Date("2026-11-06T00:00:00.000Z")],
     ["/exercices-maths-terminale", new Date("2026-12-16T00:00:00.000Z")],
     ["/exercices-maths-terminale/integrales", new Date("2026-12-16T00:00:00.000Z")],

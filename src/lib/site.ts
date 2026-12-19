@@ -66,6 +66,7 @@ export const publicSeoRoutes = [
   "/sujets-grand-oral-maths",
   "/questions-jury-grand-oral-maths",
   "/sujets-type-bac-maths-terminale",
+  "/bac-blanc-maths-terminale-sujet-corrige",
   "/exercices-type-bac-maths-terminale",
   "/annales-bac-maths-terminale",
   "/annales-bac-maths-par-chapitre",

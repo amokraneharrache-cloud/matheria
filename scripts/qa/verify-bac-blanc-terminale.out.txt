@@ -1,0 +1,41 @@
+Vérification mathématique exacte — Bac blanc Terminale spécialité
+Moteur : fractions (stdlib) + SymPy 1.14.0
+
+=== Exercice 1 : Probabilités (4 points) ===
+P(S ∩ M) = 7/200 = 0.035
+P(S̄ ∩ M) = 9/200 = 0.045
+P(M) = 2/25 = 0.08
+P_M(S̄) = 9/16 = 0.5625
+E(X) = 8/5 = 1.6 ; V(X) = 184/125 = 1.472
+P(X = 0) ≈ 0.188693 ; P(X = 1) ≈ 0.328162
+P(X = 2) ≈ 0.27109061 -> arrondi 10^-4 : 0.2711
+P(X >= 2) ≈ 0.48314436 -> arrondi 10^-4 : 0.4831
+Seuil Q6 : borne réelle ln(0,05)/ln(0,92) ≈ 35.927974 -> k_min = 36 (1 - 0,92^35 ≈ 0.945978 < 0,95 ; 1 - 0,92^36 ≈ 0.950299 >= 0,95)
+Barème Ex 1 vérifié : 0,5 + 0,75 + 0,5 + 0,75 + 0,5 + 0,5 + 0,5 = 4 points.
+
+=== Exercice 2 : Fonctions (5 points) ===
+f(0) = -1 ; f(ln 2) = 4 ln(2) - 4 ≈ -1.227411
+f(1) ≈ -0.920635 < 0 ; f(2) ≈ 22.263813 > 0
+alpha ≈ 1.21544332 ; f(1.21) ≈ -0.035049 < 0 ; f(1.22) ≈ 0.029914 > 0 -> 1.21 < alpha < 1.22
+Point d'inflexion I(ln(3/2) ; 4 ln(3/2) - 11/4) ≈ (0.4055 ; -1.1281)
+Tangente en ln(3) ≈ 1.0986 : y = 4x - 5 (f(ln 3) = 4 ln(3) - 5 ≈ -0.6056, f'(ln 3) = 4)
+SymPy : limites (±∞), dérivées f', f'', racines {0, ln 2} et {ln(3/2)}, tangente T : y = 4x - 5 et identité f(x) - (4x - 5) = (e^x - 3)^2 vérifiés exactement.
+Barème Ex 2 vérifié : 0,75 + 0,75 + 1 + 1 + 0,75 + 0,75 = 5 points.
+
+=== Exercice 3 : Suites numériques et Python (4 points) ===
+u_0 = 8, u_1 = 14/3, u_2 = 26/7, u_3 = 10/3
+Formule explicite u_n = 3 + 5/(2^(n+1) - 1) et v_n = (1/2)^(n+1) vérifiées exactement pour n = 0..12.
+rang_seuil(0.01) = 8 ; borne réelle log2(501) - 1 ≈ 7.968667 ; u_7 - 3 = 1/51 ≈ 0.019608 > 0,01 ; u_8 - 3 = 5/511 ≈ 0.009785 <= 0,01
+SymPy : h'(x) = 50/(x+7)^2 > 0, h(3) = 3, v_{n+1} = (1/2)v_n, lim u_n = 3 vérifiés exactement.
+Barème Ex 3 vérifié : 0,5 + 1 + 0,5 + 0,75 + 0,5 + 0,25 + 0,5 = 4 points.
+
+=== Exercice 4 : Géométrie dans l'espace (5 points) ===
+AB = (2, 1, 0) (AB = √5), AC = (1, -2, -5) (AC = √30), AB·AC = 0, Aire ABC = 5√6 / 2
+Plan (ABC) : x - 2y + z - 3 = 0 ; S(5 ; -3 ; 4) ∉ (ABC) (membre gauche = 12)
+Projeté orthogonal H = (3, 1, 2) (t = -2) ; SH = 2√6 ; Volume ABCS = 10
+Intersection K = d ∩ (ABC) = (3, 2, 4) (s = 2) ; det(u, AB, AE) = 5 != 0 -> d et (AB) non coplanaires
+SA = (-3, 4, -1) (√26), SB = (-1, 5, -1) (3√3), SA·SB = 24, cos(ASB) = 8/√78 ≈ 0.905822, angle ≈ 25.0658° -> 25.1°
+SymPy : orthogonalité, aire 5√6/2, volume 10, cos(ASB) = 8/√78 vérifiés exactement.
+Barème Ex 4 vérifié : 1 + 1 + 1 + 0,75 + 0,75 + 0,5 = 5 points.
+
+=== Total général : 4 + 5 + 4 + 5 + 2 (langue) = 20 points — 0 erreur ===

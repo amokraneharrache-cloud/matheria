@@ -338,7 +338,15 @@ export default function ExercicesMathsTerminalePage() {
               >
                 annales classées par chapitre
               </Link>{" "}
-              regroupent les exercices des sujets de Métropole 2024, 2025 et 2026.
+              regroupent les exercices des sujets de Métropole 2024, 2025 et 2026. Pour te tester
+              en conditions d’examen sur le programme d’avant janvier, fais notre{" "}
+              <Link
+                href="/bac-blanc-maths-terminale-sujet-corrige"
+                className="font-bold text-blue-900 hover:underline"
+              >
+                sujet de bac blanc de maths Terminale corrigé (4 heures)
+              </Link>
+              .
             </p>
           </section>
 

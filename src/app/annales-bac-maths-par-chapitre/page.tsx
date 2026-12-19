@@ -156,7 +156,7 @@ export default function AnnalesBacMathsParChapitrePage() {
             <Map className="h-8 w-8 text-blue-800" aria-hidden="true" />
             <h2 className="mt-4 text-3xl font-bold text-slate-950">Annales par année ou annales par chapitre ?</h2>
             <div className="mt-6 grid gap-4 md:grid-cols-2">
-              <article className="rounded-xl bg-white p-5"><h3 className="font-bold text-slate-950">Je veux faire un sujet complet</h3><p className="mt-2 leading-7 text-slate-700">Passe par le <Link href="/annales-bac-maths-terminale" className="font-bold text-blue-900 underline">hub des annales Terminale</Link> pour choisir une année, un centre et un jour.</p></article>
+              <article className="rounded-xl bg-white p-5"><h3 className="font-bold text-slate-950">Je veux faire un sujet complet</h3><p className="mt-2 leading-7 text-slate-700">Passe par le <Link href="/annales-bac-maths-terminale" className="font-bold text-blue-900 underline">hub des annales Terminale</Link> pour choisir une année, un centre et un jour. Pour t’entraîner sur le programme d’avant janvier, compose aussi notre <Link href="/bac-blanc-maths-terminale-sujet-corrige" className="font-bold text-blue-900 underline">sujet de bac blanc Terminale corrigé (4 heures)</Link>.</p></article>
               <article className="rounded-xl bg-white p-5"><h3 className="font-bold text-slate-950">Je veux cibler une notion</h3><p className="mt-2 leading-7 text-slate-700">Reste ici : filtre le chapitre, choisis un niveau, ouvre le PDF officiel puis la correction annuelle si nécessaire.</p></article>
             </div>
           </section>
