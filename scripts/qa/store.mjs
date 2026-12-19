@@ -9,6 +9,7 @@ export function store() {
       // J58 : état de séquence email (table email_sequence_sends).
       sequenceSends: [],
       emails: [],
+      internalEmails: [],
       // Traces d'appels et cache d'idempotence 24 h du fake Resend.
       resendSendCalls: [],
       resendIdempotencyCache: new Map(),
@@ -26,6 +27,7 @@ export function store() {
       accessCodesUpdateError: null,
       accessCodesNoResendCountColumn: false,
       teacherOfferOrdersMissingTable: false,
+      teacherOfferOrdersNoMeetColumn: false,
       teacherOfferOrdersError: null,
       // Contrôle de test : simuler une erreur sur un insert email_sequence_sends.
       sequenceInsertError: null,

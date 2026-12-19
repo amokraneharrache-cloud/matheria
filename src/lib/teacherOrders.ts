@@ -17,8 +17,21 @@ export type TeacherOrderRecord = {
   readonly confirmationEmailProviderId: string | null;
   readonly internalAlertSentAt: string | null;
   readonly refundAlertSentAt: string | null;
+  readonly meetLinksSentAt: string | null;
   readonly createdAt: string | null;
 };
+
+export type PaidTeacherOrdersResult =
+  | {
+      readonly tableAvailable: true;
+      readonly meetColumnAvailable: boolean;
+      readonly orders: TeacherOrderRecord[];
+    }
+  | {
+      readonly tableAvailable: false;
+      readonly meetColumnAvailable: false;
+      readonly orders: [];
+    };
 
 export type TeacherOrderLookupResult =
   | { readonly tableAvailable: true; readonly order: TeacherOrderRecord | null }
@@ -31,8 +44,10 @@ export type TeacherOrderRecordResult =
 const TABLE_NAME = "teacher_offer_orders";
 const UNIQUE_VIOLATION_CODE = "23505";
 const UNDEFINED_TABLE_CODES = new Set(["42P01", "PGRST205"]);
-const SELECT_COLUMNS =
+const UNDEFINED_COLUMN_CODES = new Set(["42703", "PGRST204"]);
+const BASE_SELECT_COLUMNS =
   "id, offer_id, stripe_session_id, stripe_payment_intent_id, customer_email, custom_field_value, status, confirmation_email_sent_at, confirmation_email_provider_id, internal_alert_sent_at, refund_alert_sent_at, created_at";
+const FULL_SELECT_COLUMNS = `${BASE_SELECT_COLUMNS}, meet_links_sent_at`;
 
 function isMissingTableError(error: { code?: unknown; message?: unknown } | null | undefined): boolean {
   if (!error) return false;
@@ -40,6 +55,23 @@ function isMissingTableError(error: { code?: unknown; message?: unknown } | null
     return true;
   }
   if (typeof error.message === "string" && /teacher_offer_orders.*does not exist/i.test(error.message)) {
+    return true;
+  }
+  return false;
+}
+
+function isMissingMeetLinksColumnError(
+  error: { code?: unknown; message?: unknown } | null | undefined,
+): boolean {
+  if (!error) return false;
+  if (typeof error.code === "string" && UNDEFINED_COLUMN_CODES.has(error.code)) {
+    return true;
+  }
+  if (
+    typeof error.message === "string" &&
+    /meet_links_sent_at/i.test(error.message) &&
+    /(does not exist|could not find)/i.test(error.message)
+  ) {
     return true;
   }
   return false;
@@ -78,6 +110,7 @@ function mapRow(row: Record<string, unknown>): TeacherOrderRecord | null {
     confirmationEmailProviderId: asStringOrNull(row.confirmation_email_provider_id),
     internalAlertSentAt: asStringOrNull(row.internal_alert_sent_at),
     refundAlertSentAt: asStringOrNull(row.refund_alert_sent_at),
+    meetLinksSentAt: asStringOrNull(row.meet_links_sent_at),
     createdAt: asStringOrNull(row.created_at),
   };
 }
@@ -90,11 +123,24 @@ export async function findTeacherOrderByStripeSessionId(
     throw new Error("Supabase Service Role non configuré.");
   }
 
-  const { data, error } = await supabaseAdmin
+  let data: Record<string, unknown> | null = null;
+  const fullResult = await supabaseAdmin
     .from(TABLE_NAME)
-    .select(SELECT_COLUMNS)
+    .select(FULL_SELECT_COLUMNS)
     .eq("stripe_session_id", stripeSessionId)
     .maybeSingle();
+  let error = fullResult.error;
+  data = fullResult.data as Record<string, unknown> | null;
+
+  if (error && isMissingMeetLinksColumnError(error)) {
+    const baseResult = await supabaseAdmin
+      .from(TABLE_NAME)
+      .select(BASE_SELECT_COLUMNS)
+      .eq("stripe_session_id", stripeSessionId)
+      .maybeSingle();
+    data = baseResult.data as Record<string, unknown> | null;
+    error = baseResult.error;
+  }
 
   if (error) {
     if (isMissingTableError(error)) {
@@ -117,12 +163,26 @@ export async function findTeacherOrderByPaymentIntentId(
     throw new Error("Supabase Service Role non configuré.");
   }
 
-  const { data, error } = await supabaseAdmin
+  let data: Record<string, unknown> | null = null;
+  const fullResult = await supabaseAdmin
     .from(TABLE_NAME)
-    .select(SELECT_COLUMNS)
+    .select(FULL_SELECT_COLUMNS)
     .eq("stripe_payment_intent_id", paymentIntentId)
     .limit(1)
     .maybeSingle();
+  let error = fullResult.error;
+  data = fullResult.data as Record<string, unknown> | null;
+
+  if (error && isMissingMeetLinksColumnError(error)) {
+    const baseResult = await supabaseAdmin
+      .from(TABLE_NAME)
+      .select(BASE_SELECT_COLUMNS)
+      .eq("stripe_payment_intent_id", paymentIntentId)
+      .limit(1)
+      .maybeSingle();
+    data = baseResult.data as Record<string, unknown> | null;
+    error = baseResult.error;
+  }
 
   if (error) {
     if (isMissingTableError(error)) {
@@ -160,20 +220,35 @@ export async function recordTeacherOrder(params: {
     return { tableAvailable: true, order: existing.order, alreadyExisted: true };
   }
 
-  const { data, error } = await supabaseAdmin
+  const insertPayload = {
+    offer_id: params.offerId,
+    stripe_session_id: params.stripeSessionId.trim(),
+    stripe_payment_intent_id: params.stripePaymentIntentId?.trim() || null,
+    customer_email: params.customerEmail?.trim().toLowerCase() || null,
+    custom_field_value: params.customFieldValue?.trim() || null,
+    amount_total: params.amountTotal ?? null,
+    currency: params.currency?.trim().toLowerCase() || null,
+    status: params.initialStatus ?? "paid",
+  };
+
+  let data: Record<string, unknown> | null = null;
+  const fullResult = await supabaseAdmin
     .from(TABLE_NAME)
-    .insert({
-      offer_id: params.offerId,
-      stripe_session_id: params.stripeSessionId.trim(),
-      stripe_payment_intent_id: params.stripePaymentIntentId?.trim() || null,
-      customer_email: params.customerEmail?.trim().toLowerCase() || null,
-      custom_field_value: params.customFieldValue?.trim() || null,
-      amount_total: params.amountTotal ?? null,
-      currency: params.currency?.trim().toLowerCase() || null,
-      status: params.initialStatus ?? "paid",
-    })
-    .select(SELECT_COLUMNS)
+    .insert(insertPayload)
+    .select(FULL_SELECT_COLUMNS)
     .single();
+  let error = fullResult.error;
+  data = fullResult.data as Record<string, unknown> | null;
+
+  if (error && isMissingMeetLinksColumnError(error)) {
+    const baseResult = await supabaseAdmin
+      .from(TABLE_NAME)
+      .insert(insertPayload)
+      .select(BASE_SELECT_COLUMNS)
+      .single();
+    data = baseResult.data as Record<string, unknown> | null;
+    error = baseResult.error;
+  }
 
   if (!error && data) {
     const mapped = mapRow(data as Record<string, unknown>);
@@ -315,4 +390,85 @@ export async function markTeacherOrderRefundAlertSent(params: {
   if (error && !isMissingTableError(error)) {
     throw createSafeOrderError("Impossible d'enregistrer l'alerte de remboursement professeur.", error);
   }
+}
+
+export async function listPaidTeacherOrders(
+  offerId: TeacherOfferId,
+): Promise<PaidTeacherOrdersResult> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    throw new Error("Supabase Service Role non configuré.");
+  }
+
+  let meetColumnAvailable = true;
+  let data: Record<string, unknown>[] | null = null;
+  const fullResult = await supabaseAdmin
+    .from(TABLE_NAME)
+    .select(FULL_SELECT_COLUMNS)
+    .eq("offer_id", offerId)
+    .eq("status", "paid");
+  let error = fullResult.error;
+  data = fullResult.data as Record<string, unknown>[] | null;
+
+  if (error && isMissingMeetLinksColumnError(error)) {
+    meetColumnAvailable = false;
+    const baseResult = await supabaseAdmin
+      .from(TABLE_NAME)
+      .select(BASE_SELECT_COLUMNS)
+      .eq("offer_id", offerId)
+      .eq("status", "paid");
+    data = baseResult.data as Record<string, unknown>[] | null;
+    error = baseResult.error;
+  }
+
+  if (error) {
+    if (isMissingTableError(error)) {
+      return { tableAvailable: false, meetColumnAvailable: false, orders: [] };
+    }
+    throw createSafeOrderError("Impossible de lister les commandes payées professeur.", error);
+  }
+
+  const orders = (Array.isArray(data) ? data : [])
+    .map((row) => mapRow(row as Record<string, unknown>))
+    .filter((row): row is TeacherOrderRecord => row !== null)
+    .sort((a, b) => {
+      const dateCmp = (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
+      if (dateCmp !== 0) return dateCmp;
+      return a.stripeSessionId.localeCompare(b.stripeSessionId);
+    });
+
+  return {
+    tableAvailable: true,
+    meetColumnAvailable,
+    orders,
+  };
+}
+
+export async function markTeacherOrderMeetLinksSent(params: {
+  orderId: string;
+  sentAt?: string;
+}): Promise<boolean> {
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    return false;
+  }
+
+  const { data, error } = await supabaseAdmin
+    .from(TABLE_NAME)
+    .update({
+      meet_links_sent_at: params.sentAt ?? new Date(Date.now()).toISOString(),
+    })
+    .eq("id", params.orderId)
+    .is("meet_links_sent_at", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingTableError(error) || isMissingMeetLinksColumnError(error)) {
+      return false;
+    }
+    throw createSafeOrderError("Impossible d'enregistrer l'envoi des liens de visio du stage.", error);
+  }
+
+  return Boolean(data?.id);
 }

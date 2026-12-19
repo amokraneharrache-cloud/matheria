@@ -1,0 +1,209 @@
+import { isCronAuthorized } from "@/lib/cronAuth";
+import {
+  buildStageMeetEmailIdempotencyKey,
+  resolveStageSummaryRecipients,
+  sendStageClosureSummaryEmail,
+  sendStageMeetLinksEmail,
+  STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY,
+  type StageStripeDeactivationSummary,
+} from "@/lib/email/resend";
+import { getErrorLogDetails, logStep } from "@/lib/safeLog";
+import { TEACHER_OFFERS } from "@/lib/serverOffers";
+import { absoluteUrl } from "@/lib/site";
+import { stripe } from "@/lib/stripe";
+import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
+import { areStageRegistrationsClosed, STAGE_OFFER_ID } from "@/lib/teacherOffers";
+import {
+  listPaidTeacherOrders,
+  markTeacherOrderMeetLinksSent,
+} from "@/lib/teacherOrders";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const SCOPE = "cron/stage-cloture";
+
+function getStagePaymentLinkId(): string {
+  const identity = TEACHER_OFFERS[STAGE_OFFER_ID].stripeLive[0];
+  if (!identity?.paymentLinkId) {
+    throw new Error("Identifiant du lien de paiement Stripe du stage absent de la configuration serveur.");
+  }
+  return identity.paymentLinkId;
+}
+
+function formatSafeStripeErrorSummary(error: unknown): string {
+  const details = getErrorLogDetails(error);
+  const parts = [details.errorName, details.code, details.status ? `HTTP ${details.status}` : null]
+    .filter((part): part is string => Boolean(part));
+  return parts.length > 0 ? parts.join(" / ") : "erreur Stripe";
+}
+
+function isResendIdempotencyConflict(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { name?: unknown; statusCode?: unknown; status?: unknown };
+  return (
+    candidate.statusCode === 409 ||
+    candidate.status === 409 ||
+    candidate.name === "invalid_idempotent_request"
+  );
+}
+
+async function deactivateStagePaymentLink(): Promise<StageStripeDeactivationSummary> {
+  try {
+    const paymentLinkId = getStagePaymentLinkId();
+    const existing = await stripe.paymentLinks.retrieve(paymentLinkId);
+    if (existing.active === false) {
+      return { status: "already_inactive" };
+    }
+    await stripe.paymentLinks.update(paymentLinkId, { active: false });
+    return { status: "deactivated" };
+  } catch (error) {
+    logStep(SCOPE, "stripe_payment_link_deactivate_failed", error);
+    return {
+      status: "error",
+      errorSummary: formatSafeStripeErrorSummary(error),
+    };
+  }
+}
+
+async function handle(request: Request) {
+  if (!isCronAuthorized(request)) {
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  if (!areStageRegistrationsClosed()) {
+    return Response.json({ skipped: "before_deadline" });
+  }
+
+  const stripeDeactivation = await deactivateStagePaymentLink();
+
+  const supabaseAdmin = getSupabaseAdmin();
+  if (!supabaseAdmin) {
+    logStep(SCOPE, "supabase_not_configured", new Error("service role key manquante"));
+    return Response.json(
+      {
+        error: "supabase_not_configured",
+        stripeLinkStatus: stripeDeactivation.status,
+      },
+      { status: 503 },
+    );
+  }
+
+  let ordersResult;
+  try {
+    ordersResult = await listPaidTeacherOrders(STAGE_OFFER_ID);
+  } catch (error) {
+    logStep(SCOPE, "list_paid_orders_failed", error);
+    return Response.json(
+      {
+        error: "orders_read_failed",
+        stripeLinkStatus: stripeDeactivation.status,
+      },
+      { status: 503 },
+    );
+  }
+
+  const siteUrl = absoluteUrl("/");
+  const paidOrders = ordersResult.orders;
+
+  let meetEmailsAlreadySent = 0;
+  let meetEmailsSentNow = 0;
+  let meetEmailsFailed = 0;
+  let missingEmailCount = 0;
+
+  for (const order of paidOrders) {
+    if (order.meetLinksSentAt) {
+      meetEmailsAlreadySent += 1;
+      continue;
+    }
+
+    if (!order.customerEmail) {
+      meetEmailsFailed += 1;
+      missingEmailCount += 1;
+      continue;
+    }
+
+    try {
+      const emailResult = await sendStageMeetLinksEmail({
+        to: order.customerEmail,
+        studentFirstName: order.customFieldValue,
+        siteUrl,
+        idempotencyKey: buildStageMeetEmailIdempotencyKey(order.stripeSessionId),
+      });
+
+      if (emailResult.error || !emailResult.data?.id) {
+        meetEmailsFailed += 1;
+        logStep(
+          SCOPE,
+          "meet_links_email_failed",
+          emailResult.error ?? new Error("missing_email_id"),
+        );
+        continue;
+      }
+
+      meetEmailsSentNow += 1;
+      try {
+        await markTeacherOrderMeetLinksSent({ orderId: order.id });
+      } catch (persistError) {
+        logStep(SCOPE, "meet_links_sent_at_persist_failed", persistError);
+      }
+    } catch (error) {
+      meetEmailsFailed += 1;
+      logStep(SCOPE, "meet_links_email_exception", error);
+    }
+  }
+
+  const meetEmailsTotalSent = meetEmailsAlreadySent + meetEmailsSentNow;
+  const recipients = resolveStageSummaryRecipients();
+  const summaryRecipientCount = Array.isArray(recipients) ? recipients.length : 1;
+
+  let summaryStatus: "sent" | "already_sent" | "failed" = "failed";
+  try {
+    const summaryResult = await sendStageClosureSummaryEmail({
+      paidCount: paidOrders.length,
+      studentFirstNames: paidOrders.map((order) => order.customFieldValue),
+      stripeDeactivation,
+      meetEmailsSentCount: meetEmailsTotalSent,
+      meetEmailsFailedCount: meetEmailsFailed,
+      missingEmailCount,
+      siteUrl,
+      idempotencyKey: STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY,
+    });
+
+    if (!summaryResult.error && summaryResult.data?.id) {
+      summaryStatus = "sent";
+    } else if (isResendIdempotencyConflict(summaryResult.error)) {
+      summaryStatus = "already_sent";
+    } else {
+      logStep(
+        SCOPE,
+        "summary_email_failed",
+        summaryResult.error ?? new Error("missing_summary_email_id"),
+      );
+    }
+  } catch (error) {
+    logStep(SCOPE, "summary_email_exception", error);
+  }
+
+  // Réponse volontairement agrégée : aucun e-mail, aucun prénom, aucun secret.
+  return Response.json({
+    ok: true,
+    stripeLinkStatus: stripeDeactivation.status,
+    tableAvailable: ordersResult.tableAvailable,
+    meetColumnAvailable: ordersResult.meetColumnAvailable,
+    paidOrders: paidOrders.length,
+    meetEmailsAlreadySent,
+    meetEmailsSent: meetEmailsSentNow,
+    meetEmailsFailed,
+    summaryStatus,
+    summaryRecipientCount,
+  });
+}
+
+export async function GET(request: Request) {
+  return handle(request);
+}
+
+export async function POST(request: Request) {
+  return handle(request);
+}

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { isCronAuthorized } from "@/lib/cronAuth";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
 import { runNurtureSequence } from "@/lib/email/sequenceRunner";
 import { absoluteUrl } from "@/lib/site";
@@ -19,24 +19,8 @@ const SCOPE = "cron/email-sequence";
 // confortable même si Resend est lent.
 export const maxDuration = 60;
 
-function isAuthorized(request: Request) {
-  const expected = process.env.CRON_SECRET;
-
-  if (!expected) {
-    return false;
-  }
-
-  const provided = request.headers.get("authorization") ?? "";
-  const expectedHeader = `Bearer ${expected}`;
-
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expectedHeader);
-
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 async function handle(request: Request) {
-  if (!isAuthorized(request)) {
+  if (!isCronAuthorized(request)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 

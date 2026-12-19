@@ -7,6 +7,7 @@ import {
   COPIE_MAX_PAGES,
   STAGE_DATES_LABEL,
   STAGE_LABEL,
+  STAGE_MAX_STUDENTS,
 } from "@/lib/teacherOffers";
 import { getStageWorksheetUrl, STAGE_MEET_SESSIONS } from "@/lib/stageMeet";
 import { renderEmail0, type SequenceStep } from "@/lib/email/sequence";
@@ -480,6 +481,103 @@ export async function sendStageMeetLinksEmail(params: {
   }
 
   return getResendClient().emails.send(payload);
+}
+
+export const STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY = "stage-summary/2027-01";
+
+export type StageStripeDeactivationSummary =
+  | { readonly status: "deactivated" | "already_inactive" }
+  | { readonly status: "error"; readonly errorSummary: string };
+
+export function resolveStageSummaryRecipients(
+  env: NodeJS.ProcessEnv = process.env,
+): string | [string, string] {
+  const extraRaw = env.STAGE_SUMMARY_EMAIL_TO?.trim() ?? "";
+  if (
+    extraRaw &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(extraRaw) &&
+    extraRaw.toLowerCase() !== CONTACT_EMAIL.toLowerCase()
+  ) {
+    return [CONTACT_EMAIL, extraRaw];
+  }
+  return CONTACT_EMAIL;
+}
+
+export function renderStageClosureSummaryEmail(params: {
+  paidCount: number;
+  studentFirstNames: readonly (string | null | undefined)[];
+  stripeDeactivation: StageStripeDeactivationSummary;
+  meetEmailsSentCount: number;
+  meetEmailsFailedCount: number;
+  missingEmailCount?: number;
+  siteUrl?: string;
+}) {
+  const [session1, session2] = STAGE_MEET_SESSIONS;
+  const worksheetUrl = getStageWorksheetUrl(params.siteUrl);
+  const subject = `Stage des 2 et 3 janvier : ${params.paidCount} inscrit${params.paidCount > 1 ? "s" : ""}`;
+
+  const studentNamesText =
+    params.paidCount === 0
+      ? "aucun"
+      : params.studentFirstNames
+          .map((name) => sanitizeInlineText(name, 80) || "non renseigné")
+          .join(", ");
+
+  const stripeLinkStatusText =
+    params.stripeDeactivation.status === "error"
+      ? `échec de désactivation (${sanitizeInlineText(params.stripeDeactivation.errorSummary, 120) || "erreur Stripe"}) — à vérifier dans Stripe`
+      : "désactivé (inactif)";
+
+  const missingEmailCount = params.missingEmailCount ?? 0;
+  const missingSuffix =
+    missingEmailCount > 0
+      ? ` (dont ${missingEmailCount} sans adresse e-mail)`
+      : "";
+  const meetEmailsText = `${params.meetEmailsSentCount} envoyé${params.meetEmailsSentCount > 1 ? "s" : ""} sur ${params.paidCount}, ${params.meetEmailsFailedCount} en échec${missingSuffix}`;
+
+  const text = `Clôture des inscriptions — ${STAGE_LABEL}
+
+Inscrits payés : ${params.paidCount} / ${STAGE_MAX_STUDENTS}
+Prénoms des élèves : ${studentNamesText}
+Lien de paiement Stripe : ${stripeLinkStatusText}
+E-mails de liens de visio : ${meetEmailsText}
+
+Rappel des séances et liens de visio :
+- ${session1.label} : ${session1.url}
+- ${session2.label} : ${session2.url}
+
+Fiche d’exercices : ${worksheetUrl}
+
+Le stage est maintenu dès le premier inscrit. Avec 0 inscrit, il n’a pas lieu et il n’y a rien à faire.`;
+
+  return { subject, text };
+}
+
+export async function sendStageClosureSummaryEmail(params: {
+  paidCount: number;
+  studentFirstNames: readonly (string | null | undefined)[];
+  stripeDeactivation: StageStripeDeactivationSummary;
+  meetEmailsSentCount: number;
+  meetEmailsFailedCount: number;
+  missingEmailCount?: number;
+  siteUrl?: string;
+  idempotencyKey?: string;
+}) {
+  const { from, replyTo } = getEmailConfig();
+  const to = resolveStageSummaryRecipients();
+  const { subject, text } = renderStageClosureSummaryEmail(params);
+
+  const payload = {
+    from,
+    to,
+    replyTo,
+    subject,
+    text,
+  };
+
+  return getResendClient().emails.send(payload, {
+    idempotencyKey: params.idempotencyKey ?? STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY,
+  });
 }
 
 /**

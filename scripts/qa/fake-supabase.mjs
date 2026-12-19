@@ -134,6 +134,9 @@ class Query {
         if (s.teacherOfferOrdersError) {
           return { data: null, error: s.teacherOfferOrdersError };
         }
+        if (s.teacherOfferOrdersNoMeetColumn && this._columns?.includes("meet_links_sent_at")) {
+          return { data: null, error: { code: "42703", message: "column meet_links_sent_at does not exist" } };
+        }
       }
       // Migration du compteur de renvois pas encore appliquée : Postgres refuse la colonne inconnue.
       if (s.accessCodesNoResendCountColumn && this._columns?.includes("email_manual_resend_count")) {
@@ -169,6 +172,9 @@ class Query {
         }
         if (s.teacherOfferOrdersError) {
           return { data: null, error: s.teacherOfferOrdersError };
+        }
+        if (s.teacherOfferOrdersNoMeetColumn && "meet_links_sent_at" in (this._patch ?? {})) {
+          return { data: null, error: { code: "42703", message: "column meet_links_sent_at does not exist" } };
         }
       }
       const matched = this._rows().filter((r) => this._match(r));
@@ -216,6 +222,9 @@ class Query {
         if (s.teacherOfferOrdersError) {
           return { data: null, error: s.teacherOfferOrdersError };
         }
+        if (s.teacherOfferOrdersNoMeetColumn && this._columns?.includes("meet_links_sent_at")) {
+          return { data: null, error: { code: "42703", message: "column meet_links_sent_at does not exist" } };
+        }
         const row = {
           created_at: new Date(Date.now()).toISOString(),
           stripe_payment_intent_id: null,
@@ -228,6 +237,7 @@ class Query {
           confirmation_email_provider_id: null,
           internal_alert_sent_at: null,
           refund_alert_sent_at: null,
+          meet_links_sent_at: null,
           ...this._insertRow,
         };
         const checkErr = validateTeacherOrderRow(row);

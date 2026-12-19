@@ -11,9 +11,11 @@ export class Resend {
     this.emails = {
       send: async (payload, options) => {
         const s = store();
-        // Alertes internes (vers la boîte de l'équipe) : tracées à part dans `resendAttempts`,
-        // jamais mêlées aux e-mails destinés aux acheteurs (`emails`, `resendSendCalls`).
-        const isInternalAlert = payload?.to === "contact@sprintmaths.com";
+        // Alertes internes et comptes rendus (vers la boîte de l'équipe) : tracés à part dans
+        // `resendAttempts` / `internalEmails`, jamais mêlés aux e-mails destinés aux acheteurs.
+        const isInternalAlert =
+          payload?.to === "contact@sprintmaths.com" ||
+          (Array.isArray(payload?.to) && payload.to.includes("contact@sprintmaths.com"));
         const idempotencyKey =
           typeof options?.idempotencyKey === "string" && options.idempotencyKey.trim()
             ? options.idempotencyKey.trim()
@@ -93,6 +95,7 @@ export class Resend {
           emailId: id,
         });
         if (!isInternalAlert) s.emails.push({ id, idempotencyKey, ...payload });
+        else (s.internalEmails ??= []).push({ id, idempotencyKey, ...payload });
         return { data: { id }, error: null };
       },
     };

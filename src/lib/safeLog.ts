@@ -8,6 +8,8 @@ const SENSITIVE_ENV_KEYS = [
   "STRIPE_WEBHOOK_SECRET",
   "RESEND_API_KEY",
   "HEALTHCHECK_TOKEN",
+  "CRON_SECRET",
+  "STAGE_SUMMARY_EMAIL_TO",
 ] as const;
 
 function escapeRegExp(value: string) {
