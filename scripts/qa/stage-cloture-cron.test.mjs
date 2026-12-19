@@ -14,6 +14,7 @@ const {
   runStageClosure,
   STAGE_CLOSURE_DEADLINE_BUFFER_MS,
   STAGE_CLOSURE_EARLY_WINDOW_MS,
+  STAGE_MEET_EMAIL_PACE_MS,
 } = await import("@/lib/stageClosure");
 const { stripe } = await import("@/lib/stripe");
 const {
@@ -533,7 +534,10 @@ test("10. déclenchement moins de 50 s avant l'échéance → attend jusqu'à l'
   });
   assert.equal(result.ok, true);
   assert.equal("skipped" in result, false);
-  assert.deepEqual(sleptMs, [20_000 + STAGE_CLOSURE_DEADLINE_BUFFER_MS]);
+  assert.deepEqual(sleptMs, [
+    20_000 + STAGE_CLOSURE_DEADLINE_BUFFER_MS,
+    STAGE_MEET_EMAIL_PACE_MS,
+  ]);
   assert.equal(plink.update.mock.callCount(), 1);
   assert.equal(store().emails.length, 1);
   assert.equal(store().internalEmails.length, 1);
@@ -565,4 +569,71 @@ test("10. déclenchement moins de 50 s avant l'échéance → attend jusqu'à l'
     assert.ok(elapsedMs >= 950, `devait attendre au moins ~1 s, observé ${Math.round(elapsedMs)} ms`);
     assert.equal(plink2.update.mock.callCount(), 1);
   });
+});
+
+test("11. cadence Resend : 600 ms entre deux envois de la boucle des liens de visio", async (t) => {
+  resetStore();
+  t.mock.method(Date, "now", () => CUTOFF_MS + 60_000);
+  mockPaymentLink(t, { initialActive: false });
+
+  store().teacherOfferOrders.push(
+    {
+      id: "to_pace_1",
+      created_at: "2026-12-20T10:00:00.000Z",
+      offer_id: STAGE_OFFER_ID,
+      stripe_session_id: "cs_live_pace_1",
+      customer_email: "pace1@sprintmaths.test",
+      custom_field_value: "Alice",
+      status: "paid",
+      meet_links_sent_at: null,
+    },
+    {
+      id: "to_pace_already",
+      created_at: "2026-12-21T10:00:00.000Z",
+      offer_id: STAGE_OFFER_ID,
+      stripe_session_id: "cs_live_pace_already",
+      customer_email: "pace.already@sprintmaths.test",
+      custom_field_value: "Bob",
+      status: "paid",
+      meet_links_sent_at: "2027-01-01T17:01:00.000Z",
+    },
+    {
+      id: "to_pace_2",
+      created_at: "2026-12-22T10:00:00.000Z",
+      offer_id: STAGE_OFFER_ID,
+      stripe_session_id: "cs_live_pace_2",
+      customer_email: "pace2@sprintmaths.test",
+      custom_field_value: "Chloé",
+      status: "paid",
+      meet_links_sent_at: null,
+    },
+    {
+      id: "to_pace_3",
+      created_at: "2026-12-23T10:00:00.000Z",
+      offer_id: STAGE_OFFER_ID,
+      stripe_session_id: "cs_live_pace_3",
+      customer_email: "pace3@sprintmaths.test",
+      custom_field_value: "David",
+      status: "paid",
+      meet_links_sent_at: null,
+    },
+  );
+
+  const sleptMs = [];
+  await withEnv({ STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    const result = await runStageClosure({
+      siteUrl: "http://localhost:3000",
+      sleep: async (ms) => {
+        sleptMs.push(ms);
+      },
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.meetEmailsAlreadySent, 1);
+    assert.equal(result.meetEmailsSent, 3);
+    assert.equal(result.meetEmailsFailed, 0);
+  });
+
+  // 3 envois de liens => 2 pauses de 600 ms entre les 3 envois + 1 pause de 600 ms avant le compte rendu.
+  assert.deepEqual(sleptMs, [600, 600, 600]);
+  assert.equal(STAGE_MEET_EMAIL_PACE_MS, 600);
 });

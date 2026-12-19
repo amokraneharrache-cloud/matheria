@@ -23,6 +23,8 @@ const SCOPE = "stage-closure";
 
 export const STAGE_CLOSURE_EARLY_WINDOW_MS = 50_000;
 export const STAGE_CLOSURE_DEADLINE_BUFFER_MS = 1_000;
+// Cadence Resend (limite par défaut : 2 requêtes/s) : 600 ms entre deux envois consécutifs.
+export const STAGE_MEET_EMAIL_PACE_MS = 600;
 
 function defaultSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -98,10 +100,12 @@ async function deactivateStagePaymentLink(): Promise<StageStripeDeactivationSumm
 export async function runStageClosure(options?: {
   siteUrl?: string;
   allowEarlyWait?: boolean;
+  paceDelayMs?: number;
   sleep?: (ms: number) => Promise<void>;
 }): Promise<StageClosureResult> {
   const sleep = options?.sleep ?? defaultSleep;
   const allowEarlyWait = options?.allowEarlyWait ?? false;
+  const paceDelayMs = options?.paceDelayMs ?? STAGE_MEET_EMAIL_PACE_MS;
   const deadlineMs = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
   const remainingMs = deadlineMs - Date.now();
 
@@ -145,6 +149,7 @@ export async function runStageClosure(options?: {
   let meetEmailsSentNow = 0;
   let meetEmailsFailed = 0;
   let missingEmailCount = 0;
+  let meetSendAttempts = 0;
 
   for (const order of paidOrders) {
     if (order.meetLinksSentAt) {
@@ -157,6 +162,11 @@ export async function runStageClosure(options?: {
       missingEmailCount += 1;
       continue;
     }
+
+    if (meetSendAttempts > 0 && paceDelayMs > 0) {
+      await sleep(paceDelayMs);
+    }
+    meetSendAttempts += 1;
 
     try {
       const emailResult = await sendStageMeetLinksEmail({
@@ -193,6 +203,9 @@ export async function runStageClosure(options?: {
   const summaryRecipientCount = Array.isArray(recipients) ? recipients.length : 1;
 
   let summaryStatus: "sent" | "already_sent" | "failed" = "failed";
+  if (meetSendAttempts > 0 && paceDelayMs > 0) {
+    await sleep(paceDelayMs);
+  }
   try {
     const summaryResult = await sendStageClosureSummaryEmail({
       paidCount: paidOrders.length,
