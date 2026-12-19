@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
 import { PACK_PREMIERE_PATH, PACK_PREMIERE_PRICE } from "@/lib/premiereOffer";
-import { COPIE_PATH, STAGE_PATH } from "@/lib/teacherOffers";
+import { COPIE_PATH, STAGE_PATH, STAGE_REGISTRATION_DEADLINE } from "@/lib/teacherOffers";
 import { cn } from "@/lib/utils";
 
 type PackFooterLinksProps = {
@@ -22,8 +22,8 @@ export function PackFooterLinks({ className, linkClassName }: PackFooterLinksPro
       <Link href="/bac-maths-2027" className={linkClassName}>
         Pack Terminale · {PACK_REVISION_EXPRESS_PRICE} €
       </Link>
-      <Link href={STAGE_PATH} className={linkClassName}>
-        Stage en visio · 2 et 3 janvier
+      <Link href={STAGE_PATH} prefetch={false} className={linkClassName}>
+        Stage en visio · 2 et 3 janvier · Clôture le {STAGE_REGISTRATION_DEADLINE.label}
       </Link>
       <Link href={COPIE_PATH} className={linkClassName}>
         Copie corrigée par un professeur

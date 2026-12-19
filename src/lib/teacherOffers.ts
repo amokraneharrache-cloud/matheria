@@ -1,24 +1,22 @@
 import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
 import { absoluteUrl, CONTACT_EMAIL, LEGAL_ENTITY_NAME } from "@/lib/site";
 
-// Offres « avec un professeur » (décision d247 du 14/12/2026) : stage en visio
-// et copie corrigée. Ce module porte l’affichage public et les liens de paiement
-// Stripe Live ; le traitement webhook et les identités serveur vivent dans
-// `serverOffers.ts` / `stripeOffers.ts` et `src/app/api/stripe/webhook/route.ts`.
-//
-// Pour refermer le paiement en ligne d’une offre, vider la constante correspondante :
-// la page repasse automatiquement en réservation par e-mail et JSON-LD `PreOrder`.
-export const STAGE_PAYMENT_LINK: string = "https://buy.stripe.com/6oU8wQ0eS2X7eFM8TD6J203";
+// Les identités et le traitement des paiements vivent côté serveur.
 export const COPIE_PAYMENT_LINK: string = "https://buy.stripe.com/dRm8wQ9Ps8hr69g1rb6J204";
 
 export type TeacherOfferKey = "stage" | "copie";
 
 export const STAGE_OFFER_ID = "stage_bac_blanc_terminale_2027_01";
 export const STAGE_PATH = "/stage-bac-blanc-maths-terminale";
+export const STAGE_CHECKOUT_PATH = `${STAGE_PATH}/inscription`;
 export const STAGE_LABEL = "Stage Bac blanc Maths — Terminale spécialité";
 export const STAGE_PRICE = 59;
 export const STAGE_MAX_STUDENTS = 12;
 export const STAGE_DATES_LABEL = "samedi 2 et dimanche 3 janvier 2027, de 10 h à 12 h";
+export const STAGE_REGISTRATION_DEADLINE = {
+  iso: "2027-01-01T18:00:00+01:00",
+  label: "vendredi 1er janvier 2027 à 18 h (heure de Paris)",
+} as const;
 export const STAGE_START_ISO = "2027-01-02T10:00:00+01:00";
 export const STAGE_END_ISO = "2027-01-03T12:00:00+01:00";
 export const PACK_TERMINALE_STANDALONE_PRICE = PACK_REVISION_EXPRESS_PRICE;
@@ -56,7 +54,7 @@ function config(key: TeacherOfferKey, paymentLink?: string): TeacherOfferConfig 
       label: STAGE_LABEL,
       path: STAGE_PATH,
       price: STAGE_PRICE,
-      paymentLink: paymentLink ?? STAGE_PAYMENT_LINK,
+      paymentLink: paymentLink ?? STAGE_CHECKOUT_PATH,
       eventStripe: "click_teacher_stage_stripe",
       eventEmail: "click_teacher_stage_email",
       stripeLabel: `Réserver ma place — ${STAGE_PRICE} €`,
@@ -131,7 +129,7 @@ export type TeacherOfferCta =
 // `paymentLink` n’est surchargé que par les tests, pour exercer les deux états.
 export function resolveTeacherOfferCta(key: TeacherOfferKey, paymentLink?: string): TeacherOfferCta {
   const c = config(key, paymentLink);
-  if (isStripeLink(c.paymentLink)) {
+  if (c.paymentLink === STAGE_CHECKOUT_PATH || isStripeLink(c.paymentLink)) {
     return {
       mode: "stripe",
       href: c.paymentLink,
@@ -162,8 +160,11 @@ export function isStageEnded(nowMs: number = Date.now()): boolean {
   return nowMs >= Date.parse(STAGE_END_ISO);
 }
 
-export function stageJsonLd() {
-  const open = isTeacherPaymentOpen("stage");
+export function areStageRegistrationsClosed(nowMs = Date.now()): boolean {
+  return nowMs >= Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+}
+
+export function stageJsonLd(closed = areStageRegistrationsClosed()) {
   return {
     "@context": "https://schema.org",
     "@type": "Event",
@@ -177,14 +178,17 @@ export function stageJsonLd() {
     inLanguage: "fr-FR",
     maximumAttendeeCapacity: STAGE_MAX_STUDENTS,
     organizer: { "@type": "Organization", name: LEGAL_ENTITY_NAME },
-    offers: {
-      "@type": "Offer",
-      price: String(STAGE_PRICE),
-      priceCurrency: "EUR",
-      availability: open ? "https://schema.org/InStock" : "https://schema.org/PreOrder",
-      url: absoluteUrl(STAGE_PATH),
-      seller: { "@type": "Organization", name: LEGAL_ENTITY_NAME },
-    },
+    ...(!closed && {
+      offers: {
+        "@type": "Offer",
+        price: String(STAGE_PRICE),
+        priceCurrency: "EUR",
+        availability: "https://schema.org/InStock",
+        availabilityEnds: STAGE_REGISTRATION_DEADLINE.iso,
+        url: absoluteUrl(STAGE_PATH),
+        seller: { "@type": "Organization", name: LEGAL_ENTITY_NAME },
+      },
+    }),
   };
 }
 
@@ -216,6 +220,7 @@ export function buildTeacherShareMessage(key: TeacherOfferKey): string {
     return [
       `Bonjour, j’ai vu un stage Bac blanc de maths en visio pour la Terminale spécialité sur SprintMaths, animé par un professeur de mathématiques : ${STAGE_DATES_LABEL}, ${STAGE_MAX_STUDENTS} élèves au maximum.`,
       `${STAGE_PRICE} € en une fois, Pack Révision Express inclus, remboursement intégral sur simple demande jusqu’au début de la première séance.`,
+      `Clôture des inscriptions le ${STAGE_REGISTRATION_DEADLINE.label}.`,
       `Voici la page avec tout le détail : ${url}`,
     ].join("\n");
   }

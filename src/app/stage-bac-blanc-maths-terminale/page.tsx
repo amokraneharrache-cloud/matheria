@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { CalendarDays, Clock, Info, MonitorPlay, Users } from "lucide-react";
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
 import { SeoPageLayout } from "@/components/marketing/SeoPageLayout";
-import { TeacherOfferButton } from "@/components/marketing/TeacherOfferButton";
-import { TeacherOfferShare } from "@/components/marketing/TeacherOfferShare";
+import { StageRegistration } from "@/components/marketing/StageRegistration";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { OfferViewTracker } from "@/components/tracking/OfferViewTracker";
 import { TeacherTrackedLink } from "@/components/marketing/TeacherTrackedLink";
 import { PACK_REVISION_EXPRESS_PRICE } from "@/lib/offers";
 import { breadcrumbJsonLd, faqJsonLd, type FaqItem } from "@/lib/seo";
@@ -17,7 +16,7 @@ import {
   STAGE_OFFER_ID,
   STAGE_PATH,
   STAGE_PRICE,
-  stageJsonLd,
+  areStageRegistrationsClosed,
 } from "@/lib/teacherOffers";
 
 const pagePath = STAGE_PATH;
@@ -106,12 +105,13 @@ const sessions = [
   },
 ];
 
-export default function StageBacBlancPage() {
+export default async function StageBacBlancPage() {
+  await connection();
+  const closed = areStageRegistrationsClosed();
   return (
     <SeoPageLayout showUrgencyBanner={false} urgencySourcePage={pagePath}>
       <JsonLd
         data={[
-          stageJsonLd(),
           {
             "@context": "https://schema.org",
             "@type": "WebPage",
@@ -143,23 +143,13 @@ export default function StageBacBlancPage() {
           </p>
 
           <div id="offre" className="mt-6 max-w-3xl rounded-2xl border border-indigo-200 bg-white p-4 shadow-sm sm:p-6">
-            <OfferViewTracker
-              sourcePage={pagePath}
-              offer={STAGE_OFFER_ID}
-              price={STAGE_PRICE}
-              currency="EUR"
-              ctaLocation="stage_offer_card"
-            />
-            <p className="text-2xl font-black text-indigo-950">{STAGE_PRICE} €, paiement unique</p>
+            <p className="text-2xl font-black text-indigo-950">{STAGE_PRICE} €</p>
             <p className="mt-1 text-sm leading-6 text-slate-700">
               Pack Révision Express Bac Maths 2027 inclus ({PACK_REVISION_EXPRESS_PRICE} € seul).
               Remboursement intégral sur simple demande à {CONTACT_EMAIL} jusqu’au début de la première séance.
             </p>
             <div className="mt-4">
-              <TeacherOfferButton offer="stage" sourcePage={pagePath} ctaLocation="stage_offer_card" />
-            </div>
-            <div className="mt-4">
-              <TeacherOfferShare offer="stage" sourcePage={pagePath} ctaLocation="stage_offer_share_parent" />
+              <StageRegistration initiallyClosed={closed} />
             </div>
           </div>
         </div>
@@ -242,8 +232,8 @@ export default function StageBacBlancPage() {
           </h2>
           <ul className="mt-4 max-w-3xl list-disc space-y-2 pl-5 text-base leading-7 text-slate-700">
             <li>
-              Vous inscrivez votre enfant s’il est mineur : l’inscription se fait par vous, avec votre adresse e-mail,
-              et le lien de visio est envoyé à cette adresse.
+              Pour un élève mineur, l’inscription est à la charge de son représentant légal.
+              Le lien de visio est envoyé à l’adresse e-mail utilisée lors de l’inscription.
             </li>
             <li>
               Le prix est de {STAGE_PRICE} € en une fois, vendeur : {LEGAL_ENTITY_NAME}. Vous pouvez demander le

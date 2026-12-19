@@ -7,6 +7,7 @@ import {
   STAGE_OFFER_ID,
   STAGE_PATH,
   STAGE_PRICE,
+  STAGE_REGISTRATION_DEADLINE,
 } from "@/lib/teacherOffers";
 
 export type StageTeaserProps = {
@@ -48,11 +49,12 @@ export function StageTeaser({
             {topicLabel}
           </h2>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 sm:text-base sm:leading-7">
-            {summary}
+            {summary} Clôture des inscriptions le {STAGE_REGISTRATION_DEADLINE.label}.
           </p>
         </div>
         <TrackedLink
           href={STAGE_PATH}
+          prefetch={false}
           eventName="click_stage_teaser"
           eventParams={{
             source_page: sourcePage,

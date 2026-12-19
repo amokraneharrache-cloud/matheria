@@ -13,6 +13,7 @@ import {
   STAGE_MAX_STUDENTS,
   STAGE_PATH,
   STAGE_PRICE,
+  STAGE_REGISTRATION_DEADLINE,
 } from "@/lib/teacherOffers";
 
 const TARGET_PAGES = [
@@ -167,6 +168,7 @@ test("stage-exposition: HTML statique généré par next build sur les 10 routes
     assert.ok(html.includes(`href="${STAGE_PATH}"`), `${htmlPath} : lien ${STAGE_PATH} absent`);
     assert.ok(html.includes(`${STAGE_PRICE} € (Pack Révision Express inclus)`), `${htmlPath} : prix attendu absent`);
     assert.ok(html.includes(`${STAGE_MAX_STUDENTS} élèves au plus`), `${htmlPath} : effectif attendu absent`);
+    assert.ok(html.includes(STAGE_REGISTRATION_DEADLINE.label), `${htmlPath} : échéance absente`);
     assert.ok(html.includes(STAGE_DATES_LABEL), `${htmlPath} : dates attendues absentes`);
     assert.ok(html.includes("Pack Révision Express inclus"), `${htmlPath} : mention pack inclus absente`);
     assert.ok(html.includes("click_stage_teaser"), `${htmlPath} : événement click_stage_teaser absent`);

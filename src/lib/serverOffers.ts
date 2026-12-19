@@ -1,5 +1,7 @@
 import "server-only";
 
+import { STAGE_PAYMENT_LINK } from "@/lib/stagePayment";
+
 import {
   PACK_REVISION_EXPRESS_LABEL,
   PACK_REVISION_EXPRESS_OFFER_ID,
@@ -19,7 +21,6 @@ import {
   isTeacherPaymentOpen,
   STAGE_LABEL,
   STAGE_OFFER_ID,
-  STAGE_PAYMENT_LINK,
   STAGE_PRICE,
 } from "@/lib/teacherOffers";
 

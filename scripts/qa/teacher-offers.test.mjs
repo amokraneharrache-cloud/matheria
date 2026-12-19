@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import {
   COPIE_PAYMENT_LINK,
-  STAGE_PAYMENT_LINK,
+  STAGE_CHECKOUT_PATH,
+  STAGE_REGISTRATION_DEADLINE,
+  areStageRegistrationsClosed,
   PAYMENT_PENDING_NOTE,
   isTeacherPaymentOpen,
   resolveTeacherOfferCta,
@@ -14,6 +16,8 @@ import {
   copieJsonLd,
   buildTeacherShareMessage,
 } from "@/lib/teacherOffers";
+import { STAGE_PAYMENT_LINK } from "@/lib/stagePayment";
+import { GET as stageCheckout } from "../../src/app/stage-bac-blanc-maths-terminale/inscription/route.ts";
 import { PACK_REVISION_EXPRESS_PAYMENT_LINK } from "@/lib/offers";
 import { PACK_PREMIERE_PAYMENT_LINK } from "@/lib/premiereOffer";
 import { publicSeoRoutes, CONTACT_EMAIL } from "@/lib/site";
@@ -41,7 +45,7 @@ test("liens Stripe Live renseignés et distincts des deux packs", () => {
 test("état ouvert : boutons de paiement Stripe et événements propres", () => {
   const stage = resolveTeacherOfferCta("stage");
   assert.equal(stage.mode, "stripe");
-  assert.equal(stage.href, EXPECTED_STAGE_LINK);
+  assert.equal(stage.href, STAGE_CHECKOUT_PATH);
   assert.equal(stage.label, "Réserver ma place — 59 €");
   assert.equal(stage.eventName, "click_teacher_stage_stripe");
 
@@ -71,7 +75,7 @@ test("repli sans lien : e-mail prérempli, aucune URL Stripe", () => {
 });
 
 test("JSON-LD : Event en ligne 59 € et Service 19 € en InStock, sans avis ni note", () => {
-  const e = stageJsonLd();
+  const e = stageJsonLd(false);
   assert.equal(e["@type"], "Event");
   assert.equal(e.startDate, "2027-01-02T10:00:00+01:00");
   assert.equal(e.offers.price, "59");
@@ -101,5 +105,22 @@ test("pages : aucun lien buy.stripe.com en dur, aucune promesse interdite", asyn
     const src = await readFile(p, "utf8");
     assert.ok(!src.includes("buy.stripe.com"), p);
     assert.ok(!/places? restantes?|compte à rebours|garanti[et]? ?(?:une )?note/i.test(src.replace(/Aucune? (promesse|garantie)[^.]*\./gi, "")), p);
+  }
+});
+
+test("clôture du stage : disponibilité et redirection juste avant, au seuil et après", (t) => {
+  const cutoff = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+  assert.equal(new Date(cutoff).toISOString(), "2027-01-01T17:00:00.000Z");
+  const now = t.mock.method(Date, "now");
+  for (const [time, closed] of [[cutoff - 1, false], [cutoff, true], [cutoff + 1, true]]) {
+    now.mock.mockImplementation(() => time);
+    assert.equal(areStageRegistrationsClosed(), closed);
+    assert.equal(stageJsonLd().offers?.availability, closed ? undefined : "https://schema.org/InStock");
+    const response = stageCheckout();
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal(response.headers.get("location"), closed
+      ? "/stage-bac-blanc-maths-terminale#offre"
+      : EXPECTED_STAGE_LINK);
   }
 });

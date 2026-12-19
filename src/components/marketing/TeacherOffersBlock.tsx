@@ -6,6 +6,7 @@ import {
   STAGE_LABEL,
   STAGE_PATH,
   STAGE_PRICE,
+  STAGE_REGISTRATION_DEADLINE,
   type TeacherOfferKey,
 } from "@/lib/teacherOffers";
 
@@ -31,13 +32,15 @@ export function TeacherOffersBlock({ sourcePage, ctaLocation, offers, className 
           Avec un professeur
         </h2>
         <p className="mt-2 max-w-3xl text-base leading-7 text-slate-700">
-          Un professeur de mathématiques peut t’aider directement : un stage en visio pour
-          les Terminales ou la correction de ta copie.
+          {offers.includes("stage")
+            ? "Stage en visio pour les Terminales et correction de copie par un professeur."
+            : "Un professeur de mathématiques peut corriger ta copie."}
         </p>
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {offers.includes("stage") && (
             <TeacherTrackedLink
               href={STAGE_PATH}
+              prefetch={false}
               eventName="click_teacher_stage_page"
               eventParams={{
                 source_page: sourcePage,
@@ -48,7 +51,7 @@ export function TeacherOffersBlock({ sourcePage, ctaLocation, offers, className 
               }}
               className={linkClass}
             >
-              {STAGE_LABEL} — 2 et 3 janvier · {STAGE_PRICE} €
+              {STAGE_LABEL} — 2 et 3 janvier · {STAGE_PRICE} € · Clôture le {STAGE_REGISTRATION_DEADLINE.label}
             </TeacherTrackedLink>
           )}
           {offers.includes("copie") && (
