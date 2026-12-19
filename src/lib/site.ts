@@ -9,6 +9,7 @@ export const CONTACT_EMAIL = "contact@sprintmaths.com";
 // mentions légales, les CGV et la politique de confidentialité.
 export const LEGAL_ENTITY_NAME = "AMOKH ENTREPRISE";
 export const LEGAL_ENTITY_FORM = "société à responsabilité limitée (SARL)";
+export const LEGAL_ENTITY_CAPITAL = "1\u00a0000\u00a0€";
 export const LEGAL_ENTITY_SIREN = "900\u00a0209\u00a0610";
 export const LEGAL_ENTITY_SIRET = "900\u00a0209\u00a0610\u00a000022";
 export const LEGAL_ENTITY_ADDRESS = "64\u00a0B rue Robinet, 95520 Osny, France";

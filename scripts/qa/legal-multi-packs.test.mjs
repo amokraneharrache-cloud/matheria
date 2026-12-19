@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { PACK_REVISION_EXPRESS_PRICE, REFUND_WINDOW_DAYS } from "@/lib/offers";
 import { isPremiereSaleOpen, PACK_PREMIERE_PRICE, PACK_PREMIERE_PUBLIC_ACTIVE } from "@/lib/premiereOffer";
-import { LEGAL_ENTITY_NAME, LEGAL_ENTITY_SIREN } from "@/lib/site";
+import { LEGAL_ENTITY_CAPITAL, LEGAL_ENTITY_NAME, LEGAL_ENTITY_SIREN } from "@/lib/site";
 
+const MENTIONS = "src/app/mentions-legales/page.tsx";
 const CGV = "src/app/cgv/page.tsx";
 const REMB = "src/app/remboursement/page.tsx";
 const GN = "src/components/marketing/GuaranteeNote.tsx";
@@ -18,6 +19,7 @@ test("legal-packs: constantes attendues", () => {
   assert.equal(REFUND_WINDOW_DAYS, 14);
   assert.equal(PACK_PREMIERE_PUBLIC_ACTIVE, true);
   assert.equal(LEGAL_ENTITY_NAME, "AMOKH ENTREPRISE");
+  assert.equal(LEGAL_ENTITY_CAPITAL, "1\u00a0000\u00a0€");
   assert.equal(LEGAL_ENTITY_SIREN.replace(/\s/g, ""), "900209610");
 });
 
@@ -60,13 +62,34 @@ test("legal-packs: vente Première ouverte -> « disponible à la vente », jama
     assert.match(src, /premiereOpen\s*\n?\s*\?\s*`Le \$\{PACK_PREMIERE_LABEL\} est disponible à la vente\.`/, `${file} : branche ouverte`);
   }
   const sitemap = await readFile("src/app/sitemap.ts", "utf8");
-  assert.match(sitemap, /route === "\/cgv" \|\| route === "\/remboursement"\s*\?\s*new Date\("2026-12-16T00:00:00\.000Z"\)/);
+  assert.match(
+    sitemap,
+    /route === "\/mentions-legales" \|\| route === "\/cgv"\s*\?\s*new Date\("2026-12-19T00:00:00\.000Z"\)/,
+  );
+  assert.match(sitemap, /route === "\/remboursement"\s*\?\s*new Date\("2026-12-16T00:00:00\.000Z"\)/);
 });
 
-test("legal-packs: section Prestations avec un professeur et date 16 décembre 2026 sur /cgv et /remboursement", async () => {
-  for (const file of [CGV, REMB]) {
+test("legal-packs: capital social et date 19 décembre 2026 sur /mentions-legales et /cgv", async () => {
+  for (const file of [MENTIONS, CGV]) {
     const src = await readFile(file, "utf8");
-    assert.ok(src.includes('updatedAt="16 décembre 2026"'), `${file} : date 16 décembre 2026`);
+    assert.ok(src.includes('updatedAt="19 décembre 2026"'), `${file} : date 19 décembre 2026`);
+    assert.ok(src.includes("LEGAL_ENTITY_CAPITAL"), `${file} doit utiliser LEGAL_ENTITY_CAPITAL`);
+    const flat = src.replace(/\s+/g, " ");
+    assert.match(
+      flat,
+      /\{LEGAL_ENTITY_FORM\} au capital de(?:\{" "\}\s*| )\{LEGAL_ENTITY_CAPITAL\}/,
+      `${file} : mention SARL au capital de 1 000 €`,
+    );
+  }
+});
+
+test("legal-packs: section Prestations avec un professeur et dates sur /cgv et /remboursement", async () => {
+  for (const [file, expectedDate] of [
+    [CGV, "19 décembre 2026"],
+    [REMB, "16 décembre 2026"],
+  ]) {
+    const src = await readFile(file, "utf8");
+    assert.ok(src.includes(`updatedAt="${expectedDate}"`), `${file} : date ${expectedDate}`);
     assert.ok(src.includes('title="Prestations avec un professeur"'), `${file} : section Prestations avec un professeur`);
     for (const c of [
       "STAGE_LABEL",

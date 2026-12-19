@@ -15,6 +15,7 @@ import {
   absoluteUrl,
   CONTACT_EMAIL,
   LEGAL_ENTITY_ADDRESS,
+  LEGAL_ENTITY_CAPITAL,
   LEGAL_ENTITY_FORM,
   LEGAL_ENTITY_NAME,
   LEGAL_ENTITY_SIREN,
@@ -62,14 +63,14 @@ export default function CgvPage() {
     <LegalPageLayout
       title="Conditions générales de vente"
       description="Ces conditions générales de vente encadrent l’achat des packs numériques et des prestations avec un professeur SprintMaths par des particuliers en France. Elles peuvent évoluer pour rester alignées avec le service et les obligations applicables."
-      updatedAt="16 décembre 2026"
+      updatedAt="19 décembre 2026"
     >
       <LegalSection title="Vendeur">
         <p>
           Le service SprintMaths est vendu par {LEGAL_ENTITY_NAME},{" "}
-          {LEGAL_ENTITY_FORM}, immatriculée sous le numéro SIREN{" "}
-          {LEGAL_ENTITY_SIREN}, dont le siège social est situé{" "}
-          {LEGAL_ENTITY_ADDRESS}. Contact : {CONTACT_EMAIL}.
+          {LEGAL_ENTITY_FORM} au capital de {LEGAL_ENTITY_CAPITAL}, immatriculée
+          sous le numéro SIREN {LEGAL_ENTITY_SIREN}, dont le siège social est
+          situé {LEGAL_ENTITY_ADDRESS}. Contact : {CONTACT_EMAIL}.
         </p>
       </LegalSection>
 

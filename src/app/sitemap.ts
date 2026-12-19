@@ -126,11 +126,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const legalSitemapRoutes: MetadataRoute.Sitemap = legalRoutes.map((route) => ({
     url: absoluteUrl(route),
     lastModified:
-      route === "/politique-confidentialite"
-        ? new Date("2026-12-14T00:00:00.000Z")
-        : route === "/cgv" || route === "/remboursement"
+      route === "/mentions-legales" || route === "/cgv"
+        ? new Date("2026-12-19T00:00:00.000Z")
+        : route === "/remboursement"
           ? new Date("2026-12-16T00:00:00.000Z")
-          : new Date("2026-12-11T00:00:00.000Z"),
+          : route === "/politique-confidentialite"
+            ? new Date("2026-12-14T00:00:00.000Z")
+            : new Date("2026-12-11T00:00:00.000Z"),
     changeFrequency: "yearly",
     priority: 0.3,
   }));

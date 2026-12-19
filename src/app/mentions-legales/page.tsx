@@ -4,6 +4,7 @@ import {
   absoluteUrl,
   CONTACT_EMAIL,
   LEGAL_ENTITY_ADDRESS,
+  LEGAL_ENTITY_CAPITAL,
   LEGAL_ENTITY_FORM,
   LEGAL_ENTITY_NAME,
   LEGAL_ENTITY_RCS,
@@ -43,16 +44,20 @@ export default function MentionsLegalesPage() {
     <LegalPageLayout
       title="Mentions légales"
       description="Cette page présente les informations d’identification de l’éditeur du site SprintMaths, ainsi que les informations relatives à l’hébergement et à la propriété intellectuelle."
-      updatedAt="16 décembre 2026"
+      updatedAt="19 décembre 2026"
     >
       <LegalSection title="Éditeur du site">
         <p>
           Le site SprintMaths, accessible à l’adresse {siteUrl}, est édité par{" "}
-          {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM}, immatriculée sous le numéro
-          SIREN {LEGAL_ENTITY_SIREN}.
+          {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM} au capital de{" "}
+          {LEGAL_ENTITY_CAPITAL}, immatriculée sous le numéro SIREN{" "}
+          {LEGAL_ENTITY_SIREN}.
         </p>
         <ul className="list-disc space-y-2 pl-6">
-          <li>Éditeur : {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM}.</li>
+          <li>
+            Éditeur : {LEGAL_ENTITY_NAME}, {LEGAL_ENTITY_FORM} au capital de{" "}
+            {LEGAL_ENTITY_CAPITAL}.
+          </li>
           <li>SIREN : {LEGAL_ENTITY_SIREN} (SIRET du siège : {LEGAL_ENTITY_SIRET}).</li>
           <li>Siège social : {LEGAL_ENTITY_ADDRESS}.</li>
           <li>Immatriculation : {LEGAL_ENTITY_RCS}.</li>
