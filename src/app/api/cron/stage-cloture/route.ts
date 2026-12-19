@@ -10,7 +10,10 @@ async function handle(request: Request) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
 
-  const result = await runStageClosure({ siteUrl: absoluteUrl("/") });
+  const result = await runStageClosure({
+    siteUrl: absoluteUrl("/"),
+    allowEarlyWait: true,
+  });
 
   if (!result.ok) {
     return Response.json(

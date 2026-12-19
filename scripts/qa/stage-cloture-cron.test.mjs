@@ -10,6 +10,11 @@ import { store } from "./store.mjs";
 
 const { GET, POST } = await import("@/app/api/cron/stage-cloture/route");
 const { GET: emailSequenceGet } = await import("@/app/api/cron/email-sequence/route");
+const {
+  runStageClosure,
+  STAGE_CLOSURE_DEADLINE_BUFFER_MS,
+  STAGE_CLOSURE_EARLY_WINDOW_MS,
+} = await import("@/lib/stageClosure");
 const { stripe } = await import("@/lib/stripe");
 const {
   STAGE_OFFER_ID,
@@ -108,9 +113,10 @@ test("1. sans CRON_SECRET ou mauvais jeton → 401 et aucune action", async (t) 
   assert.equal(store().internalEmails.length, 0);
 });
 
-test("2. avant l'échéance → { skipped: 'before_deadline' } et aucune action", async (t) => {
+test("2. au-delà de 50 s avant l'échéance → { skipped: 'before_deadline' } et aucune action", async (t) => {
   resetStore();
-  t.mock.method(Date, "now", () => CUTOFF_MS - 1);
+  let nowMs = CUTOFF_MS - STAGE_CLOSURE_EARLY_WINDOW_MS;
+  t.mock.method(Date, "now", () => nowMs);
   const plink = mockPaymentLink(t);
   store().teacherOfferOrders.push({
     id: "to_before_1",
@@ -124,9 +130,14 @@ test("2. avant l'échéance → { skipped: 'before_deadline' } et aucune action"
   });
 
   await withEnv({ CRON_SECRET }, async () => {
-    const res = await GET(cronRequest());
-    assert.equal(res.status, 200);
-    assert.deepEqual(await res.json(), { skipped: "before_deadline" });
+    const atBoundary = await GET(cronRequest());
+    assert.equal(atBoundary.status, 200);
+    assert.deepEqual(await atBoundary.json(), { skipped: "before_deadline" });
+
+    nowMs = CUTOFF_MS - 120_000;
+    const farBefore = await GET(cronRequest());
+    assert.equal(farBefore.status, 200);
+    assert.deepEqual(await farBefore.json(), { skipped: "before_deadline" });
   });
 
   assert.equal(plink.retrieve.mock.callCount(), 0);
@@ -493,5 +504,65 @@ test("9. rattrapage via /api/cron/email-sequence : une erreur de clôture ne blo
     assert.equal(body.sent, 2, "la séquence nurture a bien envoyé ses 2 étapes dues");
     assert.equal(body.stageClosure?.ok, false);
     assert.equal(body.stageClosure?.error, "orders_read_failed");
+  });
+});
+
+test("10. déclenchement moins de 50 s avant l'échéance → attend jusqu'à l'échéance + 1 s puis agit", async (t) => {
+  resetStore();
+  const plink = mockPaymentLink(t, { initialActive: true });
+  store().teacherOfferOrders.push({
+    id: "to_early_1",
+    created_at: "2026-12-26T10:00:00.000Z",
+    offer_id: STAGE_OFFER_ID,
+    stripe_session_id: "cs_live_early_1",
+    customer_email: "avance@sprintmaths.test",
+    custom_field_value: "Lucas",
+    status: "paid",
+    meet_links_sent_at: null,
+  });
+
+  // (a) 20 s avant l'échéance : attente de 20 s + 1 s = 21 000 ms puis exécution.
+  const sleptMs = [];
+  t.mock.method(Date, "now", () => CUTOFF_MS - 20_000);
+  const result = await runStageClosure({
+    siteUrl: "http://localhost:3000",
+    allowEarlyWait: true,
+    sleep: async (ms) => {
+      sleptMs.push(ms);
+    },
+  });
+  assert.equal(result.ok, true);
+  assert.equal("skipped" in result, false);
+  assert.deepEqual(sleptMs, [20_000 + STAGE_CLOSURE_DEADLINE_BUFFER_MS]);
+  assert.equal(plink.update.mock.callCount(), 1);
+  assert.equal(store().emails.length, 1);
+  assert.equal(store().internalEmails.length, 1);
+
+  // (b) Route HTTP réelle appelée 20 ms avant l'échéance : attend réellement ~1 020 ms et agit.
+  resetStore();
+  const plink2 = mockPaymentLink(t, { initialActive: true });
+  store().teacherOfferOrders.push({
+    id: "to_early_http",
+    created_at: "2026-12-26T10:00:00.000Z",
+    offer_id: STAGE_OFFER_ID,
+    stripe_session_id: "cs_live_early_http",
+    customer_email: "avance.http@sprintmaths.test",
+    custom_field_value: "Zoé",
+    status: "paid",
+    meet_links_sent_at: null,
+  });
+
+  t.mock.method(Date, "now", () => CUTOFF_MS - 20);
+  await withEnv({ CRON_SECRET, STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    const startNs = process.hrtime.bigint();
+    const res = await GET(cronRequest());
+    const elapsedMs = Number(process.hrtime.bigint() - startNs) / 1e6;
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.stripeLinkStatus, "deactivated");
+    assert.equal(body.meetEmailsSent, 1);
+    assert.ok(elapsedMs >= 950, `devait attendre au moins ~1 s, observé ${Math.round(elapsedMs)} ms`);
+    assert.equal(plink2.update.mock.callCount(), 1);
   });
 });

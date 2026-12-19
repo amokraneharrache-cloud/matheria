@@ -13,13 +13,20 @@ import { TEACHER_OFFERS } from "@/lib/serverOffers";
 import { absoluteUrl } from "@/lib/site";
 import { stripe } from "@/lib/stripe";
 import { getSupabaseAdmin } from "@/lib/supabaseAdmin";
-import { areStageRegistrationsClosed, STAGE_OFFER_ID } from "@/lib/teacherOffers";
+import { STAGE_OFFER_ID, STAGE_REGISTRATION_DEADLINE } from "@/lib/teacherOffers";
 import {
   listPaidTeacherOrders,
   markTeacherOrderMeetLinksSent,
 } from "@/lib/teacherOrders";
 
 const SCOPE = "stage-closure";
+
+export const STAGE_CLOSURE_EARLY_WINDOW_MS = 50_000;
+export const STAGE_CLOSURE_DEADLINE_BUFFER_MS = 1_000;
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 export type StageClosureResult =
   | {
@@ -90,9 +97,19 @@ async function deactivateStagePaymentLink(): Promise<StageStripeDeactivationSumm
 
 export async function runStageClosure(options?: {
   siteUrl?: string;
+  allowEarlyWait?: boolean;
+  sleep?: (ms: number) => Promise<void>;
 }): Promise<StageClosureResult> {
-  if (!areStageRegistrationsClosed()) {
-    return { ok: true, skipped: "before_deadline" };
+  const sleep = options?.sleep ?? defaultSleep;
+  const allowEarlyWait = options?.allowEarlyWait ?? false;
+  const deadlineMs = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+  const remainingMs = deadlineMs - Date.now();
+
+  if (remainingMs > 0) {
+    if (!allowEarlyWait || remainingMs >= STAGE_CLOSURE_EARLY_WINDOW_MS) {
+      return { ok: true, skipped: "before_deadline" };
+    }
+    await sleep(remainingMs + STAGE_CLOSURE_DEADLINE_BUFFER_MS);
   }
 
   const stripeDeactivation = await deactivateStagePaymentLink();
