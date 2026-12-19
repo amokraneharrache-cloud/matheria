@@ -712,6 +712,8 @@ async function handleStageCheckoutSession(params: {
     }
   }
 
+  const isLateStageRegistration = areStageRegistrationsClosed();
+
   // (b) E-mail de confirmation du stage à l'acheteur.
   let stageConfirmationSent = false;
   let stageConfirmFailed = false;
@@ -720,6 +722,7 @@ async function handleStageCheckoutSession(params: {
       const emailResult = await sendStageConfirmationEmail({
         to: customerEmail,
         hasExistingTerminaleAccess,
+        meetLinksSentImmediately: isLateStageRegistration,
         idempotencyKey: buildTeacherEmailIdempotencyKey("stage-confirm", session.id),
       });
       if (emailResult.error || !emailResult.data?.id) {
@@ -776,7 +779,7 @@ async function handleStageCheckoutSession(params: {
   // des liens de visio avec la même garde d'idempotence que le cron de clôture.
   let stageMeetLinksSent = false;
   let stageMeetLinksFailed = false;
-  if (areStageRegistrationsClosed() && !order?.meetLinksSentAt) {
+  if (isLateStageRegistration && !order?.meetLinksSentAt) {
     try {
       const meetEmailResult = await sendStageMeetLinksEmail({
         to: customerEmail,

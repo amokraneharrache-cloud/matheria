@@ -223,6 +223,7 @@ test("1. paiement stage → 1 code Terminale + 2 e-mails acheteur + 1 alerte int
       stageMail.text,
       /le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier/,
     );
+    assert.doesNotMatch(stageMail.text, /dans un second e-mail/);
     assert.match(stageMail.text, /ordinateur ou une tablette.*de quoi écrire/);
     assert.match(
       stageMail.text,
@@ -926,6 +927,21 @@ test("15. paiement tardif du stage (après l'échéance) → liens de visio envo
 
     // 3 e-mails acheteur : code Terminale + confirmation stage + liens de visio.
     assert.equal(store().emails.length, 3);
+    const confirmMail = store().emails.find((m) =>
+      m.subject.includes("Confirmation de votre inscription — Stage Bac blanc Maths"),
+    );
+    assert.ok(confirmMail, "e-mail de confirmation du stage envoyé");
+    assert.match(
+      confirmMail.text,
+      /vous recevez les liens de visio dans un second e-mail/,
+    );
+    assert.match(
+      confirmMail.html,
+      /vous recevez les liens de visio dans un second e-mail/,
+    );
+    assert.doesNotMatch(confirmMail.text, /au plus tard le 1er janvier/);
+    assert.doesNotMatch(confirmMail.html, /au plus tard le 1er janvier/);
+
     const meetMail = store().emails.find(
       (m) => m.subject === "Stage Bac blanc des 2 et 3 janvier : vos liens de visio",
     );

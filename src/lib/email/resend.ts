@@ -275,10 +275,17 @@ export function buildTeacherEmailIdempotencyKey(kind: string, identifier: string
 export async function sendStageConfirmationEmail(params: {
   to: string;
   hasExistingTerminaleAccess: boolean;
+  meetLinksSentImmediately?: boolean;
   idempotencyKey?: string;
 }) {
   const { from } = getEmailConfig();
   const subject = "Confirmation de votre inscription — Stage Bac blanc Maths (2 et 3 janvier 2027)";
+  const visioLineText = params.meetLinksSentImmediately
+    ? "Visio : vous recevez les liens de visio dans un second e-mail."
+    : "Visio : le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier.";
+  const visioLineHtml = params.meetLinksSentImmediately
+    ? "<strong>Visio :</strong> vous recevez les liens de visio dans un second e-mail."
+    : "<strong>Visio :</strong> le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier.";
   const packLineText = params.hasExistingTerminaleAccess
     ? `Pack inclus : votre accès au ${PACK_REVISION_EXPRESS_LABEL} est déjà actif avec cette adresse e-mail ; aucun nouveau code n'a été créé.`
     : `Pack inclus : vous recevez séparément par e-mail votre code d'accès personnel au ${PACK_REVISION_EXPRESS_LABEL}.`;
@@ -292,7 +299,7 @@ Votre inscription au ${STAGE_LABEL} est confirmée.
 
 Dates et horaires : ${STAGE_DATES_LABEL} (2 séances de 2 h en direct, en visio).
 
-Visio : le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier.
+${visioLineText}
 
 Matériel : un ordinateur ou une tablette avec une connexion internet, et de quoi écrire.
 
@@ -310,7 +317,7 @@ L'équipe SprintMaths`;
       <p>Bonjour,</p>
       <p>Votre inscription au <strong>${STAGE_LABEL}</strong> est confirmée.</p>
       <p><strong>Dates et horaires :</strong> ${STAGE_DATES_LABEL} (2 séances de 2 h en direct, en visio).</p>
-      <p><strong>Visio :</strong> le lien de la visio et les consignes vous seront envoyés par e-mail au plus tard le 1er janvier.</p>
+      <p>${visioLineHtml}</p>
       <p><strong>Matériel :</strong> un ordinateur ou une tablette avec une connexion internet, et de quoi écrire.</p>
       <p>${packLineHtml}</p>
       <p><strong>Remboursement :</strong> remboursement intégral sur simple demande à <a href="mailto:${CONTACT_EMAIL}">${CONTACT_EMAIL}</a> jusqu'au début de la première séance.</p>
