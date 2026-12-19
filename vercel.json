@@ -8,10 +8,6 @@
     {
       "path": "/api/cron/stage-cloture",
       "schedule": "0 17 1 1 *"
-    },
-    {
-      "path": "/api/cron/stage-cloture",
-      "schedule": "0 19 1 1 *"
     }
   ]
 }

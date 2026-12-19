@@ -9,17 +9,25 @@ import { access, readFile } from "node:fs/promises";
 import { store } from "./store.mjs";
 
 const { GET, POST } = await import("@/app/api/cron/stage-cloture/route");
+const { GET: emailSequenceGet } = await import("@/app/api/cron/email-sequence/route");
 const { stripe } = await import("@/lib/stripe");
-const { STAGE_OFFER_ID, COPIE_OFFER_ID, STAGE_REGISTRATION_DEADLINE } = await import(
-  "@/lib/teacherOffers"
-);
+const {
+  STAGE_OFFER_ID,
+  COPIE_OFFER_ID,
+  STAGE_REGISTRATION_DEADLINE,
+  STAGE_END_ISO,
+} = await import("@/lib/teacherOffers");
 
 const STAGE_PLINK_ID = "plink_1UmtH6JEQ8e94pSZU6DHLttK";
 const CRON_SECRET = "qa_cron_secret_stage_cloture_2027";
 const CUTOFF_MS = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+const STAGE_END_MS = Date.parse(STAGE_END_ISO);
 
 function resetStore() {
   const s = store();
+  s.leads.length = 0;
+  s.sequenceSends.length = 0;
+  s.accessCodes.length = 0;
   s.teacherOfferOrders.length = 0;
   s.emails.length = 0;
   s.internalEmails.length = 0;
@@ -372,14 +380,15 @@ test("6. mode dégradé sans colonne meet_links_sent_at (42703) → fonctionne e
   });
 });
 
-test("7. configuration vercel.json, PDF public et confidentialité des liens Meet", async () => {
+test("7. configuration vercel.json (2 crons max), PDF public et confidentialité des liens Meet", async () => {
   const vercelRaw = await readFile("vercel.json", "utf8");
   const vercel = JSON.parse(vercelRaw);
-  const stageCrons = (vercel.crons ?? []).filter((c) => c.path === "/api/cron/stage-cloture");
-  assert.deepEqual(
-    stageCrons.map((c) => c.schedule),
-    ["0 17 1 1 *", "0 19 1 1 *"],
-  );
+  const crons = vercel.crons ?? [];
+  assert.equal(crons.length, 2, "vercel.json ne doit pas dépasser 2 crons au total");
+  assert.deepEqual(crons, [
+    { path: "/api/cron/email-sequence", schedule: "0 8 * * *" },
+    { path: "/api/cron/stage-cloture", schedule: "0 17 1 1 *" },
+  ]);
 
   await access("public/stage/fiche-eleve-stage-bac-blanc-2027-01.pdf");
 
@@ -395,4 +404,94 @@ test("7. configuration vercel.json, PDF public et confidentialité des liens Mee
     assert.equal(src.includes("tee-hpjx-wfp"), false, `${publicFile} ne doit pas exposer Meet`);
     assert.equal(src.includes("mow-zhpr-xaa"), false, `${publicFile} ne doit pas exposer Meet`);
   }
+});
+
+test("8. rattrapage via /api/cron/email-sequence : actif entre l'échéance et STAGE_END_ISO, inerte avant et après", async (t) => {
+  resetStore();
+  const plink = mockPaymentLink(t, { initialActive: true });
+
+  store().teacherOfferOrders.push({
+    id: "to_catchup_1",
+    created_at: "2026-12-28T10:00:00.000Z",
+    offer_id: STAGE_OFFER_ID,
+    stripe_session_id: "cs_live_catchup_1",
+    customer_email: "rattrapage@sprintmaths.test",
+    custom_field_value: "Inès",
+    status: "paid",
+    meet_links_sent_at: null,
+  });
+
+  const seqReq = () =>
+    new Request("http://localhost:3000/api/cron/email-sequence", {
+      headers: { authorization: `Bearer ${CRON_SECRET}` },
+    });
+
+  await withEnv({ CRON_SECRET, STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    // (a) Avant l'échéance (31 déc 08:00 UTC) : aucune action stage.
+    let nowMs = Date.parse("2026-12-31T08:00:00.000Z");
+    t.mock.method(Date, "now", () => nowMs);
+
+    const beforeRes = await emailSequenceGet(seqReq());
+    assert.equal(beforeRes.status, 200);
+    const beforeBody = await beforeRes.json();
+    assert.equal(beforeBody.ok, true);
+    assert.equal(beforeBody.stageClosure, undefined);
+    assert.equal(plink.retrieve.mock.callCount(), 0);
+    assert.equal(store().emails.length, 0);
+
+    // (b) Le 2 janvier à 08:00 UTC (9 h Paris, 1 h avant la séance 1) : rattrapage exécuté.
+    nowMs = Date.parse("2027-01-02T08:00:00.000Z");
+    const duringRes = await emailSequenceGet(seqReq());
+    assert.equal(duringRes.status, 200);
+    const duringBody = await duringRes.json();
+    assert.equal(duringBody.ok, true);
+    assert.equal(duringBody.stageClosure?.ok, true);
+    assert.equal(duringBody.stageClosure?.meetEmailsSent, 1);
+    assert.equal(plink.update.mock.callCount(), 1);
+    assert.equal(store().emails.length, 1);
+    assert.equal(store().emails[0].to, "rattrapage@sprintmaths.test");
+
+    // (c) Après STAGE_END_ISO (3 janvier 12:00 Paris) : plus aucun appel stage.
+    const retrieveCallsBefore = plink.retrieve.mock.callCount();
+    nowMs = STAGE_END_MS;
+    const afterRes = await emailSequenceGet(seqReq());
+    assert.equal(afterRes.status, 200);
+    const afterBody = await afterRes.json();
+    assert.equal(afterBody.ok, true);
+    assert.equal(afterBody.stageClosure, undefined);
+    assert.equal(plink.retrieve.mock.callCount(), retrieveCallsBefore);
+  });
+});
+
+test("9. rattrapage via /api/cron/email-sequence : une erreur de clôture ne bloque jamais la séquence nurture", async (t) => {
+  resetStore();
+  const jan2MorningMs = Date.parse("2027-01-02T08:00:00.000Z");
+  t.mock.method(Date, "now", () => jan2MorningMs);
+  mockPaymentLink(t, { initialActive: false });
+
+  // Un lead nurture éligible (inscrit il y a 5 jours par rapport à l'horloge courante).
+  store().leads.push({
+    id: "lead_nurture_safe",
+    parent_email: "nurture.safe@sprintmaths.test",
+    created_at: new Date(new Date().getTime() - 5 * 86_400_000).toISOString(),
+    marketing_consent: true,
+    marketing_unsubscribed_at: null,
+    unsubscribe_token: "a".repeat(64),
+  });
+  // Erreur Supabase forcée sur teacher_offer_orders pendant le rattrapage stage.
+  store().teacherOfferOrdersError = { code: "57014", message: "statement timeout" };
+
+  await withEnv({ CRON_SECRET }, async () => {
+    const res = await emailSequenceGet(
+      new Request("http://localhost:3000/api/cron/email-sequence", {
+        headers: { authorization: `Bearer ${CRON_SECRET}` },
+      }),
+    );
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.sent, 2, "la séquence nurture a bien envoyé ses 2 étapes dues");
+    assert.equal(body.stageClosure?.ok, false);
+    assert.equal(body.stageClosure?.error, "orders_read_failed");
+  });
 });
