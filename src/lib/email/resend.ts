@@ -8,6 +8,7 @@ import {
   STAGE_DATES_LABEL,
   STAGE_LABEL,
 } from "@/lib/teacherOffers";
+import { getStageWorksheetUrl, STAGE_MEET_SESSIONS } from "@/lib/stageMeet";
 import { renderEmail0, type SequenceStep } from "@/lib/email/sequence";
 import { renderDiagnosticEmail } from "@/lib/email/diagnostic";
 import type { DiagnosticDomainId } from "@/lib/diagnostic";
@@ -359,6 +360,109 @@ L'équipe SprintMaths`;
       <p>À bientôt,<br>L'équipe SprintMaths</p>
     </div>
   `;
+
+  const payload = {
+    from,
+    to: params.to,
+    replyTo: CONTACT_EMAIL,
+    subject,
+    html,
+    text,
+  };
+
+  if (params.idempotencyKey) {
+    return getResendClient().emails.send(payload, {
+      idempotencyKey: params.idempotencyKey,
+    });
+  }
+
+  return getResendClient().emails.send(payload);
+}
+
+function sanitizeInlineText(value: string | null | undefined, max = 80): string {
+  return (value ?? "")
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim()
+    .slice(0, max);
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+export function buildStageMeetEmailIdempotencyKey(stripeSessionId: string): string {
+  const trimmed = stripeSessionId.trim();
+  if (!trimmed) {
+    throw new Error("Identifiant de session Stripe manquant pour la clé d'idempotence Resend.");
+  }
+  return `stage-meet/${trimmed}`;
+}
+
+export function renderStageMeetLinksEmail(params: {
+  studentFirstName?: string | null;
+  siteUrl?: string;
+}) {
+  const [session1, session2] = STAGE_MEET_SESSIONS;
+  const firstName = sanitizeInlineText(params.studentFirstName, 80);
+  const worksheetUrl = getStageWorksheetUrl(params.siteUrl);
+  const subject = "Stage Bac blanc des 2 et 3 janvier : vos liens de visio";
+
+  const introText = firstName
+    ? `Bonjour, voici les liens du stage Bac blanc Maths de ${firstName}.`
+    : "Bonjour, voici les liens du stage Bac blanc Maths.";
+  const introHtml = firstName
+    ? `Bonjour, voici les liens du stage Bac blanc Maths de ${escapeHtml(firstName)}.`
+    : "Bonjour, voici les liens du stage Bac blanc Maths.";
+
+  const text = `${introText}
+
+${session1.label} : ${session1.url}
+${session2.label} : ${session2.url}
+
+Connectez-vous 5 minutes avant ; sans compte Google, cliquez sur « Demander à participer » et le professeur vous fera entrer.
+
+Matériel : ordinateur ou tablette, de quoi écrire, la calculatrice du lycée.
+
+La fiche d’exercices est disponible ici : ${worksheetUrl}
+
+Une question, un empêchement : répondez à cet e-mail.
+
+À samedi !
+SprintMaths — conçu par un professeur de mathématiques`;
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; color: #111827; line-height: 1.6;">
+      <p>${introHtml}</p>
+      <p><strong>${session1.label} :</strong><br><a href="${session1.url}">${session1.url}</a></p>
+      <p><strong>${session2.label} :</strong><br><a href="${session2.url}">${session2.url}</a></p>
+      <p>Connectez-vous 5 minutes avant ; sans compte Google, cliquez sur « Demander à participer » et le professeur vous fera entrer.</p>
+      <p><strong>Matériel :</strong> ordinateur ou tablette, de quoi écrire, la calculatrice du lycée.</p>
+      <p>La fiche d’exercices est disponible ici : <a href="${worksheetUrl}">${worksheetUrl}</a></p>
+      <p>Une question, un empêchement : répondez à cet e-mail.</p>
+      <p>À samedi !<br>SprintMaths — conçu par un professeur de mathématiques</p>
+    </div>
+  `;
+
+  return { subject, text, html };
+}
+
+export async function sendStageMeetLinksEmail(params: {
+  to: string;
+  studentFirstName?: string | null;
+  siteUrl?: string;
+  idempotencyKey?: string;
+}) {
+  const { from } = getEmailConfig();
+  const { subject, text, html } = renderStageMeetLinksEmail({
+    studentFirstName: params.studentFirstName,
+    siteUrl: params.siteUrl,
+  });
 
   const payload = {
     from,
