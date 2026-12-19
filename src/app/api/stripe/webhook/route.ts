@@ -10,11 +10,13 @@ import {
 } from "@/lib/accessCodes";
 import {
   buildAccessCodeEmailIdempotencyKey,
+  buildStageMeetEmailIdempotencyKey,
   buildTeacherEmailIdempotencyKey,
   getAccessCodeEmailIdempotencyWindowIndex,
   sendAccessCodeEmail,
   sendCopieConfirmationEmail,
   sendStageConfirmationEmail,
+  sendStageMeetLinksEmail,
 } from "@/lib/email/resend";
 import { sendServerPurchaseToGa4 } from "@/lib/ga4MeasurementProtocol";
 import {
@@ -36,12 +38,17 @@ import {
   resolveWebhookOfferFromStripeSession,
   type WebhookStripeOfferResult,
 } from "@/lib/stripeOffers";
-import { COPIE_OFFER_ID, STAGE_OFFER_ID } from "@/lib/teacherOffers";
+import {
+  areStageRegistrationsClosed,
+  COPIE_OFFER_ID,
+  STAGE_OFFER_ID,
+} from "@/lib/teacherOffers";
 import {
   countPaidTeacherOrders,
   findTeacherOrderByStripeSessionId,
   markTeacherOrderConfirmationSent,
   markTeacherOrderInternalAlertSent,
+  markTeacherOrderMeetLinksSent,
   recordTeacherOrder,
   type TeacherOrderRecord,
 } from "@/lib/teacherOrders";
@@ -764,6 +771,67 @@ async function handleStageCheckoutSession(params: {
     }
   }
 
+  // (b-bis) Inscription tardive (à partir de l'échéance du stage) : envoi immédiat
+  // des liens de visio avec la même garde d'idempotence que le cron de clôture.
+  let stageMeetLinksSent = false;
+  let stageMeetLinksFailed = false;
+  if (areStageRegistrationsClosed() && !order?.meetLinksSentAt) {
+    try {
+      const meetEmailResult = await sendStageMeetLinksEmail({
+        to: customerEmail,
+        studentFirstName,
+        siteUrl: getSiteUrl(),
+        idempotencyKey: buildStageMeetEmailIdempotencyKey(session.id),
+      });
+      if (meetEmailResult.error || !meetEmailResult.data?.id) {
+        stageMeetLinksFailed = true;
+        console.error("stage_meet_links_email_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          offerId: STAGE_OFFER_ID,
+          error: getSafeErrorLogDetails(meetEmailResult.error ?? { name: "missing_email_id" }),
+        });
+        await alertEmailFailure({
+          stripeSessionId: session.id,
+          offerId: STAGE_OFFER_ID,
+          customerEmail,
+          detail:
+            "Resend a refusé l'envoi immédiat des liens de visio (inscription tardive) ; Stripe réessaiera.",
+        });
+      } else {
+        stageMeetLinksSent = true;
+        if (order) {
+          try {
+            await markTeacherOrderMeetLinksSent({ orderId: order.id });
+          } catch (persistError) {
+            console.error("stage_meet_links_email_status_persist_failed", {
+              stripeSessionId: truncateSessionId(session.id),
+              orderId: order.id,
+              error: getSafeErrorLogDetails(persistError),
+            });
+          }
+        }
+        logServerFunnelEvent("stage_meet_links_email_sent", {
+          ...baseLogParams,
+          resendEmailId: meetEmailResult.data.id,
+        });
+      }
+    } catch (error) {
+      stageMeetLinksFailed = true;
+      console.error("stage_meet_links_email_failed", {
+        stripeSessionId: truncateSessionId(session.id),
+        offerId: STAGE_OFFER_ID,
+        error: getSafeErrorLogDetails(error),
+      });
+      await alertEmailFailure({
+        stripeSessionId: session.id,
+        offerId: STAGE_OFFER_ID,
+        customerEmail,
+        detail:
+          "Erreur réseau ou exception pendant l'envoi immédiat des liens de visio (inscription tardive) ; Stripe réessaiera.",
+      });
+    }
+  }
+
   // (c) Alerte interne à contact@sprintmaths.com.
   if (!order?.internalAlertSentAt) {
     const paidCount = recorded.tableAvailable
@@ -796,6 +864,12 @@ async function handleStageCheckoutSession(params: {
       { status: 503 },
     );
   }
+  if (stageMeetLinksFailed) {
+    return Response.json(
+      { error: "Stage meet links email delivery failed", retryable: true },
+      { status: 503 },
+    );
+  }
   if (accessCodeFailureResponse) {
     return accessCodeFailureResponse;
   }
@@ -807,11 +881,13 @@ async function handleStageCheckoutSession(params: {
     accessCodeSkippedExisting: hasExistingTerminaleAccess,
     accessCodeEmailSent,
     stageConfirmationSent,
+    stageMeetLinksSent,
     duplicate: Boolean(
       recorded.alreadyExisted &&
         !accessCodeCreated &&
         !accessCodeEmailSent &&
-        !stageConfirmationSent,
+        !stageConfirmationSent &&
+        !stageMeetLinksSent,
     ),
   });
 }
@@ -1065,9 +1141,14 @@ export async function POST(request: Request) {
         });
         return Response.json({ received: true, ignored: true, reason: "order_refunded" });
       }
+      const stageNeedsMeetLinks =
+        existingTeacherOrder.order.offerId === STAGE_OFFER_ID &&
+        areStageRegistrationsClosed() &&
+        !existingTeacherOrder.order.meetLinksSentAt;
       if (
         existingTeacherOrder.order.confirmationEmailSentAt &&
-        existingTeacherOrder.order.internalAlertSentAt
+        existingTeacherOrder.order.internalAlertSentAt &&
+        !stageNeedsMeetLinks
       ) {
         if (existingTeacherOrder.order.offerId === STAGE_OFFER_ID) {
           const stageCode = await findAccessCodeByStripeSessionId(eventSession.id);

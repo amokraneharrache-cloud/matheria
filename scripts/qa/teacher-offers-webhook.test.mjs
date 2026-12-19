@@ -31,6 +31,8 @@ const TERMINALE_LIVE = {
 const signer = new Stripe("sk_test_dummy");
 
 const { POST } = await import("@/app/api/stripe/webhook/route");
+const { GET: cronStageCloture } = await import("@/app/api/cron/stage-cloture/route");
+const { STAGE_REGISTRATION_DEADLINE } = await import("@/lib/teacherOffers");
 const { stripe } = await import("@/lib/stripe");
 
 function resetStore() {
@@ -893,5 +895,109 @@ test("14. remboursement d'une copie sans table teacher_offer_orders (42P01) + re
       1,
       "aucune alerte copie pour une offre inconnue",
     );
+  });
+});
+
+test("15. paiement tardif du stage (après l'échéance) → liens de visio envoyés immédiatement, rejeu et cron idempotents", async (t) => {
+  resetStore();
+  const cutoffMs = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+  t.mock.method(Date, "now", () => cutoffMs + 5 * 60_000);
+
+  await withLive(async () => {
+    const session = stageCheckoutSession("cs_live_StageLate001", {
+      email: "tardif@sprintmaths.test",
+      studentFirstName: "Lina",
+      pi: "pi_stage_late_1",
+    });
+    const retrieve = t.mock.method(stripe.checkout.sessions, "retrieve", async () => session);
+    t.mock.method(stripe.paymentLinks, "retrieve", async (id) => ({
+      id,
+      object: "payment_link",
+      active: false,
+    }));
+
+    const res = await POST(completedEvent(session));
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.received, true);
+    assert.equal(body.offerId, STAGE);
+    assert.equal(body.stageConfirmationSent, true);
+    assert.equal(body.stageMeetLinksSent, true);
+
+    // 3 e-mails acheteur : code Terminale + confirmation stage + liens de visio.
+    assert.equal(store().emails.length, 3);
+    const meetMail = store().emails.find(
+      (m) => m.subject === "Stage Bac blanc des 2 et 3 janvier : vos liens de visio",
+    );
+    assert.ok(meetMail, "e-mail des liens de visio envoyé immédiatement");
+    assert.equal(meetMail.to, "tardif@sprintmaths.test");
+    assert.equal(meetMail.replyTo, "contact@sprintmaths.com");
+    assert.equal(meetMail.idempotencyKey, "stage-meet/cs_live_StageLate001");
+    assert.match(meetMail.text, /Lina/);
+    assert.match(meetMail.text, /https:\/\/meet\.google\.com\/tee-hpjx-wfp/);
+    assert.match(meetMail.text, /https:\/\/meet\.google\.com\/mow-zhpr-xaa/);
+    assert.ok(store().teacherOfferOrders[0].meet_links_sent_at);
+
+    // Rejeu webhook : aucun e-mail supplémentaire ni nouvel appel Stripe.
+    const callsBefore = retrieve.mock.callCount();
+    const replay = await POST(completedEvent(session));
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), { received: true, duplicate: true });
+    assert.equal(retrieve.mock.callCount(), callsBefore);
+    assert.equal(store().emails.length, 3);
+
+    // Passe de rattrapage du cron ensuite : ne renvoie pas les liens de visio.
+    const prevSecret = process.env.CRON_SECRET;
+    process.env.CRON_SECRET = "qa_late_cron_secret";
+    try {
+      const cronRes = await cronStageCloture(
+        new Request("http://localhost:3000/api/cron/stage-cloture", {
+          headers: { authorization: "Bearer qa_late_cron_secret" },
+        }),
+      );
+      assert.equal(cronRes.status, 200);
+      const cronBody = await cronRes.json();
+      assert.equal(cronBody.meetEmailsAlreadySent, 1);
+      assert.equal(cronBody.meetEmailsSent, 0);
+      assert.equal(store().emails.length, 3);
+    } finally {
+      if (prevSecret === undefined) delete process.env.CRON_SECRET;
+      else process.env.CRON_SECRET = prevSecret;
+    }
+  });
+});
+
+test("16. paiement tardif : échec transitoire sur l'e-mail des liens de visio → 503 puis reprise sans doublon", async (t) => {
+  resetStore();
+  const cutoffMs = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+  t.mock.method(Date, "now", () => cutoffMs + 10 * 60_000);
+
+  await withLive(async () => {
+    const session = stageCheckoutSession("cs_live_StageLateRetry1", {
+      email: "tardif.retry@sprintmaths.test",
+      studentFirstName: "Maël",
+      pi: "pi_stage_late_retry_1",
+    });
+    t.mock.method(stripe.checkout.sessions, "retrieve", async () => session);
+
+    store().emailsSendError = { name: "application_error", statusCode: 500, message: "transient" };
+    store().emailsSendErrorWhen = (payload) =>
+      payload.to === "tardif.retry@sprintmaths.test" && payload.subject.includes("liens de visio");
+
+    const first = await POST(completedEvent(session));
+    assert.equal(first.status, 503);
+    assert.equal(store().emails.length, 2, "code + confirmation partis, liens en échec");
+    assert.equal(store().teacherOfferOrders[0].meet_links_sent_at, null);
+
+    store().emailsSendError = null;
+    store().emailsSendErrorWhen = null;
+
+    const retry = await POST(completedEvent(session));
+    assert.equal(retry.status, 200);
+    const retryBody = await retry.json();
+    assert.equal(retryBody.stageMeetLinksSent, true);
+    assert.equal(retryBody.stageConfirmationSent, false);
+    assert.equal(store().emails.length, 3, "seul l'e-mail des liens de visio repart");
+    assert.ok(store().teacherOfferOrders[0].meet_links_sent_at);
   });
 });
