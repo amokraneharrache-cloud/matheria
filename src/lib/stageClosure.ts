@@ -1,11 +1,12 @@
 import "server-only";
 
 import {
+  buildStageClosureSummaryIdempotencyKey,
   buildStageMeetEmailIdempotencyKey,
+  isResendIdempotencyConflict,
   resolveStageSummaryRecipients,
   sendStageClosureSummaryEmail,
   sendStageMeetLinksEmail,
-  STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY,
   type StageStripeDeactivationSummary,
 } from "@/lib/email/resend";
 import { getErrorLogDetails, logStep } from "@/lib/safeLog";
@@ -67,16 +68,6 @@ function formatSafeStripeErrorSummary(error: unknown): string {
   const parts = [details.errorName, details.code, details.status ? `HTTP ${details.status}` : null]
     .filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join(" / ") : "erreur Stripe";
-}
-
-function isResendIdempotencyConflict(error: unknown): boolean {
-  if (!error || typeof error !== "object") return false;
-  const candidate = error as { name?: unknown; statusCode?: unknown; status?: unknown };
-  return (
-    candidate.statusCode === 409 ||
-    candidate.status === 409 ||
-    candidate.name === "invalid_idempotent_request"
-  );
 }
 
 async function deactivateStagePaymentLink(): Promise<StageStripeDeactivationSummary> {
@@ -176,31 +167,54 @@ export async function runStageClosure(options?: {
         idempotencyKey: buildStageMeetEmailIdempotencyKey(order.stripeSessionId),
       });
 
-      if (emailResult.error || !emailResult.data?.id) {
+      if (!emailResult.error && emailResult.data?.id) {
+        meetEmailsSentNow += 1;
+        try {
+          await markTeacherOrderMeetLinksSent({ orderId: order.id });
+        } catch (persistError) {
+          logStep(SCOPE, "meet_links_sent_at_persist_failed", persistError);
+        }
+      } else if (isResendIdempotencyConflict(emailResult.error)) {
+        // Conflit d'idempotence (409 / clé déjà utilisée) : traité comme déjà envoyé.
+        meetEmailsAlreadySent += 1;
+        try {
+          await markTeacherOrderMeetLinksSent({ orderId: order.id });
+        } catch (persistError) {
+          logStep(SCOPE, "meet_links_sent_at_persist_failed", persistError);
+        }
+      } else {
         meetEmailsFailed += 1;
         logStep(
           SCOPE,
           "meet_links_email_failed",
           emailResult.error ?? new Error("missing_email_id"),
         );
-        continue;
-      }
-
-      meetEmailsSentNow += 1;
-      try {
-        await markTeacherOrderMeetLinksSent({ orderId: order.id });
-      } catch (persistError) {
-        logStep(SCOPE, "meet_links_sent_at_persist_failed", persistError);
       }
     } catch (error) {
-      meetEmailsFailed += 1;
-      logStep(SCOPE, "meet_links_email_exception", error);
+      if (isResendIdempotencyConflict(error)) {
+        meetEmailsAlreadySent += 1;
+        try {
+          await markTeacherOrderMeetLinksSent({ orderId: order.id });
+        } catch (persistError) {
+          logStep(SCOPE, "meet_links_sent_at_persist_failed", persistError);
+        }
+      } else {
+        meetEmailsFailed += 1;
+        logStep(SCOPE, "meet_links_email_exception", error);
+      }
     }
   }
 
   const meetEmailsTotalSent = meetEmailsAlreadySent + meetEmailsSentNow;
   const recipients = resolveStageSummaryRecipients();
   const summaryRecipientCount = Array.isArray(recipients) ? recipients.length : 1;
+
+  const summaryIdempotencyKey = buildStageClosureSummaryIdempotencyKey({
+    paidCount: paidOrders.length,
+    meetEmailsSentCount: meetEmailsTotalSent,
+    meetEmailsFailedCount: meetEmailsFailed,
+    stripeLinkState: stripeDeactivation.status === "error" ? "error" : "inactive",
+  });
 
   let summaryStatus: "sent" | "already_sent" | "failed" = "failed";
   if (meetSendAttempts > 0 && paceDelayMs > 0) {
@@ -215,7 +229,7 @@ export async function runStageClosure(options?: {
       meetEmailsFailedCount: meetEmailsFailed,
       missingEmailCount,
       siteUrl,
-      idempotencyKey: STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY,
+      idempotencyKey: summaryIdempotencyKey,
     });
 
     if (!summaryResult.error && summaryResult.data?.id) {

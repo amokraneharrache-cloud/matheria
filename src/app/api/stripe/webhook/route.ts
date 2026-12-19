@@ -13,6 +13,7 @@ import {
   buildStageMeetEmailIdempotencyKey,
   buildTeacherEmailIdempotencyKey,
   getAccessCodeEmailIdempotencyWindowIndex,
+  isResendIdempotencyConflict,
   sendAccessCodeEmail,
   sendCopieConfirmationEmail,
   sendStageConfirmationEmail,
@@ -783,21 +784,7 @@ async function handleStageCheckoutSession(params: {
         siteUrl: getSiteUrl(),
         idempotencyKey: buildStageMeetEmailIdempotencyKey(session.id),
       });
-      if (meetEmailResult.error || !meetEmailResult.data?.id) {
-        stageMeetLinksFailed = true;
-        console.error("stage_meet_links_email_failed", {
-          stripeSessionId: truncateSessionId(session.id),
-          offerId: STAGE_OFFER_ID,
-          error: getSafeErrorLogDetails(meetEmailResult.error ?? { name: "missing_email_id" }),
-        });
-        await alertEmailFailure({
-          stripeSessionId: session.id,
-          offerId: STAGE_OFFER_ID,
-          customerEmail,
-          detail:
-            "Resend a refusé l'envoi immédiat des liens de visio (inscription tardive) ; Stripe réessaiera.",
-        });
-      } else {
+      if (!meetEmailResult.error && meetEmailResult.data?.id) {
         stageMeetLinksSent = true;
         if (order) {
           try {
@@ -814,21 +801,64 @@ async function handleStageCheckoutSession(params: {
           ...baseLogParams,
           resendEmailId: meetEmailResult.data.id,
         });
+      } else if (isResendIdempotencyConflict(meetEmailResult.error)) {
+        // Conflit d'idempotence (409 / clé déjà utilisée) : l'e-mail est déjà parti.
+        if (order) {
+          try {
+            await markTeacherOrderMeetLinksSent({ orderId: order.id });
+          } catch (persistError) {
+            console.error("stage_meet_links_email_status_persist_failed", {
+              stripeSessionId: truncateSessionId(session.id),
+              orderId: order.id,
+              error: getSafeErrorLogDetails(persistError),
+            });
+          }
+        }
+        logServerFunnelEvent("stage_meet_links_email_already_sent", baseLogParams);
+      } else {
+        stageMeetLinksFailed = true;
+        console.error("stage_meet_links_email_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          offerId: STAGE_OFFER_ID,
+          error: getSafeErrorLogDetails(meetEmailResult.error ?? { name: "missing_email_id" }),
+        });
+        await alertEmailFailure({
+          stripeSessionId: session.id,
+          offerId: STAGE_OFFER_ID,
+          customerEmail,
+          detail:
+            "Resend a refusé l'envoi immédiat des liens de visio (inscription tardive) ; Stripe réessaiera.",
+        });
       }
     } catch (error) {
-      stageMeetLinksFailed = true;
-      console.error("stage_meet_links_email_failed", {
-        stripeSessionId: truncateSessionId(session.id),
-        offerId: STAGE_OFFER_ID,
-        error: getSafeErrorLogDetails(error),
-      });
-      await alertEmailFailure({
-        stripeSessionId: session.id,
-        offerId: STAGE_OFFER_ID,
-        customerEmail,
-        detail:
-          "Erreur réseau ou exception pendant l'envoi immédiat des liens de visio (inscription tardive) ; Stripe réessaiera.",
-      });
+      if (isResendIdempotencyConflict(error)) {
+        if (order) {
+          try {
+            await markTeacherOrderMeetLinksSent({ orderId: order.id });
+          } catch (persistError) {
+            console.error("stage_meet_links_email_status_persist_failed", {
+              stripeSessionId: truncateSessionId(session.id),
+              orderId: order.id,
+              error: getSafeErrorLogDetails(persistError),
+            });
+          }
+        }
+        logServerFunnelEvent("stage_meet_links_email_already_sent", baseLogParams);
+      } else {
+        stageMeetLinksFailed = true;
+        console.error("stage_meet_links_email_failed", {
+          stripeSessionId: truncateSessionId(session.id),
+          offerId: STAGE_OFFER_ID,
+          error: getSafeErrorLogDetails(error),
+        });
+        await alertEmailFailure({
+          stripeSessionId: session.id,
+          offerId: STAGE_OFFER_ID,
+          customerEmail,
+          detail:
+            "Erreur réseau ou exception pendant l'envoi immédiat des liens de visio (inscription tardive) ; Stripe réessaiera.",
+        });
+      }
     }
   }
 

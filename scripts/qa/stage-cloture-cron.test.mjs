@@ -252,7 +252,7 @@ test("3. après l'échéance : lien désactivé 1 fois, 1 e-mail par payé, 0 re
       assert.equal(store().internalEmails.length, 1);
       const summary = store().internalEmails[0];
       assert.deepEqual(summary.to, ["contact@sprintmaths.com", secretOperatorEmail]);
-      assert.equal(summary.idempotencyKey, "stage-summary/2027-01");
+      assert.equal(summary.idempotencyKey, "stage-summary/2027-01/2-2-0-inactive");
       assert.equal(summary.subject, "Stage des 2 et 3 janvier : 2 inscrits");
       assert.match(summary.text, /Inscrits payés : 2 \/ 12/);
       assert.match(summary.text, /Prénoms des élèves : Léa, non renseigné/);
@@ -636,4 +636,179 @@ test("11. cadence Resend : 600 ms entre deux envois de la boucle des liens de vi
   // 3 envois de liens => 2 pauses de 600 ms entre les 3 envois + 1 pause de 600 ms avant le compte rendu.
   assert.deepEqual(sleptMs, [600, 600, 600]);
   assert.equal(STAGE_MEET_EMAIL_PACE_MS, 600);
+});
+
+test("12. conflit 409 Resend sur stage-meet/<session> → traité comme déjà envoyé, marqué en base, 0 échec", async (t) => {
+  resetStore();
+  t.mock.method(Date, "now", () => CUTOFF_MS + 60_000);
+  mockPaymentLink(t, { initialActive: false });
+
+  store().teacherOfferOrders.push({
+    id: "to_conflict_1",
+    created_at: "2026-12-24T10:00:00.000Z",
+    offer_id: STAGE_OFFER_ID,
+    stripe_session_id: "cs_live_conflict_1",
+    customer_email: "conflit@sprintmaths.test",
+    custom_field_value: "Théo",
+    status: "paid",
+    meet_links_sent_at: null,
+  });
+
+  // Simuler une clé stage-meet/cs_live_conflict_1 déjà consommée dans Resend avec un payload différent → 409.
+  store().resendIdempotencyCache.set("stage-meet/cs_live_conflict_1", {
+    id: "re_existing_meet_1",
+    payloadJson: JSON.stringify({ to: "conflit@sprintmaths.test", subject: "payload precedent" }),
+    createdAtMs: CUTOFF_MS + 30_000,
+  });
+
+  await withEnv({ STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    const result = await runStageClosure({
+      siteUrl: "http://localhost:3000",
+      paceDelayMs: 0,
+    });
+    assert.equal(result.ok, true);
+    assert.equal(result.meetEmailsAlreadySent, 1);
+    assert.equal(result.meetEmailsSent, 0);
+    assert.equal(result.meetEmailsFailed, 0);
+    assert.ok(
+      store().teacherOfferOrders[0].meet_links_sent_at,
+      "meet_links_sent_at doit être posé en base après un 409 d'idempotence",
+    );
+    assert.equal(store().internalEmails.length, 1);
+    assert.equal(
+      store().internalEmails[0].idempotencyKey,
+      "stage-summary/2027-01/1-1-0-inactive",
+    );
+    assert.match(store().internalEmails[0].text, /1 envoyé sur 1, 0 en échec/);
+  });
+
+  // Même chose en mode dégradé (sans colonne meet_links_sent_at) : 0 échec et pas d'exception.
+  resetStore();
+  store().teacherOfferOrdersNoMeetColumn = true;
+  store().teacherOfferOrders.push({
+    id: "to_conflict_degraded",
+    created_at: "2026-12-24T10:00:00.000Z",
+    offer_id: STAGE_OFFER_ID,
+    stripe_session_id: "cs_live_conflict_degraded",
+    customer_email: "conflit.degrade@sprintmaths.test",
+    custom_field_value: "Milo",
+    status: "paid",
+  });
+  store().resendIdempotencyCache.set("stage-meet/cs_live_conflict_degraded", {
+    id: "re_existing_meet_deg",
+    payloadJson: JSON.stringify({ to: "conflit.degrade@sprintmaths.test", subject: "autre" }),
+    createdAtMs: CUTOFF_MS + 30_000,
+  });
+
+  await withEnv({ STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    const degradedRes = await runStageClosure({
+      siteUrl: "http://localhost:3000",
+      paceDelayMs: 0,
+    });
+    assert.equal(degradedRes.ok, true);
+    assert.equal(degradedRes.meetColumnAvailable, false);
+    assert.equal(degradedRes.meetEmailsAlreadySent, 1);
+    assert.equal(degradedRes.meetEmailsFailed, 0);
+  });
+});
+
+test("13. clé dynamique du compte rendu : bilan changé → nouvel envoi ; bilan identique → rien de plus", async (t) => {
+  resetStore();
+  t.mock.method(Date, "now", () => CUTOFF_MS + 60_000);
+  mockPaymentLink(t, { initialActive: true });
+
+  store().teacherOfferOrders.push(
+    {
+      id: "to_sum_1",
+      created_at: "2026-12-20T10:00:00.000Z",
+      offer_id: STAGE_OFFER_ID,
+      stripe_session_id: "cs_live_sum_1",
+      customer_email: "sum1@sprintmaths.test",
+      custom_field_value: "Clara",
+      status: "paid",
+      meet_links_sent_at: null,
+    },
+    {
+      id: "to_sum_2",
+      created_at: "2026-12-21T10:00:00.000Z",
+      offer_id: STAGE_OFFER_ID,
+      stripe_session_id: "cs_live_sum_2",
+      customer_email: "sum2@sprintmaths.test",
+      custom_field_value: "Hugo",
+      status: "paid",
+      meet_links_sent_at: null,
+    },
+  );
+
+  await withEnv({ STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    // Passage 1 : le 2e e-mail échoue → bilan 2-1-1-inactive.
+    store().emailsSendError = { name: "rate_limit_exceeded", statusCode: 429, message: "rate limit" };
+    store().emailsSendErrorWhen = (payload) => payload.to === "sum2@sprintmaths.test";
+
+    const pass1 = await runStageClosure({ siteUrl: "http://localhost:3000", paceDelayMs: 0 });
+    assert.equal(pass1.ok, true);
+    assert.equal(pass1.meetEmailsSent, 1);
+    assert.equal(pass1.meetEmailsFailed, 1);
+    assert.equal(store().internalEmails.length, 1);
+    assert.equal(
+      store().internalEmails[0].idempotencyKey,
+      "stage-summary/2027-01/2-1-1-inactive",
+    );
+    assert.match(store().internalEmails[0].text, /1 envoyé sur 2, 1 en échec/);
+
+    // Passage 2 : reprise réussie → bilan 2-2-0-inactive → compte rendu mis à jour envoyé !
+    store().emailsSendError = null;
+    store().emailsSendErrorWhen = null;
+
+    const pass2 = await runStageClosure({ siteUrl: "http://localhost:3000", paceDelayMs: 0 });
+    assert.equal(pass2.ok, true);
+    assert.equal(pass2.meetEmailsAlreadySent, 1);
+    assert.equal(pass2.meetEmailsSent, 1);
+    assert.equal(pass2.meetEmailsFailed, 0);
+    assert.equal(store().internalEmails.length, 2);
+    assert.equal(
+      store().internalEmails[1].idempotencyKey,
+      "stage-summary/2027-01/2-2-0-inactive",
+    );
+    assert.match(store().internalEmails[1].text, /2 envoyés sur 2, 0 en échec/);
+
+    // Passage 3 : bilan strictement identique (2-2-0-inactive) → aucun 3e compte rendu.
+    const pass3 = await runStageClosure({ siteUrl: "http://localhost:3000", paceDelayMs: 0 });
+    assert.equal(pass3.ok, true);
+    assert.equal(store().internalEmails.length, 2);
+  });
+
+  // Vérification également sur le changement d'état du lien Stripe (error → inactive).
+  resetStore();
+  let failStripe = true;
+  t.mock.method(stripe.paymentLinks, "retrieve", async (id) => ({
+    id,
+    object: "payment_link",
+    active: failStripe,
+  }));
+  t.mock.method(stripe.paymentLinks, "update", async (id) => {
+    if (failStripe) {
+      throw Object.assign(new Error("Stripe down"), { name: "StripeAPIError", statusCode: 503 });
+    }
+    return { id, object: "payment_link", active: false };
+  });
+
+  await withEnv({ STAGE_SUMMARY_EMAIL_TO: undefined }, async () => {
+    const errPass = await runStageClosure({ siteUrl: "http://localhost:3000", paceDelayMs: 0 });
+    assert.equal(errPass.ok, true);
+    assert.equal(errPass.stripeLinkStatus, "error");
+    assert.equal(store().internalEmails.length, 1);
+    assert.equal(store().internalEmails[0].idempotencyKey, "stage-summary/2027-01/0-0-0-error");
+
+    failStripe = false;
+    const okPass = await runStageClosure({ siteUrl: "http://localhost:3000", paceDelayMs: 0 });
+    assert.equal(okPass.ok, true);
+    assert.equal(okPass.stripeLinkStatus, "already_inactive");
+    assert.equal(store().internalEmails.length, 2);
+    assert.equal(store().internalEmails[1].idempotencyKey, "stage-summary/2027-01/0-0-0-inactive");
+
+    const samePass = await runStageClosure({ siteUrl: "http://localhost:3000", paceDelayMs: 0 });
+    assert.equal(samePass.ok, true);
+    assert.equal(store().internalEmails.length, 2);
+  });
 });

@@ -397,6 +397,33 @@ function escapeHtml(value: string): string {
     .replace(/'/g, "&#39;");
 }
 
+export function isResendIdempotencyConflict(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as {
+    name?: unknown;
+    statusCode?: unknown;
+    status?: unknown;
+    message?: unknown;
+  };
+  if (candidate.statusCode === 409 || candidate.status === 409) {
+    return true;
+  }
+  if (
+    candidate.name === "invalid_idempotent_request" ||
+    candidate.name === "concurrent_idempotent_requests"
+  ) {
+    return true;
+  }
+  if (
+    typeof candidate.message === "string" &&
+    /idempoten/i.test(candidate.message) &&
+    /already|used|conflict|mismatch|reused|different/i.test(candidate.message)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function buildStageMeetEmailIdempotencyKey(stripeSessionId: string): string {
   const trimmed = stripeSessionId.trim();
   if (!trimmed) {
@@ -483,11 +510,18 @@ export async function sendStageMeetLinksEmail(params: {
   return getResendClient().emails.send(payload);
 }
 
-export const STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY = "stage-summary/2027-01";
-
 export type StageStripeDeactivationSummary =
   | { readonly status: "deactivated" | "already_inactive" }
   | { readonly status: "error"; readonly errorSummary: string };
+
+export function buildStageClosureSummaryIdempotencyKey(params: {
+  paidCount: number;
+  meetEmailsSentCount: number;
+  meetEmailsFailedCount: number;
+  stripeLinkState: "inactive" | "error";
+}): string {
+  return `stage-summary/2027-01/${params.paidCount}-${params.meetEmailsSentCount}-${params.meetEmailsFailedCount}-${params.stripeLinkState}`;
+}
 
 export function resolveStageSummaryRecipients(
   env: NodeJS.ProcessEnv = process.env,
@@ -575,8 +609,18 @@ export async function sendStageClosureSummaryEmail(params: {
     text,
   };
 
+  const stripeLinkState = params.stripeDeactivation.status === "error" ? "error" : "inactive";
+  const idempotencyKey =
+    params.idempotencyKey ??
+    buildStageClosureSummaryIdempotencyKey({
+      paidCount: params.paidCount,
+      meetEmailsSentCount: params.meetEmailsSentCount,
+      meetEmailsFailedCount: params.meetEmailsFailedCount,
+      stripeLinkState,
+    });
+
   return getResendClient().emails.send(payload, {
-    idempotencyKey: params.idempotencyKey ?? STAGE_CLOSURE_SUMMARY_IDEMPOTENCY_KEY,
+    idempotencyKey,
   });
 }
 

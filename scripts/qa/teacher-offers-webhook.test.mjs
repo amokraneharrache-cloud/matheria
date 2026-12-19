@@ -1001,3 +1001,35 @@ test("16. paiement tardif : échec transitoire sur l'e-mail des liens de visio �
     assert.ok(store().teacherOfferOrders[0].meet_links_sent_at);
   });
 });
+
+test("17. paiement tardif : conflit 409 Resend sur stage-meet/<session> → 200, marqué envoyé, aucune alerte d'échec", async (t) => {
+  resetStore();
+  const cutoffMs = Date.parse(STAGE_REGISTRATION_DEADLINE.iso);
+  t.mock.method(Date, "now", () => cutoffMs + 15 * 60_000);
+
+  await withLive(async () => {
+    const session = stageCheckoutSession("cs_live_StageLate409", {
+      email: "tardif.409@sprintmaths.test",
+      studentFirstName: "Jade",
+      pi: "pi_stage_late_409",
+    });
+    t.mock.method(stripe.checkout.sessions, "retrieve", async () => session);
+
+    // Clé déjà consommée dans Resend avec un payload différent → 409 invalid_idempotent_request.
+    store().resendIdempotencyCache.set("stage-meet/cs_live_StageLate409", {
+      id: "re_already_sent_409",
+      payloadJson: JSON.stringify({ to: "tardif.409@sprintmaths.test", subject: "diff" }),
+      createdAtMs: cutoffMs + 10 * 60_000,
+    });
+
+    const res = await POST(completedEvent(session));
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.received, true);
+    assert.equal(body.stageConfirmationSent, true);
+    assert.equal(body.stageMeetLinksSent, false);
+    assert.ok(store().teacherOfferOrders[0].meet_links_sent_at);
+    const failureAlerts = internalAlerts().filter((a) => a.text.includes("refusé l'envoi immédiat"));
+    assert.equal(failureAlerts.length, 0);
+  });
+});
